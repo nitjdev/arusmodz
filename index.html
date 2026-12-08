@@ -358,21 +358,44 @@ function requireFirebase() { if (!window.FB?.ready) throw new Error("Hệ thốn
 function currentUser() { return AUTH_USER && !AUTH_USER.locked ? AUTH_USER : null; }
 function isAdmin() { return currentUser()?.admin === true; }
 
+let TOPUP_QR_UNSUB = null;
+function stopTopupQrWatch() {
+  if (typeof TOPUP_QR_UNSUB === "function") {
+    try { TOPUP_QR_UNSUB(); } catch {}
+    TOPUP_QR_UNSUB = null;
+  }
+}
+function resetLoadingButtons() {
+  $$(".btn.loading").forEach(b => btnLoading(b, false));
+}
+
 async function apiRequest(path, options = {}) {
   requireFirebase();
-if (!API_BASE_URL || API_BASE_URL.includes("YOUR-ARUS-API")) throw new Error("Chưa cấu hình API_BASE_URL. Hãy deploy backend rồi dán URL vào file HTML.");
+  if (!API_BASE_URL || API_BASE_URL.includes("YOUR-ARUS-API")) throw new Error("Chưa cấu hình API_BASE_URL. Hãy deploy backend rồi dán URL vào file HTML.");
   const user = window.FB.auth.currentUser;
   if (!user) throw new Error("Vui lòng đăng nhập.");
   const token = await user.getIdToken();
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    method: options.method || "GET",
-    headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}`, ...(options.headers || {}) },
-    body: options.body === undefined ? undefined : JSON.stringify(options.body)
-  });
-  let data = {};
-  try { data = await response.json(); } catch {}
-  if (!response.ok || data.success === false) throw new Error(data.error || `API lỗi (${response.status})`);
-  return data;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 65000);
+  try {
+    const response = await fetch(`${API_BASE_URL}${path}`, {
+      method: options.method || "GET",
+      headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}`, ...(options.headers || {}) },
+      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      signal: controller.signal
+    });
+    let data = {};
+    try { data = await response.json(); } catch {}
+    if (!response.ok || data.success === false) throw new Error(data.error || `API lỗi (${response.status})`);
+    return data;
+  } catch (err) {
+    if (err?.name === "AbortError") {
+      throw new Error("Máy chủ phản hồi chậm (có thể đang khởi động lại). Vui lòng thử lại sau vài giây.");
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 function toast(msg, type = "success") {
@@ -391,7 +414,7 @@ function toast(msg, type = "success") {
 async function guard(key, fn) {
   if (busy.has(key)) return;
   busy.add(key);
-  try { await fn(); } catch (err) { toast(err.message || "Có lỗi", "error"); console.error(err); } finally { busy.delete(key); }
+  try { await fn(); } catch (err) { toast(err.message || "Có lỗi", "error"); console.error(err); } finally { busy.delete(key); resetLoadingButtons(); }
 }
 function openModal(html, small = false) {
   const m = $("#modal");
@@ -400,6 +423,7 @@ function openModal(html, small = false) {
   document.body.style.overflow = "hidden";
 }
 function closeModal() {
+  stopTopupQrWatch();
   const m = $("#modal");
   m.classList.remove("on"); m.innerHTML = ""; document.body.style.overflow = "";
 }
@@ -1285,15 +1309,16 @@ function showTopupModal(kind) {
 }
 
 async function showTopupQr(id) {
+  stopTopupQrWatch();
   let t = S.topups.find(x => x.id === id);
-  if (!t) {
+  if (!t && window.FB?.ready) {
     try {
       const snap = await window.FB.fns.getDoc(window.FB.fns.doc(window.FB.db, "topups", id));
       if (snap.exists()) t = { id: snap.id, ...snap.data() };
     } catch(e) {}
   }
   if (!t) return toast("Không tìm thấy lệnh nạp", "error");
-  
+
   if (t.method === "card") {
     openModal(`
       <h2>Lệnh nạp thẻ</h2>
@@ -1307,10 +1332,12 @@ async function showTopupQr(id) {
     `, true);
     return;
   }
+
   const qr = buildVietQrUrl(t.amount, t.memo);
+  const isApproved = t.status === "approved";
   openModal(`
     <h2>Chuyển Khoản Nạp Tiền</h2>
-    <p>Mã: <b>${esc(t.id)}</b></p>
+    <p>Mã: <b>${esc(t.id)}</b> · <span class="pill ${isApproved?"ok":"warn"}">${TOPUP_ST[t.status]||t.status}</span></p>
     ${!qr ? `<div class="note rd"><b>⚠️ Chưa cấu hình ngân hàng:</b> Vào Admin -> Thanh toán để nhập STK trước khi tạo QR.</div>` : ''}
     <div class="qr-box">
       ${qr ? `<img src="${esc(qr)}" alt="QR">` : `<div class="empty">Chưa cấu hình ngân hàng</div>`}
@@ -1322,11 +1349,32 @@ async function showTopupQr(id) {
         <div>ND: <b style="color:var(--ac2)">${esc(t.memo)}</b> <button class="btn sm" data-act="copy" data-id="${esc(t.memo)}">Copy</button></div>
       </div>
     </div>
-    <div class="note"><i class="fa-solid fa-spinner fa-spin"></i> Đang chờ SePay xác nhận giao dịch. Số dư chỉ được cộng sau khi webhook hợp lệ được nhận.</div>
+    ${isApproved
+      ? `<div class="note ok"><i class="fa-solid fa-circle-check"></i> SePay đã xác nhận và cộng tiền tự động vào tài khoản của bạn!</div>`
+      : `<div class="note" id="topup-live-status"><i class="fa-solid fa-circle-notch fa-spin"></i> Chuyển khoản xong hệ thống sẽ tự động cộng tiền qua SePay (không cần admin duyệt tay).</div>`
+    }
     <div class="row">
       <button class="btn" data-act="close">Đóng</button>
     </div>
   `);
+
+  if (!isApproved && window.FB?.ready) {
+    const topRef = window.FB.fns.doc(window.FB.db, "topups", id);
+    TOPUP_QR_UNSUB = window.FB.fns.onSnapshot(topRef, snap => {
+      if (!snap.exists()) return;
+      const cur = snap.data();
+      if (cur.status === "approved") {
+        stopTopupQrWatch();
+        flashBalance();
+        showSuccessEffect("SePay đã cộng tiền thành công!");
+        toast("Đã nhận thanh toán và cộng tiền vào ví.", "success");
+        setTimeout(() => {
+          closeModal();
+          render();
+        }, 1200);
+      }
+    }, err => console.error("topup watch error", err));
+  }
 }
 
 function showAdmBalanceModal(uid_) {
@@ -1560,6 +1608,8 @@ async function handleFormSubmit(form) {
   } catch (err) {
     console.error(err);
     toast(err.message || "Có lỗi xảy ra", "error");
+  } finally {
+    resetLoadingButtons();
   }
 }
 
