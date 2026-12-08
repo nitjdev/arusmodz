@@ -208,7 +208,7 @@ app.post('/api/topups/bank', ...userApi, async (req, res, next) => {
     const id = newId('TOP');
     const u = await db.doc(`users/${req.user.uid}`).get();
     await db.doc(`topups/${id}`).create({ id, uid: req.user.uid, email: req.user.email || '', userName: clean(u.get('name')),
-      at: now(), amount, receiveAmount: amount, method: 'bank', memo: id, status: 'pending' });
+      at: now(), amount, receiveAmount: amount, method: 'bank', memo: 'DH' + id, status: 'pending' });
     res.json({ success: true, topupId: id });
   } catch (e) { next(e); }
 });
