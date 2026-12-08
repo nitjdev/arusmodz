@@ -360,11 +360,11 @@ function isAdmin() { return currentUser()?.admin === true; }
 
 async function apiRequest(path, options = {}) {
   requireFirebase();
-  if (!API_BASE_URL || API_BASE_URL.includes("YOUR-ARUS-API")) throw new Error("Chưa cấu hình API_BASE_URL. Hãy deploy backend rồi dán URL vào file HTML.");
+if (!API_BASE_URL || API_BASE_URL.includes("YOUR-ARUS-API")) throw new Error("Chưa cấu hình API_BASE_URL. Hãy deploy backend rồi dán URL vào file HTML.");
   const user = window.FB.auth.currentUser;
   if (!user) throw new Error("Vui lòng đăng nhập.");
   const token = await user.getIdToken();
-  const response = await fetch(`${API_BASE_URL}${path}`, {
+  const response = await fetch(`${const API_BASE_URL}${path}`, {
     method: options.method || "GET",
     headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}`, ...(options.headers || {}) },
     body: options.body === undefined ? undefined : JSON.stringify(options.body)
