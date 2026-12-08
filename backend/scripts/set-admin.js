@@ -1,0 +1,10 @@
+import admin from 'firebase-admin';
+const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
+const uid = process.env.ADMIN_UID;
+if (!raw || !uid) throw new Error('Set FIREBASE_SERVICE_ACCOUNT and ADMIN_UID first.');
+admin.initializeApp({ credential: admin.credential.cert(JSON.parse(raw)) });
+const user = await admin.auth().getUser(uid);
+await admin.auth().setCustomUserClaims(uid, { ...(user.customClaims || {}), admin: true });
+await admin.firestore().doc(`users/${uid}`).set({ name: user.displayName || (user.email ? user.email.split('@')[0] : 'Admin'), email: (user.email || '').toLowerCase(), role: 'admin', balance: 0, locked: false, joined: Date.now() }, { merge: true });
+console.log(`Admin claim assigned to ${user.email || uid}. Sign out/in again to refresh the token.`);
+process.exit(0);
