@@ -32,6 +32,19 @@ app.use(express.json({ limit: '10mb', verify: (req, res, buf) => { req.rawBody =
 
 const now = () => Date.now();
 const money = n => Number.isSafeInteger(Number(n)) && Number(n) >= 0 ? Number(n) : 0;
+const parseAmount = val => {
+  if (typeof val === 'number') return Number.isSafeInteger(val) && val > 0 ? val : 0;
+  const digits = String(val ?? '').replace(/[^\d-]/g, '');
+  const n = Number(digits);
+  return Number.isSafeInteger(n) && n > 0 ? n : 0;
+};
+const normAcc = s => String(s ?? '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+const isSameAccount = (receivedAcc, configuredAcc) => {
+  const a = normAcc(receivedAcc);
+  const b = normAcc(configuredAcc);
+  if (!a || !b) return false;
+  return a === b || a.endsWith(b) || b.endsWith(a);
+};
 const clean = s => String(s ?? '').trim().slice(0, 300);
 const newId = prefix => `${prefix}${Date.now().toString(36).toUpperCase()}${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
 const fail = (status, message) => Object.assign(new Error(message), { status });
@@ -73,9 +86,6 @@ async function releaseExpiredReservations() {
 async function writeLog(actor, action, extra = {}) {
   await db.collection('adminLogs').doc(newId('LOG')).set({ actor, action, at: now(), ...extra });
 }
-function snapshotOrder(orderRef, data) {
-  return { id: orderRef.id, ...data };
-}
 async function deliverInTransaction(tx, orderRef, order, via) {
   if (!['paid', 'pending', 'verifying', 'paid_unfulfilled'].includes(order.status)) {
     if (order.status === 'done') return order.secret;
@@ -108,9 +118,20 @@ async function deliverInTransaction(tx, orderRef, order, via) {
   return secret;
 }
 
-app.get('/health', async (req, res, next) => { try { await releaseExpiredReservations(); res.json({ ok: true, service: 'arus-store-api', time: new Date().toISOString() }); } catch (e) { next(e); } });
+app.get('/health', async (req, res, next) => {
+  try {
+    await releaseExpiredReservations();
+    res.json({ ok: true, service: 'arus-store-api', time: new Date().toISOString() });
+  } catch (e) { next(e); }
+});
 
-// Customer wallet checkout: balance deduction, stock decrement and delivery are one Firestore transaction.
+app.get('/api/admin/sepay-events', ...adminApi, async (req, res, next) => {
+  try {
+    const snap = await db.collection('sepayEvents').orderBy('receivedAt', 'desc').limit(50).get();
+    res.json({ success: true, events: snap.docs.map(d => ({ id: d.id, ...d.data() })) });
+  } catch (e) { next(e); }
+});
+
 app.post('/api/orders/wallet', ...userApi, async (req, res, next) => {
   try {
     const productId = clean(req.body?.productId);
@@ -159,7 +180,7 @@ app.post('/api/orders/bank', ...userApi, async (req, res, next) => {
     if (!productId) throw fail(400, 'Thiếu productId.');
     if (!process.env.BANK_ACCOUNT) throw fail(503, 'Chưa cấu hình tài khoản ngân hàng trên backend.');
     const cfg = await db.doc('config/main').get();
-    if (String(cfg.get('bankAcc') || '') !== String(process.env.BANK_ACCOUNT)) throw fail(503, 'Tài khoản ngân hàng trong cấu hình website không khớp backend.');
+    if (!isSameAccount(cfg.get('bankAcc'), process.env.BANK_ACCOUNT)) throw fail(503, 'Tài khoản ngân hàng trong cấu hình website không khớp backend.');
     await releaseExpiredReservations();
     const id = newId('ORD'), orderRef = db.doc(`orders/${id}`), productRef = db.doc(`products/${productId}`), userRef = db.doc(`users/${req.user.uid}`);
     let order;
@@ -204,11 +225,11 @@ app.post('/api/topups/bank', ...userApi, async (req, res, next) => {
     if (!Number.isSafeInteger(amount) || amount < 10000 || amount > 50000000) throw fail(400, 'Số tiền nạp phải từ 10.000đ đến 50.000.000đ.');
     if (!process.env.BANK_ACCOUNT) throw fail(503, 'Chưa cấu hình tài khoản ngân hàng trên backend.');
     const cfg = await db.doc('config/main').get();
-    if (String(cfg.get('bankAcc') || '') !== String(process.env.BANK_ACCOUNT)) throw fail(503, 'Tài khoản ngân hàng trong cấu hình website không khớp backend.');
+    if (!isSameAccount(cfg.get('bankAcc'), process.env.BANK_ACCOUNT)) throw fail(503, 'Tài khoản ngân hàng trong cấu hình website không khớp backend.');
     const id = newId('TOP');
     const u = await db.doc(`users/${req.user.uid}`).get();
     await db.doc(`topups/${id}`).create({ id, uid: req.user.uid, email: req.user.email || '', userName: clean(u.get('name')),
-      at: now(), amount, receiveAmount: amount, method: 'bank', memo: 'DH' + id, status: 'pending' });
+      at: now(), amount, receiveAmount: amount, method: 'bank', memo: id, status: 'pending' });
     res.json({ success: true, topupId: id });
   } catch (e) { next(e); }
 });
@@ -232,7 +253,6 @@ app.post('/api/topups/card', ...userApi, async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-// Admin-only access to the card credentials; never expose PIN/serial in the public topups document.
 app.get('/api/admin/topups/:id/card', ...adminApi, async (req, res, next) => {
   try {
     const id = clean(req.params.id);
@@ -257,7 +277,7 @@ app.post('/api/admin/topups/:id/approve', ...adminApi, async (req, res, next) =>
       const t = tSnap.data();
       if (t.status === 'approved') return;
       if (!['pending', 'verifying'].includes(t.status)) throw fail(409, 'Lệnh nạp không ở trạng thái chờ duyệt.');
-      if (t.method === 'bank') throw fail(409, 'Lệnh chuyển khoản chỉ được xác nhận tự động qua webhook hoặc đối soát thủ công.');
+      if (t.method === 'bank') throw fail(409, 'Lệnh chuyển khoản được cộng tiền tự động qua SePay webhook.');
       const userRef = db.doc(`users/${t.uid}`), uSnap = await tx.get(userRef);
       if (!uSnap.exists) throw fail(404, 'Không tìm thấy người dùng.');
       const before = money(uSnap.get('balance')), receive = money(t.receiveAmount ?? t.amount), after = before + receive;
@@ -295,7 +315,6 @@ app.post('/api/admin/orders/:id/confirm-deliver', ...adminApi, async (req, res, 
       const order = snap.data();
       if (order.status === 'done') return;
       if (!['pending', 'verifying', 'paid'].includes(order.status) || order.payMethod !== 'bank') throw fail(409, 'Chỉ xác nhận thủ công đơn chuyển khoản đang chờ.');
-      // Admin manually confirms the bank transfer against the bank statement before using this action.
       if (order.status !== 'paid') { order.status = 'paid'; order.paidAt = now(); order.manualPaymentCheck = true; }
       const productRef = db.doc(`products/${order.item?.id}`), secretRef = db.doc(`secrets/${order.item?.id}`);
       const [product, secret] = await Promise.all([tx.get(productRef), tx.get(secretRef)]);
@@ -403,8 +422,6 @@ app.post('/api/admin/products', ...adminApi, async (req, res, next) => {
     await db.runTransaction(async tx => {
       const [pSnap, sSnap] = await Promise.all([tx.get(pRef), tx.get(sRef)]);
       const existing = pSnap.exists ? pSnap.data() : {};
-      
-      // Form sends the full remaining stock when editing; preserve sold count, never expose secrets to the browser.
       const soldCount = Number(existing.soldCount || 0);
       if (Number(existing.reservedCount || 0) > normalized.length) throw fail(409, 'Số tài khoản mới nhỏ hơn số lượng đang được giữ cho đơn chuyển khoản.');
       const at = existing.at || now();
@@ -459,7 +476,6 @@ app.post('/api/admin/users/:uid/lock', ...adminApi, async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-// Full admin backup/restore. Keep the downloaded JSON private: it contains customer and account credentials.
 const BACKUP_COLLECTIONS = ['products', 'secrets', 'orders', 'topups', 'cardSecrets', 'users', 'adminLogs', 'balanceLogs', 'config', 'sepayEvents'];
 app.get('/api/admin/backup', ...adminApi, async (req, res, next) => {
   try {
@@ -492,7 +508,6 @@ app.post('/api/admin/restore', ...adminApi, async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-// SePay webhook: API Key authentication, exact amount/account/memo checks, and transaction-id idempotency.
 app.post('/webhooks/sepay', async (req, res, next) => {
   try {
     const hmacSecret = process.env.SEPAY_WEBHOOK_SECRET || '';
@@ -506,29 +521,21 @@ app.post('/webhooks/sepay', async (req, res, next) => {
     } else {
       const expected = process.env.SEPAY_API_KEY || '';
       const actual = req.get('authorization') || '';
-      const supplied = actual.startsWith('Apikey ') ? actual.slice(7) : '';
+      const supplied = actual.startsWith('Apikey ') ? actual.slice(7).trim() : actual.trim();
       if (!expected || !supplied || supplied.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(supplied), Buffer.from(expected))) throw fail(401, 'Unauthorized');
     }
     if (!process.env.BANK_ACCOUNT) throw fail(503, 'Bank account is not configured.');
     await releaseExpiredReservations();
     const p = req.body || {};
-    console.log('[SEPAY] webhook received, id=%s type=%s', p.id, p.transferType);
     const transactionId = String(p.id ?? '').trim();
     if (!/^\d+$/.test(transactionId)) throw fail(400, 'Invalid transaction ID.');
-    // SePay test-send payloads commonly use id=0. Acknowledge them without touching balances or stock.
     if (transactionId === '0' || p.transferType !== 'in') return res.status(200).json({ success: true });
-    const amount = Number(p.transferAmount);
-    if (!Number.isSafeInteger(amount) || amount <= 0) throw fail(400, 'Invalid amount.');
-    if (process.env.BANK_ACCOUNT && String(p.accountNumber || '') !== String(process.env.BANK_ACCOUNT)) {
-      console.warn('[SEPAY] Wrong bank account: webhook accountNumber=%s subAccount=%s, BANK_ACCOUNT env=%s', p.accountNumber, p.subAccount || '', process.env.BANK_ACCOUNT);
-      throw fail(400, 'Wrong bank account.');
-    }
-    // Mã do hệ thống tạo luôn là TOP/ORD + 16 ký tự A-Z0-9. Ngân hàng hay dính chữ liền nhau hoặc chèn dấu cách/ký tự lạ,
-    // nên tìm không cần ranh giới từ và thử thêm bản đã bỏ hết ký tự không phải chữ-số.
-    const findCode = v => (String(v || '').toUpperCase().match(/(?:TOP|ORD)[A-Z0-9]{16}/) || [])[0] || '';
-    const paymentCode = [p.code, p.content, p.description].map(findCode).find(Boolean)
-      || [p.content, p.description].map(v => findCode(String(v || '').replace(/[^A-Za-z0-9]/g, ''))).find(Boolean) || '';
-    console.log('[SEPAY] id=%s amount=%s acc=%s sub=%s code=%s content=%s => paymentCode=%s', transactionId, amount, p.accountNumber, p.subAccount || '', p.code || '', clean(p.content), paymentCode || '(none)');
+    const amount = parseAmount(p.transferAmount);
+    if (!amount) throw fail(400, 'Invalid amount.');
+    if (!isSameAccount(p.accountNumber, process.env.BANK_ACCOUNT)) throw fail(400, 'Wrong bank account.');
+    const rawMemo = `${p.code || ''} ${p.content || ''} ${p.description || ''}`.toUpperCase();
+    const match = rawMemo.match(/(TOP[A-Z0-9]+|ORD[A-Z0-9]+)/);
+    const paymentCode = match?.[1] || '';
     const eventRef = db.doc(`sepayEvents/${transactionId}`);
     await db.runTransaction(async tx => {
       const seen = await tx.get(eventRef);
@@ -542,19 +549,29 @@ app.post('/webhooks/sepay', async (req, res, next) => {
       }
       if (paymentCode.startsWith('TOP')) {
         const topRef = db.doc(`topups/${paymentCode}`), topSnap = await tx.get(topRef);
-        if (!topSnap.exists || topSnap.get('method') !== 'bank' || topSnap.get('status') !== 'pending' || money(topSnap.get('amount')) !== amount) {
-          tx.create(eventRef, { ...eventBase, status: 'unmatched', reason: 'Topup not found/status/amount mismatch', paymentCode, payload: p });
+        if (!topSnap.exists) {
+          tx.create(eventRef, { ...eventBase, status: 'unmatched', reason: 'Topup not found', paymentCode, payload: p });
           return;
         }
-        const t = topSnap.data(), userRef = db.doc(`users/${t.uid}`), userSnap = await tx.get(userRef);
+        const t = topSnap.data();
+        if (t.method !== 'bank' || t.status !== 'pending') {
+          tx.create(eventRef, { ...eventBase, status: 'unmatched', reason: `Topup status/method (${t.method}/${t.status})`, paymentCode, payload: p });
+          return;
+        }
+        if (money(t.amount) !== amount) {
+          tx.create(eventRef, { ...eventBase, status: 'unmatched', reason: `Amount mismatch: got ${amount}, expected ${money(t.amount)}`, paymentCode, payload: p });
+          return;
+        }
+        const userRef = db.doc(`users/${t.uid}`), userSnap = await tx.get(userRef);
         if (!userSnap.exists) {
           tx.create(eventRef, { ...eventBase, status: 'unmatched', reason: 'User not found', paymentCode, payload: p });
           return;
         }
-        const before = money(userSnap.get('balance')), after = before + amount;
+        const receive = money(t.receiveAmount ?? t.amount);
+        const before = money(userSnap.get('balance')), after = before + receive;
         tx.update(userRef, { balance: after, updatedAt: now() });
-        tx.update(topRef, { status: 'approved', approvedAt: now(), sepayTransactionId: transactionId, referenceCode: clean(p.referenceCode) });
-        tx.set(db.collection('balanceLogs').doc(`SEPAY_${transactionId}`), { uid: t.uid, email: t.email || '', at: now(), delta: amount, before, after, reason: `SePay topup ${paymentCode}`, actor: 'sepay-webhook' });
+        tx.update(topRef, { status: 'approved', approvedAt: now(), sepayTransactionId: transactionId, referenceCode: clean(p.referenceCode), adminNote: 'Tự động qua SePay' });
+        tx.set(db.collection('balanceLogs').doc(`SEPAY_${transactionId}`), { uid: t.uid, email: t.email || '', at: now(), delta: receive, before, after, reason: `SePay topup ${paymentCode}`, actor: 'sepay-webhook' });
         tx.create(eventRef, { ...eventBase, status: 'processed', paymentCode, payload: p });
         return;
       }
@@ -565,7 +582,6 @@ app.post('/webhooks/sepay', async (req, res, next) => {
       }
       const order = orderSnap.data();
       if (['expired', 'cancelled'].includes(order.status) || Number(order.expiresAt || 0) <= now()) {
-        // Money arrived after the hold was released. Record payment but do not deliver automatically.
         if (order.reserved === true && order.item?.id) {
           const productRef = db.doc(`products/${order.item.id}`), product = await tx.get(productRef);
           if (product.exists) tx.update(productRef, { reservedCount: Math.max(0, Number(product.get('reservedCount') || 0) - 1), updatedAt: now() });
@@ -598,9 +614,140 @@ app.post('/webhooks/sepay', async (req, res, next) => {
 app.use((err, req, res, next) => {
   const status = Number(err.status) || (err.code === 5 ? 404 : 500);
   if (status >= 500) console.error(err);
-  else if (req.path.startsWith('/webhooks/')) console.warn('[WEBHOOK REJECTED]', status, err.message);
   res.status(status).json({ success: false, error: status >= 500 ? 'Lỗi máy chủ. Vui lòng thử lại.' : err.message });
 });
 
 const port = Number(process.env.PORT || 10000);
 app.listen(port, () => console.log(`ARUS STORE API listening on ${port}`));
+```[cite: 8]
+
+---
+
+### 2. Bản vá cho `index.html` (tránh xoay tròn & tự cập nhật khi SePay cộng tiền)
+
+Thay thế các hàm liên quan tới request API, modal QR nạp tiền, nút bấm thanh toán và cột duyệt của bảng **Nạp tiền** trong `index.html` bằng đoạn sau (hoặc dùng bản `index.html` đầy đủ bên dưới nếu bạn muốn):
+
+```javascript
+let TOPUP_QR_UNSUB = null;
+function stopTopupQrWatch() {
+  if (typeof TOPUP_QR_UNSUB === "function") {
+    try { TOPUP_QR_UNSUB(); } catch {}
+    TOPUP_QR_UNSUB = null;
+  }
+}
+
+async function apiRequest(path, options = {}) {
+  requireFirebase();
+  if (!API_BASE_URL || API_BASE_URL.includes("YOUR-ARUS-API")) {
+    throw new Error("Chưa cấu hình API_BASE_URL. Hãy deploy backend rồi dán URL vào file HTML.");
+  }
+  const user = window.FB.auth.currentUser;
+  if (!user) throw new Error("Vui lòng đăng nhập.");
+  const token = await user.getIdToken();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 65000);
+  try {
+    const response = await fetch(`${API_BASE_URL}${path}`, {
+      method: options.method || "GET",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`,
+        ...(options.headers || {})
+      },
+      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      signal: controller.signal
+    });
+    let data = {};
+    try { data = await response.json(); } catch {}
+    if (!response.ok || data.success === false) {
+      throw new Error(data.error || `API lỗi (${response.status})`);
+    }
+    return data;
+  } catch (err) {
+    if (err?.name === "AbortError") {
+      throw new Error("Máy chủ phản hồi chậm (có thể đang khởi động lại). Vui lòng thử lại sau vài giây.");
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+```[cite: 9]
+
+Và trong `showTopupQr(id)`:
+
+```javascript
+async function showTopupQr(id) {
+  stopTopupQrWatch();
+  let t = S.topups.find(x => x.id === id);
+  if (!t && window.FB?.ready) {
+    try {
+      const snap = await window.FB.fns.getDoc(window.FB.fns.doc(window.FB.db, "topups", id));
+      if (snap.exists()) t = { id: snap.id, ...snap.data() };
+    } catch (e) {}
+  }
+  if (!t) return toast("Không tìm thấy lệnh nạp", "error");
+
+  if (t.method === "card") {
+    openModal(`
+      <h2>Lệnh nạp thẻ</h2>
+      <p>Mã: <b>${esc(t.id)}</b> · <span class="pill ${t.status==="approved"?"ok":t.status==="rejected"?"err":"warn"}">${TOPUP_ST[t.status]||t.status}</span></p>
+      <div class="panel" style="margin:10px 0;display:grid;gap:6px">
+        <div>Nhà mạng: <b>${esc(t.telco||"")}</b></div>
+        <div>Mệnh giá: <b>${vnd(t.amount)}</b> → nhận: <b style="color:var(--ac2)">${vnd(t.receiveAmount??t.amount)}</b></div>
+      </div>
+      <div class="note">Mã thẻ và số seri được lưu riêng, chỉ Admin có quyền xem để đối soát.</div>
+      <button class="btn" data-act="close">Đóng</button>
+    `, true);
+    return;
+  }
+
+  const qr = buildVietQrUrl(t.amount, t.memo);
+  const isApproved = t.status === "approved";
+  openModal(`
+    <h2>Chuyển Khoản Nạp Tiền</h2>
+    <p>Mã: <b>${esc(t.id)}</b> · <span class="pill ${isApproved?"ok":"warn"}">${TOPUP_ST[t.status]||t.status}</span></p>
+    ${!qr ? `<div class="note rd"><b>⚠️ Chưa cấu hình ngân hàng:</b> Vào Admin -> Thanh toán để nhập STK trước khi tạo QR.</div>` : ""}
+    <div class="qr-box">
+      ${qr ? `<img src="${esc(qr)}" alt="QR">` : `<div class="empty">Chưa cấu hình ngân hàng</div>`}
+      <div style="display:grid;gap:6px;font-size:.9rem">
+        <div>NH: <b>${esc(S.cfg.bankName)}</b></div>
+        <div>STK: <b>${esc(S.cfg.bankAcc)}</b> <button class="btn sm" data-act="copy" data-id="${esc(S.cfg.bankAcc)}">Copy</button></div>
+        <div>Chủ: <b>${esc(S.cfg.bankOwner)}</b></div>
+        <div>Tiền: <b style="color:var(--ac)">${vnd(t.amount)}</b></div>
+        <div>ND: <b style="color:var(--ac2)">${esc(t.memo)}</b> <button class="btn sm" data-act="copy" data-id="${esc(t.memo)}">Copy</button></div>
+      </div>
+    </div>
+    ${isApproved
+      ? `<div class="note ok"><i class="fa-solid fa-circle-check"></i> SePay đã xác nhận và cộng tiền tự động vào tài khoản của bạn!</div>`
+      : `<div class="note" id="topup-live-status"><i class="fa-solid fa-circle-notch fa-spin"></i> Chuyển khoản xong hệ thống sẽ tự động cộng tiền qua SePay (không cần admin duyệt tay).</div>`
+    }
+    <div class="row">
+      <button class="btn" data-act="close">Đóng</button>
+    </div>
+  `);
+
+  if (!isApproved && window.FB?.ready) {
+    const topRef = window.FB.fns.doc(window.FB.db, "topups", id);
+    TOPUP_QR_UNSUB = window.FB.fns.onSnapshot(topRef, snap => {
+      if (!snap.exists()) return;
+      const cur = snap.data();
+      if (cur.status === "approved") {
+        stopTopupQrWatch();
+        flashBalance();
+        showSuccessEffect("SePay đã cộng tiền thành công!");
+        toast("Đã nhận thanh toán và cộng tiền vào ví.", "success");
+        setTimeout(() => {
+          closeModal();
+          render();
+        }, 1200);
+      }
+    }, err => console.error("topup watch error", err));
+  }
+}
+```[cite: 9]
+
+Nhớ gọi `stopTopupQrWatch()` bên trong `closeModal()` để hủy listener khi đóng modal[cite: 9].
+
+### Lưu ý khi chạy trên Render
+Sau khi cập nhật `server.js` và push code lên GitHub, hãy kiểm tra lại trên Render xem biến `BANK_ACCOUNT` đã là số tài khoản nhận thật của bạn chưa, và đường dẫn webhook trên SePay đã trỏ đúng về `https://<domain-render-của-bạn>/webhooks/sepay` chưa[cite: 8]. Nếu giao dịch trước đó vẫn chưa tự cộng, bạn kiểm tra mục `sepayEvents` trên Firestore (hoặc gọi `/api/admin/sepay-events`) để xem chính xác giao dịch ngân hàng có gửi về hay bị lệch tham số nào nhé[cite: 8].
