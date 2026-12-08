@@ -512,16 +512,23 @@ app.post('/webhooks/sepay', async (req, res, next) => {
     if (!process.env.BANK_ACCOUNT) throw fail(503, 'Bank account is not configured.');
     await releaseExpiredReservations();
     const p = req.body || {};
+    console.log('[SEPAY] webhook received, id=%s type=%s', p.id, p.transferType);
     const transactionId = String(p.id ?? '').trim();
     if (!/^\d+$/.test(transactionId)) throw fail(400, 'Invalid transaction ID.');
     // SePay test-send payloads commonly use id=0. Acknowledge them without touching balances or stock.
     if (transactionId === '0' || p.transferType !== 'in') return res.status(200).json({ success: true });
     const amount = Number(p.transferAmount);
     if (!Number.isSafeInteger(amount) || amount <= 0) throw fail(400, 'Invalid amount.');
-    if (process.env.BANK_ACCOUNT && String(p.accountNumber || '') !== String(process.env.BANK_ACCOUNT)) throw fail(400, 'Wrong bank account.');
-    const rawMemo = `${p.code || ''} ${p.content || ''}`.toUpperCase();
-    const match = rawMemo.match(/\b(TOP[A-Z0-9]+|ORD[A-Z0-9]+)\b/);
-    const paymentCode = match?.[1] || '';
+    if (process.env.BANK_ACCOUNT && String(p.accountNumber || '') !== String(process.env.BANK_ACCOUNT)) {
+      console.warn('[SEPAY] Wrong bank account: webhook accountNumber=%s subAccount=%s, BANK_ACCOUNT env=%s', p.accountNumber, p.subAccount || '', process.env.BANK_ACCOUNT);
+      throw fail(400, 'Wrong bank account.');
+    }
+    // Mã do hệ thống tạo luôn là TOP/ORD + 16 ký tự A-Z0-9. Ngân hàng hay dính chữ liền nhau hoặc chèn dấu cách/ký tự lạ,
+    // nên tìm không cần ranh giới từ và thử thêm bản đã bỏ hết ký tự không phải chữ-số.
+    const findCode = v => (String(v || '').toUpperCase().match(/(?:TOP|ORD)[A-Z0-9]{16}/) || [])[0] || '';
+    const paymentCode = [p.code, p.content, p.description].map(findCode).find(Boolean)
+      || [p.content, p.description].map(v => findCode(String(v || '').replace(/[^A-Za-z0-9]/g, ''))).find(Boolean) || '';
+    console.log('[SEPAY] id=%s amount=%s acc=%s sub=%s code=%s content=%s => paymentCode=%s', transactionId, amount, p.accountNumber, p.subAccount || '', p.code || '', clean(p.content), paymentCode || '(none)');
     const eventRef = db.doc(`sepayEvents/${transactionId}`);
     await db.runTransaction(async tx => {
       const seen = await tx.get(eventRef);
@@ -591,6 +598,7 @@ app.post('/webhooks/sepay', async (req, res, next) => {
 app.use((err, req, res, next) => {
   const status = Number(err.status) || (err.code === 5 ? 404 : 500);
   if (status >= 500) console.error(err);
+  else if (req.path.startsWith('/webhooks/')) console.warn('[WEBHOOK REJECTED]', status, err.message);
   res.status(status).json({ success: false, error: status >= 500 ? 'Lỗi máy chủ. Vui lòng thử lại.' : err.message });
 });
 
