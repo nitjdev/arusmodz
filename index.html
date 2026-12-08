@@ -1208,7 +1208,7 @@ async function showOrderDetail(orderId) {
   }
   const u = currentUser();
   if (!o || !u || (o.uid !== u.id && !isAdmin())) return toast("Không có quyền", "error");
-  const qr = o.payMethod === "bank" && o.status === "pending" ? buildVietQrUrl(o.total, o.id) : "";
+  const qr = o.payMethod === "bank" && o.status === "pending" ? buildVietQrUrl(o.total, "DH" + o.id) : "";
   const showSecret = o.status === "done" && o.secret;
   openModal(`
     <h2>Đơn #${esc(o.id)} ${o.autoDelivered ? `<span class="pill ok"><i class="fa-solid fa-bolt"></i> Tự động</span>` : ""}</h2>
@@ -1225,7 +1225,7 @@ async function showOrderDetail(orderId) {
           <div>STK: <b>${esc(S.cfg.bankAcc)}</b> <button class="btn sm" data-act="copy" data-id="${esc(S.cfg.bankAcc)}">Copy</button></div>
           <div>Chủ: <b>${esc(S.cfg.bankOwner)}</b></div>
           <div>Tiền: <b style="color:var(--ac)">${vnd(o.total)}</b></div>
-          <div>ND: <b style="color:var(--ac2)">${esc(o.id)}</b> <button class="btn sm" data-act="copy" data-id="${esc(o.id)}">Copy</button></div>
+          <div>ND: <b style="color:var(--ac2)">DH${esc(o.id)}</b> <button class="btn sm" data-act="copy" data-id="DH${esc(o.id)}">Copy</button></div>
         </div>
       </div>
       <div class="note"><i class="fa-solid fa-spinner fa-spin"></i> Đang chờ SePay xác nhận giao dịch. Chỉ chuyển khoản đúng số tiền và nội dung; đơn chỉ hoàn tất sau khi webhook hợp lệ được nhận.</div>
