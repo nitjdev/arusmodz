@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: arus-store-api
+    runtime: node
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    plan: free
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+      - key: FIREBASE_PROJECT_ID
+        value: biodashboard-5b443
+      - key: FIREBASE_SERVICE_ACCOUNT
+        sync: false
+      - key: SEPAY_WEBHOOK_SECRET
+        sync: false
+      - key: SEPAY_API_KEY
+        sync: false
+      - key: BANK_ACCOUNT
+        sync: false
+      - key: ADMIN_UID
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false
