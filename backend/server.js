@@ -1,8 +1,8 @@
-import express from 'express';
-import cors from 'cors';
-import helmet from 'helmet';
-import admin from 'firebase-admin';
-import crypto from 'node:crypto';
+const express = require('express');
+const cors = require('cors');
+const helmet = require('helmet');
+const admin = require('firebase-admin');
+const crypto = require('node:crypto');
 
 if (!process.env.FIREBASE_SERVICE_ACCOUNT) console.warn('[CONFIG] Missing environment variable: FIREBASE_SERVICE_ACCOUNT');
 if (!process.env.SEPAY_WEBHOOK_SECRET && !process.env.SEPAY_API_KEY) console.warn('[CONFIG] Configure SEPAY_WEBHOOK_SECRET (recommended) or SEPAY_API_KEY.');
