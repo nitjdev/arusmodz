@@ -2921,7 +2921,11 @@
           const accUser = (parts[0] || "").trim();
           const accPass = (parts[1] || "").trim();
           if (!accUser || !accPass) return "";
-          return `${accUser}|${accPass}`;
+          return {
+  accUser,
+  accPass,
+  accNote: ""
+};
         })
         .filter(Boolean);
       const body = {
