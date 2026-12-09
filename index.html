@@ -2912,22 +2912,24 @@
     async function handleSaveProductForm(event, productId) {
       event.preventDefault();
       const formData = new FormData(event.target);
-      const accounts = String(formData.get("accounts") || "")
+      const rawLines = String(formData.get("accounts") || "")
         .split("\n")
-        .map(line => {
-          const trimmed = line.trim();
-          if (!trimmed) return "";
-          const parts = trimmed.split("|");
-          const accUser = (parts[0] || "").trim();
-          const accPass = (parts[1] || "").trim();
-          if (!accUser || !accPass) return "";
-          return {
-  accUser,
-  accPass,
-  accNote: ""
-};
-        })
+        .map(line => line.trim())
         .filter(Boolean);
+
+      const accounts = [];
+      for (const line of rawLines) {
+        const parts = line.split("|");
+        const accUser = (parts[0] || "").trim();
+        const accPass = (parts[1] || "").trim();
+        const accNote = (parts[2] || "").trim();
+        if (!accUser || !accPass) {
+          showStatusAlert("error", "Sai định dạng kho", `Dòng "${line}" thiếu tên đăng nhập hoặc mật khẩu (đúng định dạng: tk|mk).`);
+          return;
+        }
+        accounts.push({ accUser, accPass, accNote });
+      }
+
       const body = {
         code: String(formData.get("code") || "").trim(),
         category: String(formData.get("category") || "").trim(),
