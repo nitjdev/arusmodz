@@ -8,6 +8,7 @@
   <link id="favicon" rel="icon" href="https://cdn.phototourl.com/anon/2026-11-29-745e128d-2728-4c40-ae20-dda0213bb650.png" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
   <script>
     tailwind.config = {
       darkMode: ['class', '[data-theme="dark"]'],
@@ -526,6 +527,7 @@
             </div>
           </section>
 
+          <aside id="userQuickCard" class="hidden lg:col-span-4 surface-card rounded-2xl border p-4 sm:p-5 flex-col justify-between gap-3.5"></aside>
         </div>
       </div>
 
@@ -898,6 +900,12 @@
     const PREFS_KEY = "arus_store_prefs_v1";
     const API_BASE_URL = "https://arus-store-api.onrender.com";
     const GOOGLE_ICON_URL = "https://storage.perfectcdn.com/omxgjl/1px9snrbrmhxzydk.gif";
+    const TURNSTILE_SITE_KEY = "0x4AAAAAAGniESYrmq6xKmpy";
+    const TURNSTILE_VERIFY_ENDPOINT = `${API_BASE_URL}/api/auth/turnstile/verify`;
+
+    let turnstileWidgetId = null;
+    let turnstileTokenValue = "";
+    let turnstileExpectedAction = "";
 
     const DEFAULT_CONFIG = {
       shop: "ARUS STORE",
@@ -1209,7 +1217,68 @@
       document.body.style.overflow = "hidden";
     }
 
+    function resetTurnstileWidget() {
+      turnstileTokenValue = "";
+      if (window.turnstile && turnstileWidgetId !== null) {
+        try {
+          window.turnstile.reset(turnstileWidgetId);
+        } catch {}
+      }
+    }
+
+    function destroyTurnstileWidget() {
+      turnstileTokenValue = "";
+      turnstileExpectedAction = "";
+      if (window.turnstile && turnstileWidgetId !== null) {
+        try {
+          window.turnstile.remove(turnstileWidgetId);
+        } catch {}
+      }
+      turnstileWidgetId = null;
+    }
+
+    function mountTurnstileWidget(actionName) {
+      turnstileExpectedAction = actionName;
+      turnstileTokenValue = "";
+      turnstileWidgetId = null;
+
+      const container = document.getElementById("cfTurnstileContainer");
+      if (!container) return;
+
+      if (!TURNSTILE_SITE_KEY || TURNSTILE_SITE_KEY.startsWith("YOUR_")) {
+        container.innerHTML = `<div class="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-600 dark:text-amber-300">Chưa cấu hình Cloudflare Turnstile Site Key.</div>`;
+        return;
+      }
+
+      if (!window.turnstile || typeof window.turnstile.render !== "function") {
+        setTimeout(() => {
+          if (document.getElementById("cfTurnstileContainer") && turnstileExpectedAction === actionName) {
+            mountTurnstileWidget(actionName);
+          }
+        }, 150);
+        return;
+      }
+
+      container.innerHTML = "";
+      turnstileWidgetId = window.turnstile.render(container, {
+        sitekey: TURNSTILE_SITE_KEY,
+        action: actionName,
+        theme: viewState.theme === "dark" ? "dark" : "light",
+        callback: (token) => {
+          turnstileTokenValue = token || "";
+        },
+        "expired-callback": () => {
+          turnstileTokenValue = "";
+        },
+        "error-callback": () => {
+          turnstileTokenValue = "";
+          showStatusAlert("error", "Lỗi xác thực bảo mật", "Không thể tải Cloudflare Turnstile, vui lòng thử lại.");
+        }
+      });
+    }
+
     function closeActionModal() {
+      destroyTurnstileWidget();
       const modal = document.getElementById("actionModal");
       modal.classList.add("hidden");
       modal.classList.remove("flex");
@@ -1239,6 +1308,9 @@
       themeTransitionTimer = setTimeout(() => {
         rootEl.classList.remove("theme-transitioning");
       }, 380);
+      if (document.getElementById("cfTurnstileContainer") && turnstileExpectedAction) {
+        mountTurnstileWidget(turnstileExpectedAction);
+      }
     }
 
     function toggleTheme() {
@@ -1658,6 +1730,7 @@
     function getFilteredProducts() {
       const terms = viewState.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
       let items = storeData.products.filter(p => !p.hidden);
+      if (viewState.onlyFavorites && getSignedInUser()) items = items.filter(p => favoriteProductIds.includes(p.id));
       if (viewState.cat) items = items.filter(p => p.category === viewState.cat);
       if (viewState.priceRange) {
         const [minPrice, maxPrice] = viewState.priceRange.split("-").map(Number);
@@ -1706,14 +1779,49 @@
     function renderUserQuickCard() {
       const box = document.getElementById("userQuickCard");
       const filterCard = document.getElementById("filterBarCard");
-      if (filterCard) {
-        filterCard.classList.remove("lg:col-span-8");
-        filterCard.classList.add("lg:col-span-12");
-      }
       if (!box) return;
-      box.classList.add("hidden");
-      box.classList.remove("flex");
-      box.innerHTML = "";
+      const user = getSignedInUser();
+      if (!user) {
+        viewState.onlyFavorites = false;
+        if (filterCard) {
+          filterCard.classList.remove("lg:col-span-8");
+          filterCard.classList.add("lg:col-span-12");
+        }
+        box.classList.add("hidden");
+        box.classList.remove("flex");
+        box.innerHTML = "";
+        return;
+      }
+
+      if (filterCard) {
+        filterCard.classList.remove("lg:col-span-12");
+        filterCard.classList.add("lg:col-span-8");
+      }
+      box.classList.remove("hidden");
+      box.classList.add("flex");
+
+      box.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-primary font-bold">
+              <i class="fa-solid fa-user-check text-sm"></i>
+            </span>
+            <div class="min-w-0">
+              <div class="text-xs font-bold truncate">${escapeHtml(user.name || "Thành viên")}</div>
+              <div class="text-[11px] text-emerald-600 font-extrabold tabular-nums truncate">Ví: ${formatVnd(user.balance || 0)}</div>
+            </div>
+          </div>
+          <button type="button" onclick="toggleOnlyFavorites()" id="favFilterBtn" class="shrink-0 inline-flex items-center gap-1.5 rounded-xl border border-custom surface-subtle px-3 py-1.5 text-xs font-semibold hover:border-primary cursor-pointer ${viewState.onlyFavorites ? "border-primary text-primary" : ""}">
+            <i class="${viewState.onlyFavorites ? "fa-solid" : "fa-regular"} fa-heart text-rose-500"></i>
+            <span>Yêu thích (<span id="favCountBadge">${favoriteProductIds.length}</span>)</span>
+          </button>
+        </div>
+        <div class="grid grid-cols-3 gap-2 pt-1">
+          <button type="button" onclick="setActiveTab('topup')" class="btn-primary-custom rounded-xl py-2 text-xs font-bold cursor-pointer"><i class="fa-solid fa-wallet mr-1"></i> Nạp ví</button>
+          <button type="button" onclick="setActiveTab('account')" class="rounded-xl border border-custom surface-subtle py-2 text-xs font-bold hover:border-primary cursor-pointer"><i class="fa-solid fa-user mr-1"></i> Hồ sơ</button>
+          <button type="button" onclick="logoutUser()" class="btn-logout-pill justify-center py-2 text-xs cursor-pointer"><i class="fa-solid fa-right-from-bracket"></i> Đăng xuất</button>
+        </div>
+      `;
     }
 
     function renderCatalog() {
@@ -1757,6 +1865,14 @@
                     ${product.feat ? `<span class="rounded-md bg-primary px-2 py-0.5 text-[10px] font-bold text-white">Nổi bật</span>` : ""}
                     <span class="rounded-md ${inStock ? "bg-emerald-600" : "bg-rose-600"} px-2 py-0.5 text-[10px] font-bold text-white">${inStock ? `Còn ${stock.avail}` : "Hết hàng"}</span>
                   </div>
+                  <button
+                    type="button"
+                    onclick="event.stopPropagation(); toggleFavorite('${escapeHtml(product.id)}');"
+                    aria-label="Lưu yêu thích"
+                    class="absolute top-2 right-2 flex h-8 w-8 items-center justify-center rounded-lg border border-custom surface-card ${isFavorite ? "text-rose-500" : "text-zinc-400 hover:text-rose-500"} cursor-pointer"
+                  >
+                    <i class="${isFavorite ? "fa-solid" : "fa-regular"} fa-heart text-sm"></i>
+                  </button>
                 </div>
                 <div class="flex flex-1 flex-col gap-1 px-0.5">
                   <h3 onclick="showProductDetail('${escapeHtml(product.id)}')" class="line-clamp-2 text-xs sm:text-sm font-bold leading-snug cursor-pointer group-hover:text-primary transition-colors">${escapeHtml(product.name)}</h3>
@@ -1810,6 +1926,9 @@
             <input name="password" type="password" required minlength="6" placeholder="${isLogin ? "Nhập mật khẩu" : "Tối thiểu 6 ký tự"}" class="w-full rounded-xl border border-custom surface-subtle px-3.5 py-2.5 text-sm focus:border-primary focus:outline-none" />
           </div>
           ${isLogin ? `<div class="text-right"><button type="button" onclick="handleForgotPassword()" class="text-xs font-semibold text-primary hover:underline cursor-pointer">Quên mật khẩu?</button></div>` : ""}
+          <div class="flex justify-center pt-1">
+            <div id="cfTurnstileContainer"></div>
+          </div>
           <button type="submit" class="btn-primary-custom w-full rounded-xl py-2.5 text-sm font-bold cursor-pointer">${isLogin ? "Đăng nhập" : "Tạo tài khoản"}</button>
         </form>
         <div class="pt-3 border-t border-custom space-y-2.5">
@@ -1823,6 +1942,7 @@
           </p>
         </div>
       `);
+      mountTurnstileWidget(isLogin ? "login" : "signup");
     }
 
     function completePostAuthNavigation() {
@@ -1849,6 +1969,22 @@
       return map[code] || err?.message || "Đã xảy ra lỗi xác thực.";
     }
 
+    async function verifyTurnstileOnBackend(token, action) {
+      if (!token) {
+        throw new Error("Vui lòng hoàn tất xác thực Cloudflare Turnstile.");
+      }
+      const res = await fetch(TURNSTILE_VERIFY_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token, action })
+      });
+      let data = {};
+      try { data = await res.json(); } catch {}
+      if (!res.ok || data.success === false) {
+        throw new Error(data.error || "Xác thực Cloudflare Turnstile thất bại.");
+      }
+    }
+
     async function handleAuthSubmit(event, mode) {
       event.preventDefault();
       assertFirebaseReady();
@@ -1856,17 +1992,24 @@
       const email = String(formData.get("email") || "").trim();
       const password = String(formData.get("password") || "");
       const name = String(formData.get("name") || "").trim();
+      const token = turnstileTokenValue || String(formData.get("cf-turnstile-response") || "").trim();
 
       await runExclusive("auth-" + mode, async () => {
         try {
+          if (!token) {
+            throw new Error("Vui lòng hoàn tất xác thực Cloudflare Turnstile trước khi tiếp tục.");
+          }
+          if (mode !== "login" && name.length < 2) {
+            triggerShake(event.target.querySelector('[name="name"]'));
+            throw new Error("Tên hiển thị tối thiểu 2 ký tự.");
+          }
+
+          await verifyTurnstileOnBackend(token, mode);
+
           if (mode === "login") {
             const cred = await window.FB.fns.signInWithEmailAndPassword(window.FB.auth, email, password);
             showStatusAlert("success", "Đăng nhập thành công", `Chào mừng ${cred.user.email} đã quay trở lại!`);
           } else {
-            if (name.length < 2) {
-              triggerShake(event.target.querySelector('[name="name"]'));
-              throw new Error("Tên hiển thị tối thiểu 2 ký tự.");
-            }
             const cred = await window.FB.fns.createUserWithEmailAndPassword(window.FB.auth, email, password);
             await window.FB.fns.setDoc(window.FB.fns.doc(window.FB.db, "users", cred.user.uid), {
               name,
@@ -1879,6 +2022,7 @@
           closeActionModal();
           completePostAuthNavigation();
         } catch (err) {
+          resetTurnstileWidget();
           throw new Error(mapFirebaseAuthError(err));
         }
       }, mode === "login" ? "Đăng nhập thất bại" : "Đăng ký thất bại");
