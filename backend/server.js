@@ -50,6 +50,69 @@ const normAcc = s => String(s ?? '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
 const newId = prefix => `${prefix}${Date.now().toString(36).toUpperCase()}${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
 const fail = (status, message) => Object.assign(new Error(message), { status });
 
+// --- Rate Limiters (in-memory sliding window per IP / key) ---
+function createRateLimiter({ windowMs, max, keyFn, message }) {
+  const buckets = new Map();
+  let lastCleanup = Date.now();
+
+  const sweep = current => {
+    if (current - lastCleanup < Math.max(windowMs, 60000)) return;
+    lastCleanup = current;
+    for (const [k, entry] of buckets.entries()) {
+      if (entry.resetAt <= current) buckets.delete(k);
+    }
+  };
+
+  return (req, res, next) => {
+    const t = now();
+    sweep(t);
+    const rawKey = keyFn ? keyFn(req) : (req.ip || req.socket?.remoteAddress || 'unknown');
+    const key = String(rawKey || 'unknown');
+    let entry = buckets.get(key);
+    if (!entry || entry.resetAt <= t) {
+      entry = { count: 1, resetAt: t + windowMs };
+      buckets.set(key, entry);
+    } else {
+      entry.count += 1;
+    }
+
+    const remaining = Math.max(0, max - entry.count);
+    res.setHeader('X-RateLimit-Limit', String(max));
+    res.setHeader('X-RateLimit-Remaining', String(remaining));
+    res.setHeader('X-RateLimit-Reset', String(Math.ceil(entry.resetAt / 1000)));
+
+    if (entry.count > max) {
+      const retryAfterSec = Math.max(1, Math.ceil((entry.resetAt - t) / 1000));
+      res.setHeader('Retry-After', String(retryAfterSec));
+      return next(fail(429, message || 'Bạn thao tác quá nhanh. Vui lòng thử lại sau.'));
+    }
+    return next();
+  };
+}
+
+const apiLimiter = createRateLimiter({
+  windowMs: 60 * 1000,
+  max: 120,
+  keyFn: req => req.ip || 'ip',
+  message: 'Quá nhiều yêu cầu tới máy chủ. Vui lòng chậm lại.'
+});
+
+const topupCardLimiter = createRateLimiter({
+  windowMs: 10 * 60 * 1000,
+  max: 12,
+  keyFn: req => `${req.user?.uid || req.ip}:card`,
+  message: 'Bạn đã gửi quá nhiều thẻ cào trong thời gian ngắn. Vui lòng thử lại sau vài phút.'
+});
+
+const webhookLimiter = createRateLimiter({
+  windowMs: 60 * 1000,
+  max: 180,
+  keyFn: req => req.ip || 'webhook',
+  message: 'Webhook rate limit exceeded.'
+});
+
+app.use('/api', apiLimiter);
+
 async function requireUser(req, res, next) {
   try {
     const header = req.get('authorization') || '';
@@ -137,6 +200,66 @@ async function deliverInTransaction(tx, orderRef, order, via) {
     secret
   });
   return secret;
+}
+
+function hashCard(telco, serial, pin) {
+  const normTelco = String(telco || '').trim().toUpperCase();
+  const normSerial = String(serial || '').replace(/\s+/g, '').toUpperCase();
+  const normPin = String(pin || '').replace(/\s+/g, '').toUpperCase();
+  return crypto
+    .createHash('sha256')
+    .update(`${normTelco}:${normSerial}:${normPin}`)
+    .digest('hex');
+}
+
+async function createUniqueCardTopup({ uid, email, userName, telco, amount, receiveAmount, serial, pin }) {
+  const cardHash = hashCard(telco, serial, pin);
+  const usedRef = db.doc(`usedTopupCards/${cardHash}`);
+  const id = newId('TOP');
+  const topupRef = db.doc(`topups/${id}`);
+  const secretRef = db.doc(`cardSecrets/${id}`);
+  const createdAt = now();
+
+  await db.runTransaction(async tx => {
+    const usedSnap = await tx.get(usedRef);
+    if (usedSnap.exists) {
+      throw fail(409, 'Thẻ cào này đã được gửi lên hệ thống trước đó.');
+    }
+
+    tx.create(usedRef, {
+      cardHash,
+      topupId: id,
+      uid,
+      email: email || '',
+      telco,
+      amount,
+      createdAt
+    });
+
+    tx.create(topupRef, {
+      id,
+      uid,
+      email: email || '',
+      userName: clean(userName),
+      at: createdAt,
+      amount,
+      receiveAmount,
+      method: 'card',
+      telco,
+      memo: `${telco}-${id}`,
+      status: 'pending',
+      cardHash
+    });
+
+    tx.create(secretRef, {
+      serial,
+      pin,
+      cardHash,
+      createdAt
+    });
+  });
+
+  return { topupId: id, receiveAmount, cardHash };
 }
 
 app.get('/health', async (req, res, next) => {
@@ -323,7 +446,7 @@ app.post('/api/topups/bank', ...userApi, async (req, res, next) => {
   }
 });
 
-app.post('/api/topups/card', ...userApi, async (req, res, next) => {
+app.post('/api/topups/card', requireUser, topupCardLimiter, async (req, res, next) => {
   try {
     const telcos = ['Viettel', 'Mobifone', 'Vinaphone', 'Vietnamobile', 'Garena'];
     const denoms = [10000, 20000, 50000, 100000, 200000, 500000];
@@ -336,26 +459,19 @@ app.post('/api/topups/card', ...userApi, async (req, res, next) => {
     }
     const cfg = await db.doc('config/main').get();
     const discount = Math.min(90, Math.max(0, Number(cfg.get('cardDiscount') ?? 20)));
-    const id = newId('TOP');
     const u = await db.doc(`users/${req.user.uid}`).get();
     const recv = Math.round(amount * (100 - discount) / 100);
-    const batch = db.batch();
-    batch.create(db.doc(`topups/${id}`), {
-      id,
+    const created = await createUniqueCardTopup({
       uid: req.user.uid,
       email: req.user.email || '',
-      userName: clean(u.get('name')),
-      at: now(),
+      userName: u.get('name'),
+      telco,
       amount,
       receiveAmount: recv,
-      method: 'card',
-      telco,
-      memo: `${telco}-${id}`,
-      status: 'pending'
+      serial,
+      pin
     });
-    batch.create(db.doc(`cardSecrets/${id}`), { serial, pin, createdAt: now() });
-    await batch.commit();
-    res.json({ success: true, topupId: id, receiveAmount: recv });
+    res.json({ success: true, topupId: created.topupId, receiveAmount: recv });
   } catch (e) {
     next(e);
   }
@@ -740,7 +856,39 @@ app.post('/api/admin/users/:uid/lock', ...adminApi, async (req, res, next) => {
   }
 });
 
-const BACKUP_COLLECTIONS = ['products', 'secrets', 'orders', 'topups', 'cardSecrets', 'users', 'adminLogs', 'balanceLogs', 'config', 'sepayEvents'];
+app.get('/api/admin/sepay-unmatched', ...adminApi, async (req, res, next) => {
+  try {
+    const rawLimit = Number(req.query?.limit || 50);
+    const maxLimit = Number.isSafeInteger(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, 200) : 50;
+    const snap = await db.collection('sepayEvents')
+      .where('status', '==', 'unmatched')
+      .limit(maxLimit)
+      .get();
+    const events = snap.docs
+      .map(d => {
+        const data = d.data() || {};
+        return {
+          id: d.id,
+          transactionId: data.transactionId || d.id,
+          gateway: data.gateway || '',
+          accountNumber: data.accountNumber || '',
+          content: data.content || '',
+          transferAmount: money(data.transferAmount),
+          referenceCode: data.referenceCode || '',
+          transactionDate: data.transactionDate || '',
+          paymentCode: data.paymentCode || '',
+          reason: data.reason || '',
+          receivedAt: Number(data.receivedAt || 0)
+        };
+      })
+      .sort((a, b) => b.receivedAt - a.receivedAt);
+    res.json({ success: true, events });
+  } catch (e) {
+    next(e);
+  }
+});
+
+const BACKUP_COLLECTIONS = ['products', 'secrets', 'orders', 'topups', 'cardSecrets', 'usedTopupCards', 'users', 'adminLogs', 'balanceLogs', 'config', 'sepayEvents'];
 
 app.get('/api/admin/backup', ...adminApi, async (req, res, next) => {
   try {
@@ -793,7 +941,7 @@ app.post('/api/admin/restore', ...adminApi, async (req, res, next) => {
   }
 });
 
-app.post('/webhooks/sepay', async (req, res, next) => {
+app.post('/webhooks/sepay', webhookLimiter, async (req, res, next) => {
   try {
     const hmacSecret = process.env.SEPAY_WEBHOOK_SECRET || '';
     const apiKeySecret = process.env.SEPAY_API_KEY || '';
