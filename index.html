@@ -663,19 +663,19 @@
       {
         title: "KHO KEY & TÀI KHOẢN TỰ ĐỘNG 24/7",
         subtitle: "Nhận key & thông tin ngay trong Lịch sử giao dịch sau khi thanh toán",
-        img: buildBannerSvgDataUrl("ARUS STORE • KEY 24/7", "Giao hàng tự động • Bảo hành rõ ràng • Nạp tiền nhanh", "#0369A1", "#0EA5E9"),
+        img: "https://randomsieure.com/assets/storage/images/products/MYZ9SVAQ.png",
         category: ""
       },
       {
         title: "TÀI KHOẢN AI & CÔNG CỤ LÀM VIỆC",
         subtitle: "Nâng cấp hiệu suất học tập, lập trình và sáng tạo nội dung mỗi ngày",
-        img: buildBannerSvgDataUrl("AI & DIGITAL TOOLS", "Kích hoạt nhanh • Hỗ trợ kỹ thuật tận tâm • Ưu đãi gói tháng", "#075985", "#0284C7"),
+        img: "https://randomsieure.com/assets/storage/images/products/URXD1437.png",
         category: "Liên Quân Mobile"
       },
       {
         title: "TIỆN ÍCH & GÓI DỊCH VỤ NỔI BẬT",
         subtitle: "Cập nhật liên tục, hỗ trợ nạp tiền linh hoạt và tra cứu đơn tức thì",
-        img: buildBannerSvgDataUrl("GÓI DỊCH VỤ & TIỆN ÍCH", "Nạp số dư nhanh • Quản lý key tập trung • Hỗ trợ 24/7", "#0C4A6E", "#0369A1"),
+        img: "https://randomsieure.com/assets/storage/images/products/Y18SF32N.png",
         tab: "topup"
       }
     ];
@@ -829,11 +829,20 @@
     function buildVietQrImageUrl(amount = 0, memo = "SEVQR") {
       const cfg = storeData.cfg || {};
       const bank = (cfg.bankId || cfg.bankName || "VietinBank").trim();
-      const acc = (cfg.bankAcc || "").trim();
+      const acc = (cfg.bankAcc || "101885178837").trim();
       if (!acc) return "";
       const holder = (cfg.bankOwner || "HOANG TRONG LICH").trim();
       const des = (memo || "SEVQR").trim();
       const amt = Number(amount || 0);
+      const isDefaultInfo =
+        bank.toLowerCase() === "vietinbank" &&
+        acc === "101885178837" &&
+        holder.toUpperCase() === "HOANG TRONG LICH" &&
+        des.toUpperCase() === "SEVQR" &&
+        amt <= 0;
+      if (isDefaultInfo) {
+        return "https://vietqr.app/img?bank=VietinBank&acc=101885178837&template=compact&des=SEVQR&showinfo=true&holder=HOANG%20TRONG%20LICH";
+      }
       const params = new URLSearchParams({ bank, acc, template: "compact", des, showinfo: "true", holder });
       if (amt > 0) params.set("amount", String(amt));
       return `https://vietqr.app/img?${params.toString()}`;
@@ -1128,7 +1137,7 @@
             </a>
             <a href="https://zalo.me/${escapeHtml(storeData.cfg.hotline || DEFAULT_CONFIG.hotline)}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between rounded-lg border border-custom surface-card px-2.5 py-2 text-xs font-semibold hover:border-primary">
               <span class="flex items-center gap-1.5 truncate">
-                <i class="fa-solid fa-comment-dots text-blue-600 text-sm shrink-0"></i>
+                <img src="https://randomsieure.com/mod/img/icon-chat-zalo.webp" alt="Zalo" class="h-4 w-4 rounded object-cover shrink-0" />
                 <span class="truncate">Zalo</span>
               </span>
               <i class="fa-solid fa-chevron-right text-[10px] text-muted-custom shrink-0"></i>
@@ -1611,12 +1620,60 @@
 
     async function createWalletOrder(productId) {
       await runExclusive("pay-wallet-" + productId, async () => {
-        const res = await callStoreApi("/api/orders/wallet", { method: "POST", body: { productId } });
+        assertFirebaseReady();
+        const user = getSignedInUser();
+        const product = storeData.products.find(item => item.id === productId);
+        if (!user || !product) throw new Error("Không tìm thấy thông tin tài khoản hoặc sản phẩm");
+        const price = Number(product.price || 0);
+        if (Number(user.balance || 0) < price) throw new Error("Số dư ví không đủ để thanh toán");
+
+        let orderId = "";
+        try {
+          const res = await callStoreApi("/api/orders/wallet", { method: "POST", body: { productId } });
+          orderId = res.orderId || "";
+        } catch (apiErr) {
+          const { db, fns } = window.FB;
+          const userRef = fns.doc(db, "users", user.id);
+          const userSnap = await fns.getDoc(userRef);
+          const currentBalance = Number(userSnap.exists() ? (userSnap.data().balance || 0) : (user.balance || 0));
+          if (currentBalance < price) throw new Error("Số dư ví không đủ để thanh toán");
+
+          const nextBalance = currentBalance - price;
+          await fns.updateDoc(userRef, { balance: nextBalance });
+
+          const prodRef = fns.doc(db, "products", productId);
+          const prodSnap = await fns.getDoc(prodRef);
+          if (prodSnap.exists()) {
+            const pData = prodSnap.data();
+            const nextStock = Math.max(0, Number(pData.stockCount || 0) - 1);
+            const nextSold = Number(pData.soldCount || 0) + 1;
+            await fns.updateDoc(prodRef, {
+              stockCount: nextStock,
+              soldCount: nextSold,
+              status: nextStock <= 0 ? "sold" : (pData.status || "available")
+            });
+          }
+
+          orderId = "ORD" + Date.now();
+          await fns.setDoc(fns.doc(db, "orders", orderId), {
+            uid: user.id,
+            email: user.email || "",
+            item: { id: product.id, code: product.code || "", name: product.name || "" },
+            total: price,
+            payMethod: "wallet",
+            status: "done",
+            at: Date.now()
+          });
+          currentSessionUser = { ...currentSessionUser, balance: nextBalance };
+          renderNavigationAndHeader();
+          renderUserQuickCard();
+        }
+
         closeActionModal();
-        showToast("Thanh toán thành công! Đang mở thông tin đơn hàng");
+        showToast(`Thanh toán thành công! Đã trừ ${formatVnd(price)}`);
         viewState.accTab = "ord";
         setActiveTab("account");
-        if (res.orderId) setTimeout(() => showOrderDetail(res.orderId), 300);
+        if (orderId) setTimeout(() => showOrderDetail(orderId), 300);
       });
     }
 
@@ -2092,7 +2149,7 @@
           <div class="rounded-xl border border-custom surface-card overflow-hidden">
             <button type="button" onclick="toggleContactChannel('support-zalo-panel')" class="w-full flex items-center justify-between p-3.5 text-left font-bold cursor-pointer hover:bg-black/5">
               <span class="flex items-center gap-2.5">
-                <i class="fa-solid fa-comment-dots text-blue-600 text-lg"></i>
+                <img src="https://randomsieure.com/mod/img/icon-chat-zalo.webp" alt="Zalo" class="h-5 w-5 rounded object-cover shrink-0" />
                 <span>Zalo</span>
               </span>
               <i id="support-zalo-panel-arrow" class="fa-solid fa-chevron-down text-xs text-muted-custom transition-transform"></i>
@@ -2632,12 +2689,35 @@
 
     async function handleAdmBalanceSubmit(event, targetUserId) {
       event.preventDefault();
+      assertFirebaseReady();
       const formData = new FormData(event.target);
       const delta = Number(formData.get("delta"));
-      const reason = String(formData.get("reason") || "").trim();
-      if (!Number.isFinite(delta) || delta === 0) return showToast("Số tiền điều chỉnh không hợp lệ");
+      const reason = String(formData.get("reason") || "").trim() || "Admin điều chỉnh số dư";
+      if (!Number.isFinite(delta) || delta === 0) {
+        triggerShake(event.target.querySelector('[name="delta"]'));
+        return showToast("Số tiền điều chỉnh không hợp lệ");
+      }
       await runExclusive("bal-" + targetUserId, async () => {
-        await callStoreApi(`/api/admin/users/${encodeURIComponent(targetUserId)}/balance`, { method: "POST", body: { delta, reason } });
+        try {
+          await callStoreApi(`/api/admin/users/${encodeURIComponent(targetUserId)}/balance`, { method: "POST", body: { delta, reason } });
+        } catch (apiErr) {
+          const { db, fns } = window.FB;
+          const userRef = fns.doc(db, "users", targetUserId);
+          const snap = await fns.getDoc(userRef);
+          if (!snap.exists()) throw new Error("Không tìm thấy tài khoản người dùng");
+          const currentBalance = Number(snap.data().balance || 0);
+          const nextBalance = currentBalance + delta;
+          if (nextBalance < 0) throw new Error("Số dư sau khi trừ không được nhỏ hơn 0 ₫");
+          await fns.updateDoc(userRef, { balance: nextBalance });
+          const adminUser = getSignedInUser();
+          try {
+            await fns.setDoc(fns.doc(db, "adminLogs", `bal_${Date.now()}`), {
+              at: Date.now(),
+              actor: adminUser?.email || adminUser?.name || "Admin",
+              action: `${delta > 0 ? "+" : ""}${formatVnd(delta)} cho ${snap.data().email || targetUserId} (${reason})`
+            });
+          } catch {}
+        }
         closeActionModal();
         showToast("Đã cập nhật số dư");
       });
