@@ -1,606 +1,790 @@
-import express from 'express';
-import cors from 'cors';
-import helmet from 'helmet';
-import admin from 'firebase-admin';
-import crypto from 'node:crypto';
+const express = require("express");
+const cors = require("cors");
+const admin = require("firebase-admin");
 
-if (!process.env.FIREBASE_SERVICE_ACCOUNT) console.warn('[CONFIG] Missing environment variable: FIREBASE_SERVICE_ACCOUNT');
-if (!process.env.SEPAY_WEBHOOK_SECRET && !process.env.SEPAY_API_KEY) console.warn('[CONFIG] Configure SEPAY_WEBHOOK_SECRET (recommended) or SEPAY_API_KEY.');
-if (!process.env.BANK_ACCOUNT) console.warn('[CONFIG] Missing environment variable: BANK_ACCOUNT');
+const app = express();
+const PORT = Number(process.env.PORT || 3000);
 
-let serviceAccount;
-try {
-  const raw = process.env.FIREBASE_SERVICE_ACCOUNT || '{}';
-  serviceAccount = JSON.parse(raw);
-  admin.initializeApp({ credential: admin.credential.cert(serviceAccount) });
-} catch (e) {
-  console.error('Firebase Admin initialization failed. Check FIREBASE_SERVICE_ACCOUNT JSON.', e.message);
-  process.exit(1);
+// Initialize Firebase Admin SDK from environment variable or application default credentials
+function initFirebaseAdmin() {
+  if (admin.apps.length) return admin.app();
+
+  const rawServiceAccount =
+    process.env.FIREBASE_SERVICE_ACCOUNT_JSON ||
+    process.env.GOOGLE_CREDENTIALS_JSON ||
+    "";
+
+  if (rawServiceAccount.trim()) {
+    const parsed = JSON.parse(rawServiceAccount);
+    if (parsed.private_key && typeof parsed.private_key === "string") {
+      parsed.private_key = parsed.private_key.replace(/\\n/g, "\n");
+    }
+    return admin.initializeApp({
+      credential: admin.credential.cert(parsed)
+    });
+  }
+
+  return admin.initializeApp({
+    credential: admin.credential.applicationDefault()
+  });
 }
+
+initFirebaseAdmin();
 
 const db = admin.firestore();
-const auth = admin.auth();
-const app = express();
-app.set('trust proxy', 1);
-app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
-const allowedOrigins = (process.env.ALLOWED_ORIGINS || '*').split(',').map(s => s.trim()).filter(Boolean);
-app.use(cors({ origin(origin, cb) {
-  if (!origin || allowedOrigins.includes('*') || allowedOrigins.includes(origin)) return cb(null, true);
-  return cb(new Error('Origin not allowed'));
-} }));
-app.use(express.json({ limit: '10mb', verify: (req, res, buf) => { req.rawBody = Buffer.from(buf); } }));
+const { FieldValue } = admin.firestore;
 
-const now = () => Date.now();
-const money = n => Number.isSafeInteger(Number(n)) && Number(n) >= 0 ? Number(n) : 0;
-const clean = s => String(s ?? '').trim().slice(0, 300);
-const newId = prefix => `${prefix}${Date.now().toString(36).toUpperCase()}${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
-const fail = (status, message) => Object.assign(new Error(message), { status });
+// CORS configuration for frontend origins
+const allowedOrigins = (process.env.ALLOWED_ORIGINS || "")
+  .split(",")
+  .map(s => s.trim())
+  .filter(Boolean);
 
-async function requireUser(req, res, next) {
-  try {
-    const header = req.get('authorization') || '';
-    const match = header.match(/^Bearer\s+(.+)$/i);
-    if (!match) throw fail(401, 'Bạn cần đăng nhập.');
-    req.user = await auth.verifyIdToken(match[1], true);
-    const profile = await db.doc(`users/${req.user.uid}`).get();
-    if (profile.exists && profile.get('locked') === true) throw fail(403, 'Tài khoản đang bị khóa.');
-    next();
-  } catch (e) { next(e.status ? e : fail(401, 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn.')); }
-}
-function requireAdmin(req, res, next) {
-  if (req.user?.admin === true || (process.env.ADMIN_UID && req.user?.uid === process.env.ADMIN_UID)) return next();
-  return next(fail(403, 'Bạn không có quyền quản trị.'));
-}
-const userApi = [requireUser];
-const adminApi = [requireUser, requireAdmin];
-
-async function releaseExpiredReservations() {
-  const expired = await db.collection('orders').where('status', '==', 'pending').limit(200).get();
-  for (const docSnap of expired.docs.filter(d => Number(d.get('expiresAt') || 0) <= now())) {
-    await db.runTransaction(async tx => {
-      const orderRef = docSnap.ref, current = await tx.get(orderRef);
-      if (!current.exists || current.get('status') !== 'pending' || Number(current.get('expiresAt') || 0) > now()) return;
-      const order = current.data();
-      if (order.payMethod === 'bank' && order.item?.id) {
-        const productRef = db.doc(`products/${order.item.id}`), productSnap = await tx.get(productRef);
-        if (productSnap.exists) tx.update(productRef, { reservedCount: Math.max(0, Number(productSnap.get('reservedCount') || 0) - 1), updatedAt: now() });
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin) return callback(null, true);
+      if (!allowedOrigins.length || allowedOrigins.includes(origin)) {
+        return callback(null, true);
       }
-      tx.update(orderRef, { status: 'expired', expiredAt: now(), reserved: false });
+      return callback(new Error("Origin not allowed by CORS"));
+    },
+    credentials: true
+  })
+);
+
+app.use(express.json({ limit: "2mb" }));
+
+function httpError(status, message) {
+  const err = new Error(message);
+  err.status = status;
+  return err;
+}
+
+function generateId(prefix = "ID") {
+  const rand = Math.random().toString(36).slice(2, 8).toUpperCase();
+  const ts = Date.now().toString(36).toUpperCase();
+  return `${prefix}${ts}${rand}`;
+}
+
+async function logAdminAction(actorEmail, action) {
+  try {
+    await db.collection("adminLogs").add({
+      actor: actorEmail || "admin",
+      action: String(action || ""),
+      at: Date.now()
     });
+  } catch (err) {
+    console.error("Failed to write admin log:", err);
   }
 }
 
-async function writeLog(actor, action, extra = {}) {
-  await db.collection('adminLogs').doc(newId('LOG')).set({ actor, action, at: now(), ...extra });
-}
-function snapshotOrder(orderRef, data) {
-  return { id: orderRef.id, ...data };
-}
-async function deliverInTransaction(tx, orderRef, order, via) {
-  if (!['paid', 'pending', 'verifying', 'paid_unfulfilled'].includes(order.status)) {
-    if (order.status === 'done') return order.secret;
-    throw fail(409, `Không thể giao đơn ở trạng thái ${order.status}.`);
-  }
-  const productId = order.item?.id;
-  if (!productId) throw fail(400, 'Đơn hàng thiếu mã sản phẩm.');
-  const productRef = db.doc(`products/${productId}`);
-  const secretRef = db.doc(`secrets/${productId}`);
-  const [pSnap, sSnap] = await Promise.all([tx.get(productRef), tx.get(secretRef)]);
-  if (!pSnap.exists || !sSnap.exists) throw fail(409, 'Không tìm thấy kho tài khoản của sản phẩm.');
-  const p = pSnap.data();
-  const accounts = Array.isArray(sSnap.get('accounts')) ? [...sSnap.get('accounts')] : [];
-  if (!accounts.length) throw fail(409, 'Kho đã hết tài khoản. Đơn vẫn được giữ để xử lý thủ công.');
-  const index = crypto.randomInt(accounts.length);
-  const [picked] = accounts.splice(index, 1);
-  const secret = { accUser: clean(picked.accUser), accPass: clean(picked.accPass), accNote: clean(picked.accNote) };
-  tx.set(secretRef, { accounts, updatedAt: now() }, { merge: true });
-  tx.update(productRef, {
-    stockCount: accounts.length,
-    reservedCount: order.reserved === true ? Math.max(0, Number(p.reservedCount || 0) - 1) : Number(p.reservedCount || 0),
-    soldCount: Number(p.soldCount || 0) + 1,
-    status: accounts.length ? 'available' : 'sold',
-    updatedAt: now()
-  });
-  tx.update(orderRef, {
-    status: 'done', paidAt: order.paidAt || now(), doneAt: now(),
-    autoDelivered: true, deliveryVia: via, secret
-  });
-  return secret;
-}
-
-app.get('/health', async (req, res, next) => { try { await releaseExpiredReservations(); res.json({ ok: true, service: 'arus-store-api', time: new Date().toISOString() }); } catch (e) { next(e); } });
-
-// Customer wallet checkout: balance deduction, stock decrement and delivery are one Firestore transaction.
-app.post('/api/orders/wallet', ...userApi, async (req, res, next) => {
+// Middleware: Verify Firebase ID Token and attach user profile
+async function requireAuth(req, res, next) {
   try {
-    const productId = clean(req.body?.productId);
-    if (!productId) throw fail(400, 'Thiếu productId.');
-    await releaseExpiredReservations();
-    const orderRef = db.collection('orders').doc(newId('ORD'));
-    const userRef = db.doc(`users/${req.user.uid}`);
-    const productRef = db.doc(`products/${productId}`);
-    const secretRef = db.doc(`secrets/${productId}`);
-    let order;
-    await db.runTransaction(async tx => {
-      const [uSnap, pSnap, sSnap] = await Promise.all([tx.get(userRef), tx.get(productRef), tx.get(secretRef)]);
-      if (!uSnap.exists) throw fail(404, 'Không tìm thấy hồ sơ người dùng.');
-      if (!pSnap.exists || pSnap.get('hidden') === true) throw fail(404, 'Sản phẩm không tồn tại hoặc đã ẩn.');
-      const p = pSnap.data();
-      const price = money(p.price);
-      const accounts = Array.isArray(sSnap.get('accounts')) ? [...sSnap.get('accounts')] : [];
-      const available = accounts.length - money(p.reservedCount);
-      if (!price || available <= 0) throw fail(409, 'Sản phẩm đã hết hàng hoặc đang được giữ cho đơn chuyển khoản.');
-      const balance = money(uSnap.get('balance'));
-      if (balance < price) throw fail(409, 'Số dư ví không đủ.');
-      const index = crypto.randomInt(available);
-      const [picked] = accounts.splice(index, 1);
-      const secret = { accUser: clean(picked.accUser), accPass: clean(picked.accPass), accNote: clean(picked.accNote) };
-      const after = balance - price;
-      const at = now();
-      order = { id: orderRef.id, uid: req.user.uid, email: req.user.email || '', userName: clean(uSnap.get('name')), at,
-        item: { id: productId, code: clean(p.code), name: clean(p.name), category: clean(p.category), price },
-        total: price, payMethod: 'wallet', status: 'done', paidAt: at, doneAt: at,
-        autoDelivered: true, deliveryVia: 'wallet-api', secret };
-      tx.update(userRef, { balance: after, updatedAt: at });
-      tx.set(db.collection('balanceLogs').doc(newId('BAL')), { uid: req.user.uid, email: req.user.email || '', at,
-        delta: -price, before: balance, after, reason: `Thanh toán đơn ${orderRef.id}`, actor: 'system' });
-      tx.set(db.collection('secrets').doc(productId), { accounts, updatedAt: at }, { merge: true });
-      tx.update(productRef, { stockCount: accounts.length, soldCount: Number(p.soldCount || 0) + 1,
-        status: accounts.length ? 'available' : 'sold', updatedAt: at });
-      tx.create(orderRef, order);
-    });
-    res.json({ success: true, orderId: order.id });
-  } catch (e) { next(e); }
-});
-
-app.post('/api/orders/bank', ...userApi, async (req, res, next) => {
-  try {
-    const productId = clean(req.body?.productId);
-    if (!productId) throw fail(400, 'Thiếu productId.');
-    if (!process.env.BANK_ACCOUNT) throw fail(503, 'Chưa cấu hình tài khoản ngân hàng trên backend.');
-    const cfg = await db.doc('config/main').get();
-    if (String(cfg.get('bankAcc') || '') !== String(process.env.BANK_ACCOUNT)) throw fail(503, 'Tài khoản ngân hàng trong cấu hình website không khớp backend.');
-    await releaseExpiredReservations();
-    const id = newId('ORD'), orderRef = db.doc(`orders/${id}`), productRef = db.doc(`products/${productId}`), userRef = db.doc(`users/${req.user.uid}`);
-    let order;
-    await db.runTransaction(async tx => {
-      const [pSnap, userSnap] = await Promise.all([tx.get(productRef), tx.get(userRef)]);
-      if (!pSnap.exists || pSnap.get('hidden') === true) throw fail(404, 'Sản phẩm không tồn tại.');
-      const p = pSnap.data(), available = money(p.stockCount) - money(p.reservedCount);
-      if (available <= 0 || !money(p.price)) throw fail(409, 'Sản phẩm đã hết hàng.');
-      const at = now();
-      order = { id, uid: req.user.uid, email: req.user.email || '', userName: clean(userSnap.get('name')),
-        at, expiresAt: at + 30 * 60 * 1000, reserved: true,
-        item: { id: productId, code: clean(p.code), name: clean(p.name), category: clean(p.category), price: money(p.price) },
-        total: money(p.price), payMethod: 'bank', status: 'pending', secret: null, paymentMemo: id };
-      tx.update(productRef, { reservedCount: money(p.reservedCount) + 1, updatedAt: at });
-      tx.create(orderRef, order);
-    });
-    res.json({ success: true, orderId: id });
-  } catch (e) { next(e); }
-});
-
-app.post('/api/orders/:id/cancel', ...userApi, async (req, res, next) => {
-  try {
-    const ref = db.doc(`orders/${clean(req.params.id)}`);
-    await db.runTransaction(async tx => {
-      const snap = await tx.get(ref);
-      if (!snap.exists || snap.get('uid') !== req.user.uid) throw fail(404, 'Không tìm thấy đơn hàng.');
-      if (!['pending', 'verifying'].includes(snap.get('status'))) throw fail(409, 'Đơn không còn ở trạng thái có thể hủy.');
-      const order = snap.data();
-      if (order.payMethod === 'bank' && order.item?.id && order.reserved === true) {
-        const productRef = db.doc(`products/${order.item.id}`), product = await tx.get(productRef);
-        if (product.exists) tx.update(productRef, { reservedCount: Math.max(0, Number(product.get('reservedCount') || 0) - 1), updatedAt: now() });
-      }
-      tx.update(ref, { status: 'cancelled', cancelledAt: now(), reserved: false, cancelReason: 'Khách hàng hủy' });
-    });
-    res.json({ success: true });
-  } catch (e) { next(e); }
-});
-
-app.post('/api/topups/bank', ...userApi, async (req, res, next) => {
-  try {
-    const amount = Number(req.body?.amount);
-    if (!Number.isSafeInteger(amount) || amount < 10000 || amount > 50000000) throw fail(400, 'Số tiền nạp phải từ 10.000đ đến 50.000.000đ.');
-    if (!process.env.BANK_ACCOUNT) throw fail(503, 'Chưa cấu hình tài khoản ngân hàng trên backend.');
-    const cfg = await db.doc('config/main').get();
-    if (String(cfg.get('bankAcc') || '') !== String(process.env.BANK_ACCOUNT)) throw fail(503, 'Tài khoản ngân hàng trong cấu hình website không khớp backend.');
-    const id = newId('TOP');
-    const u = await db.doc(`users/${req.user.uid}`).get();
-    await db.doc(`topups/${id}`).create({ id, uid: req.user.uid, email: req.user.email || '', userName: clean(u.get('name')),
-      at: now(), amount, receiveAmount: amount, method: 'bank', memo: id, status: 'pending' });
-    res.json({ success: true, topupId: id });
-  } catch (e) { next(e); }
-});
-
-app.post('/api/topups/card', ...userApi, async (req, res, next) => {
-  try {
-    const telcos = ['Viettel', 'Mobifone', 'Vinaphone', 'Vietnamobile', 'Garena'];
-    const denoms = [10000, 20000, 50000, 100000, 200000, 500000];
-    const telco = clean(req.body?.telco), amount = Number(req.body?.amount);
-    const serial = clean(req.body?.serial), pin = clean(req.body?.pin);
-    if (!telcos.includes(telco) || !denoms.includes(amount) || serial.length < 6 || serial.length > 30 || pin.length < 6 || pin.length > 30) throw fail(400, 'Thông tin thẻ không hợp lệ.');
-    const cfg = await db.doc('config/main').get();
-    const discount = Math.min(90, Math.max(0, Number(cfg.get('cardDiscount') ?? 20)));
-    const id = newId('TOP'), u = await db.doc(`users/${req.user.uid}`).get(), recv = Math.round(amount * (100 - discount) / 100);
-    const batch = db.batch();
-    batch.create(db.doc(`topups/${id}`), { id, uid: req.user.uid, email: req.user.email || '', userName: clean(u.get('name')),
-      at: now(), amount, receiveAmount: recv, method: 'card', telco, memo: `${telco}-${id}`, status: 'pending' });
-    batch.create(db.doc(`cardSecrets/${id}`), { serial, pin, createdAt: now() });
-    await batch.commit();
-    res.json({ success: true, topupId: id, receiveAmount: recv });
-  } catch (e) { next(e); }
-});
-
-// Admin-only access to the card credentials; never expose PIN/serial in the public topups document.
-app.get('/api/admin/topups/:id/card', ...adminApi, async (req, res, next) => {
-  try {
-    const id = clean(req.params.id);
-    const [t, c] = await Promise.all([db.doc(`topups/${id}`).get(), db.doc(`cardSecrets/${id}`).get()]);
-    if (!t.exists || t.get('method') !== 'card') throw fail(404, 'Không tìm thấy dữ liệu thẻ.');
-    let card = c.exists ? c.data() : { serial: t.get('serial'), pin: t.get('pin') };
-    if (!c.exists && card.serial && card.pin) {
-      await db.doc(`cardSecrets/${id}`).set({ serial: card.serial, pin: card.pin, migratedAt: now() });
-      await db.doc(`topups/${id}`).update({ serial: admin.firestore.FieldValue.delete(), pin: admin.firestore.FieldValue.delete() });
+    const authHeader = String(req.headers.authorization || "");
+    const match = authHeader.match(/^Bearer\s+(.+)$/i);
+    if (!match) {
+      throw httpError(401, "Thiếu token xác thực đăng nhập.");
     }
-    if (!card.serial || !card.pin) throw fail(404, 'Dữ liệu thẻ đã được xóa hoặc chưa được lưu.');
-    res.json({ success: true, telco: t.get('telco'), amount: t.get('amount'), serial: card.serial, pin: card.pin });
-  } catch (e) { next(e); }
-});
 
-app.post('/api/admin/topups/:id/approve', ...adminApi, async (req, res, next) => {
-  try {
-    const id = clean(req.params.id), topRef = db.doc(`topups/${id}`);
-    await db.runTransaction(async tx => {
-      const tSnap = await tx.get(topRef);
-      if (!tSnap.exists) throw fail(404, 'Không tìm thấy lệnh nạp.');
-      const t = tSnap.data();
-      if (t.status === 'approved') return;
-      if (!['pending', 'verifying'].includes(t.status)) throw fail(409, 'Lệnh nạp không ở trạng thái chờ duyệt.');
-      if (t.method === 'bank') throw fail(409, 'Lệnh chuyển khoản chỉ được xác nhận tự động qua webhook hoặc đối soát thủ công.');
-      const userRef = db.doc(`users/${t.uid}`), uSnap = await tx.get(userRef);
-      if (!uSnap.exists) throw fail(404, 'Không tìm thấy người dùng.');
-      const before = money(uSnap.get('balance')), receive = money(t.receiveAmount ?? t.amount), after = before + receive;
-      tx.update(userRef, { balance: after, updatedAt: now() });
-      tx.update(topRef, { status: 'approved', approvedAt: now(), adminNote: `+${receive}đ`, serial: admin.firestore.FieldValue.delete(), pin: admin.firestore.FieldValue.delete() });
-      tx.set(db.collection('balanceLogs').doc(newId('BAL')), { uid: t.uid, email: t.email || '', at: now(), delta: receive,
-        before, after, reason: `Duyệt nạp thẻ ${id}`, actor: req.user.email || req.user.uid });
-      tx.delete(db.doc(`cardSecrets/${id}`));
-    });
-    await writeLog(req.user.email || req.user.uid, `Duyệt nạp thẻ ${id}`);
-    res.json({ success: true });
-  } catch (e) { next(e); }
-});
-app.post('/api/admin/topups/:id/reject', ...adminApi, async (req, res, next) => {
-  try {
-    const id = clean(req.params.id), note = clean(req.body?.note || 'Từ chối');
-    await db.runTransaction(async tx => {
-      const ref = db.doc(`topups/${id}`), snap = await tx.get(ref);
-      if (!snap.exists) throw fail(404, 'Không tìm thấy lệnh nạp.');
-      if (!['pending', 'verifying'].includes(snap.get('status'))) throw fail(409, 'Lệnh nạp đã được xử lý.');
-      tx.update(ref, { status: 'rejected', adminNote: note, rejectedAt: now(), serial: admin.firestore.FieldValue.delete(), pin: admin.firestore.FieldValue.delete() });
-      tx.delete(db.doc(`cardSecrets/${id}`));
-    });
-    await writeLog(req.user.email || req.user.uid, `Từ chối nạp ${id}: ${note}`);
-    res.json({ success: true });
-  } catch (e) { next(e); }
-});
+    const decoded = await admin.auth().verifyIdToken(match[1].trim());
+    const userRef = db.collection("users").doc(decoded.uid);
+    const userSnap = await userRef.get();
 
-app.post('/api/admin/orders/:id/confirm-deliver', ...adminApi, async (req, res, next) => {
-  try {
-    const id = clean(req.params.id), ref = db.doc(`orders/${id}`);
-    await db.runTransaction(async tx => {
-      const snap = await tx.get(ref);
-      if (!snap.exists) throw fail(404, 'Không tìm thấy đơn.');
-      const order = snap.data();
-      if (order.status === 'done') return;
-      if (!['pending', 'verifying', 'paid'].includes(order.status) || order.payMethod !== 'bank') throw fail(409, 'Chỉ xác nhận thủ công đơn chuyển khoản đang chờ.');
-      // Admin manually confirms the bank transfer against the bank statement before using this action.
-      if (order.status !== 'paid') { order.status = 'paid'; order.paidAt = now(); order.manualPaymentCheck = true; }
-      const productRef = db.doc(`products/${order.item?.id}`), secretRef = db.doc(`secrets/${order.item?.id}`);
-      const [product, secret] = await Promise.all([tx.get(productRef), tx.get(secretRef)]);
-      const accounts = secret.exists && Array.isArray(secret.get('accounts')) ? secret.get('accounts') : [];
-      if (!product.exists || !accounts.length) {
-        if (product.exists && order.reserved === true) tx.update(productRef, { reservedCount: Math.max(0, Number(product.get('reservedCount') || 0) - 1), updatedAt: now() });
-        tx.update(ref, { status: 'paid_unfulfilled', paidAt: order.paidAt, reserved: false, manualPaymentCheck: true, fulfillmentStatus: 'stock_unavailable' });
-        return;
+    const profile = userSnap.exists ? userSnap.data() : {};
+    if (profile.locked) {
+      throw httpError(403, "Tài khoản của bạn đã bị khóa.");
+    }
+
+    req.authUser = {
+      uid: decoded.uid,
+      email: decoded.email || profile.email || "",
+      name: profile.name || decoded.name || decoded.email || "Thành viên",
+      role: profile.role || "user",
+      admin: profile.admin === true || profile.role === "admin",
+      balance: Number(profile.balance || 0),
+      ref: userRef
+    };
+
+    return next();
+  } catch (err) {
+    return next(err.status ? err : httpError(401, "Token không hợp lệ hoặc đã hết hạn."));
+  }
+}
+
+// Middleware: Require admin role
+function requireAdmin(req, res, next) {
+  if (!req.authUser || !req.authUser.admin) {
+    return next(httpError(403, "Bạn không có quyền quản trị."));
+  }
+  return next();
+}
+
+const adminApi = [requireAuth, requireAdmin];
+
+function normalizeAccountEntries(rawAccounts) {
+  if (!Array.isArray(rawAccounts)) {
+    throw httpError(400, "Danh sách tài khoản trong kho không hợp lệ.");
+  }
+
+  return rawAccounts.map((item, idx) => {
+    if (typeof item === "string") {
+      const parts = item.split("|");
+      const accUser = String(parts[0] || "").trim();
+      const accPass = String(parts[1] || "").trim();
+      const accNote = String(parts[2] || "").trim();
+      if (!accUser || !accPass) {
+        throw httpError(400, `Dòng tài khoản thứ ${idx + 1} thiếu tên đăng nhập hoặc mật khẩu.`);
       }
-      await deliverInTransaction(tx, ref, order, 'admin-confirmed');
-    });
-    await writeLog(req.user.email || req.user.uid, `Xác nhận và giao đơn ${id}`);
-    res.json({ success: true });
-  } catch (e) { next(e); }
-});
-app.post('/api/admin/orders/:id/deliver', ...adminApi, async (req, res, next) => {
-  try {
-    const id = clean(req.params.id), ref = db.doc(`orders/${id}`);
-    await db.runTransaction(async tx => {
-      const snap = await tx.get(ref);
-      if (!snap.exists) throw fail(404, 'Không tìm thấy đơn.');
-      if (!['paid', 'paid_unfulfilled'].includes(snap.get('status'))) throw fail(409, 'Chỉ giao đơn đã thanh toán.');
-      await deliverInTransaction(tx, ref, snap.data(), 'admin');
-    });
-    await writeLog(req.user.email || req.user.uid, `Giao đơn ${id}`);
-    res.json({ success: true });
-  } catch (e) { next(e); }
-});
-app.post('/api/admin/orders/:id/cancel', ...adminApi, async (req, res, next) => {
-  try {
-    const id = clean(req.params.id), refund = req.body?.refund === true, ref = db.doc(`orders/${id}`);
-    let refundPending = false;
-    await db.runTransaction(async tx => {
-      const snap = await tx.get(ref);
-      if (!snap.exists) throw fail(404, 'Không tìm thấy đơn.');
-      const o = snap.data();
-      if (refund) {
-        if (o.payMethod === 'bank' && o.status === 'paid_unfulfilled') {
-          tx.update(ref, { status: 'refund_pending', refundRequestedAt: now(), refundMethod: 'bank_manual' });
-          refundPending = true;
-          return;
-        }
-        if (o.status !== 'done' || o.payMethod !== 'wallet') throw fail(409, 'Chỉ tự hoàn ví cho đơn đã giao bằng ví. Đơn chuyển khoản đã thu tiền cần đối soát hoàn ngân hàng thủ công.');
-        const userRef = db.doc(`users/${o.uid}`), u = await tx.get(userRef);
-        if (!u.exists) throw fail(404, 'Không tìm thấy người dùng.');
-        const before = money(u.get('balance')), amount = money(o.total), after = before + amount;
-        tx.update(userRef, { balance: after, updatedAt: now() });
-        tx.update(ref, { status: 'refunded', refundedAt: now(), refundMethod: 'wallet' });
-        tx.set(db.collection('balanceLogs').doc(newId('BAL')), { uid: o.uid, email: o.email || '', at: now(), delta: amount,
-          before, after, reason: `Hoàn tiền đơn ${id}`, actor: req.user.email || req.user.uid });
-      } else {
-        if (!['pending', 'verifying'].includes(o.status)) throw fail(409, 'Chỉ hủy đơn chưa thanh toán.');
-        if (o.payMethod === 'bank' && o.item?.id && o.reserved === true) {
-          const productRef = db.doc(`products/${o.item.id}`), product = await tx.get(productRef);
-          if (product.exists) tx.update(productRef, { reservedCount: Math.max(0, Number(product.get('reservedCount') || 0) - 1), updatedAt: now() });
-        }
-        tx.update(ref, { status: 'cancelled', cancelledAt: now(), reserved: false });
+      return { accUser, accPass, accNote };
+    }
+
+    if (item && typeof item === "object") {
+      const accUser = String(item.accUser || "").trim();
+      const accPass = String(item.accPass || "").trim();
+      const accNote = String(item.accNote || "").trim();
+      if (!accUser || !accPass) {
+        throw httpError(400, `Tài khoản thứ ${idx + 1} thiếu tên đăng nhập hoặc mật khẩu.`);
       }
-    });
-    await writeLog(req.user.email || req.user.uid, `${refund ? 'Hoàn ví' : 'Hủy'} đơn ${id}`);
-    res.json({ success: true, refundPending });
-  } catch (e) { next(e); }
-});
-app.post('/api/admin/orders/:id/refund-bank-confirm', ...adminApi, async (req, res, next) => {
-  try {
-    const id = clean(req.params.id), referenceCode = clean(req.body?.referenceCode);
-    if (!referenceCode) throw fail(400, 'Nhập mã tham chiếu giao dịch hoàn ngân hàng.');
-    const ref = db.doc(`orders/${id}`);
-    await db.runTransaction(async tx => {
-      const snap = await tx.get(ref);
-      if (!snap.exists || snap.get('status') !== 'refund_pending' || snap.get('payMethod') !== 'bank') throw fail(409, 'Đơn không ở trạng thái chờ hoàn ngân hàng.');
-      tx.update(ref, { status: 'refunded', refundedAt: now(), refundMethod: 'bank_manual', refundReferenceCode: referenceCode });
-    });
-    await writeLog(req.user.email || req.user.uid, `Xác nhận hoàn ngân hàng đơn ${id}`, { referenceCode });
-    res.json({ success: true });
-  } catch (e) { next(e); }
-});
+      return { accUser, accPass, accNote };
+    }
 
-app.post('/api/admin/balance', ...adminApi, async (req, res, next) => {
-  try {
-    const uid = clean(req.body?.uid), delta = Number(req.body?.delta), reason = clean(req.body?.reason || 'Admin điều chỉnh');
-    if (!uid || !Number.isSafeInteger(delta) || delta === 0) throw fail(400, 'Số tiền điều chỉnh không hợp lệ.');
-    await db.runTransaction(async tx => {
-      const ref = db.doc(`users/${uid}`), snap = await tx.get(ref);
-      if (!snap.exists) throw fail(404, 'Không tìm thấy người dùng.');
-      const before = money(snap.get('balance')), after = before + delta;
-      if (after < 0) throw fail(409, 'Số dư không thể âm.');
-      tx.update(ref, { balance: after, updatedAt: now() });
-      tx.set(db.collection('balanceLogs').doc(newId('BAL')), { uid, email: snap.get('email') || '', at: now(), delta, before, after, reason, actor: req.user.email || req.user.uid });
-    });
-    await writeLog(req.user.email || req.user.uid, `Điều chỉnh số dư ${uid}: ${delta}`);
-    res.json({ success: true });
-  } catch (e) { next(e); }
-});
+    throw httpError(400, `Dữ liệu tài khoản thứ ${idx + 1} không hợp lệ.`);
+  });
+}
 
+// Create or update a product and sync its secret stock in subcollection `secrets`
 async function saveAdminProduct(req, res, next) {
   try {
-    const { productId, code, name, category, price, old, desc, thumb, feat, vip, hidden, accounts } = req.body || {};
-    const safeCode = clean(code), safeName = clean(name), safeCategory = clean(category), nPrice = Number(price);
-    if (!safeCode || !safeName || !safeCategory || !Number.isSafeInteger(nPrice) || nPrice < 1000) throw fail(400, 'Thông tin sản phẩm không hợp lệ.');
-    if (!Array.isArray(accounts) || accounts.length > 5000) throw fail(400, 'Danh sách tài khoản không hợp lệ.');
-    const normalized = accounts.map(a => ({ accUser: clean(a.accUser), accPass: clean(a.accPass), accNote: clean(a.accNote) })).filter(a => a.accUser && a.accPass);
-    if (normalized.length !== accounts.length) throw fail(400, 'Có dòng tài khoản thiếu tên đăng nhập hoặc mật khẩu.');
-    const id = clean(productId) || newId('PRD'), pRef = db.doc(`products/${id}`), sRef = db.doc(`secrets/${id}`);
-    await db.runTransaction(async tx => {
-      const [pSnap, sSnap] = await Promise.all([tx.get(pRef), tx.get(sRef)]);
-      const existing = pSnap.exists ? pSnap.data() : {};
-      
-      // Form sends the full remaining stock when editing; preserve sold count, never expose secrets to the browser.
-      const soldCount = Number(existing.soldCount || 0);
-      if (Number(existing.reservedCount || 0) > normalized.length) throw fail(409, 'Số tài khoản mới nhỏ hơn số lượng đang được giữ cho đơn chuyển khoản.');
-      const at = existing.at || now();
-      tx.set(pRef, { code: safeCode, name: safeName, category: safeCategory, price: nPrice,
-        old: money(old), desc: clean(desc), imgs: thumb ? [clean(thumb)] : [], feat: feat === true,
-        vip: vip === true, hidden: hidden === true, stockCount: normalized.length,
-        soldCount, status: normalized.length ? 'available' : 'sold', at, updatedAt: now() }, { merge: true });
-      tx.set(sRef, { accounts: normalized, updatedAt: now() }, { merge: true });
+    const body = req.body || {};
+    const productIdParam = String(body.productId || req.params.id || "").trim();
+    const isEdit = Boolean(productIdParam);
+
+    const code = String(body.code || "").trim();
+    const category = String(body.category || "").trim();
+    const tabType = String(body.tabType || "auto").trim() || "auto";
+    const downloadUrl = String(body.downloadUrl || "").trim();
+    const name = String(body.name || "").trim();
+    const price = Number(body.price);
+    const oldPrice = Number(body.old || 0);
+    const desc = String(body.desc || "").trim();
+    const thumb = String(body.thumb || "").trim();
+    const feat = Boolean(body.feat);
+    const vip = Boolean(body.vip);
+    const hidden = Boolean(body.hidden);
+
+    if (!code || !category || !name) {
+      throw httpError(400, "Vui lòng nhập đầy đủ mã sản phẩm, danh mục và tên sản phẩm.");
+    }
+    if (!Number.isFinite(price) || price < 0) {
+      throw httpError(400, "Giá bán sản phẩm không hợp lệ.");
+    }
+
+    const normalizedAccounts = normalizeAccountEntries(body.accounts || []);
+    const productRef = isEdit
+      ? db.collection("products").doc(productIdParam)
+      : db.collection("products").doc();
+
+    const existingSnap = await productRef.get();
+    if (isEdit && !existingSnap.exists) {
+      throw httpError(404, "Không tìm thấy sản phẩm cần cập nhật.");
+    }
+
+    const existingData = existingSnap.exists ? existingSnap.data() : {};
+    const soldCount = Number(existingData.soldCount || 0);
+    const reservedCount = Number(existingData.reservedCount || 0);
+    const stockCount = normalizedAccounts.length;
+
+    const imgs = thumb ? [thumb] : Array.isArray(existingData.imgs) ? existingData.imgs : [];
+
+    await productRef.set(
+      {
+        code,
+        category,
+        tabType,
+        downloadUrl,
+        name,
+        price,
+        old: Number.isFinite(oldPrice) && oldPrice > 0 ? oldPrice : 0,
+        desc,
+        imgs,
+        feat,
+        vip,
+        hidden,
+        stockCount,
+        reservedCount,
+        soldCount,
+        status: stockCount - reservedCount > 0 ? "available" : "sold",
+        at: existingData.at || Date.now(),
+        updatedAt: Date.now()
+      },
+      { merge: true }
+    );
+
+    // Replace available secret items in `products/{id}/secrets`
+    const secretsCol = productRef.collection("secrets");
+    const oldSecretsSnap = await secretsCol.where("sold", "==", false).get();
+
+    const batch = db.batch();
+    oldSecretsSnap.docs.forEach(docSnap => {
+      batch.delete(docSnap.ref);
     });
-    await writeLog(req.user.email || req.user.uid, `${productId ? 'Cập nhật' : 'Tạo'} sản phẩm ${safeCode}`);
-    res.json({ success: true, productId: id });
-  } catch (e) { next(e); }
+
+    normalizedAccounts.forEach((acc, index) => {
+      const secretDocRef = secretsCol.doc();
+      batch.set(secretDocRef, {
+        accUser: acc.accUser,
+        accPass: acc.accPass,
+        accNote: acc.accNote,
+        sold: false,
+        orderId: null,
+        order: index,
+        createdAt: Date.now()
+      });
+    });
+
+    await batch.commit();
+
+    await logAdminAction(
+      req.authUser.email,
+      `${isEdit ? "Cập nhật" : "Thêm"} sản phẩm #${code} (${name}), kho: ${stockCount}`
+    );
+
+    return res.json({
+      success: true,
+      productId: productRef.id,
+      stockCount
+    });
+  } catch (err) {
+    return next(err);
+  }
 }
 
-// Create products (POST) and update existing products (PUT) using the same validated handler.
-app.post('/api/admin/products', ...adminApi, saveAdminProduct);
-app.put('/api/admin/products/:id', ...adminApi, (req, res, next) => {
-  req.body = { ...(req.body || {}), productId: req.params.id };
-  return saveAdminProduct(req, res, next);
+// Health check
+app.get("/health", (req, res) => {
+  res.json({ success: true, status: "ok", time: Date.now() });
 });
 
-app.get('/api/admin/products/:id/secrets', ...adminApi, async (req, res, next) => {
+// Admin: Get secret accounts for a product
+app.get("/api/admin/products/:id/secrets", ...adminApi, async (req, res, next) => {
   try {
-    const snap = await db.doc(`secrets/${clean(req.params.id)}`).get();
-    res.json({ success: true, accounts: snap.exists ? (snap.get('accounts') || []) : [] });
-  } catch (e) { next(e); }
-});
-app.delete('/api/admin/products/:id', ...adminApi, async (req, res, next) => {
-  try {
-    const id = clean(req.params.id);
-    const relatedOrders = await db.collection('orders').where('item.id', '==', id).get();
-    if (relatedOrders.docs.some(d => ['pending', 'verifying', 'paid', 'paid_unfulfilled', 'refund_pending'].includes(d.get('status')))) throw fail(409, 'Không thể xóa sản phẩm đang có đơn chưa xử lý.');
-    const batch = db.batch();
-    batch.delete(db.doc(`products/${id}`)); batch.delete(db.doc(`secrets/${id}`));
-    await batch.commit();
-    await writeLog(req.user.email || req.user.uid, `Xóa sản phẩm ${id}`);
-    res.json({ success: true });
-  } catch (e) { next(e); }
-});
-app.post('/api/admin/users/:uid/role', ...adminApi, async (req, res, next) => {
-  try {
-    const uid = clean(req.params.uid), makeAdmin = req.body?.admin === true;
-    if (uid === req.user.uid) throw fail(400, 'Không thể tự thay đổi quyền của chính mình.');
-    const target = await auth.getUser(uid);
-    await auth.setCustomUserClaims(uid, { ...(target.customClaims || {}), admin: makeAdmin });
-    if (!makeAdmin) await auth.revokeRefreshTokens(uid);
-    await db.doc(`users/${uid}`).set({ role: makeAdmin ? 'admin' : 'user' }, { merge: true });
-    await writeLog(req.user.email || req.user.uid, `Đổi quyền ${target.email || uid}: ${makeAdmin ? 'admin' : 'user'}`);
-    res.json({ success: true });
-  } catch (e) { next(e); }
-});
-app.post('/api/admin/users/:uid/lock', ...adminApi, async (req, res, next) => {
-  try {
-    const uid = clean(req.params.uid), locked = req.body?.locked === true;
-    if (uid === req.user.uid) throw fail(400, 'Không thể tự khóa tài khoản đang dùng.');
-    await db.doc(`users/${uid}`).set({ locked }, { merge: true });
-    if (locked) await auth.revokeRefreshTokens(uid);
-    await writeLog(req.user.email || req.user.uid, `${locked ? 'Khóa' : 'Mở khóa'} tài khoản ${uid}`);
-    res.json({ success: true });
-  } catch (e) { next(e); }
+    const productId = String(req.params.id || "").trim();
+    if (!productId) throw httpError(400, "Thiếu ID sản phẩm.");
+
+    const productRef = db.collection("products").doc(productId);
+    const snap = await productRef.get();
+    if (!snap.exists) throw httpError(404, "Không tìm thấy sản phẩm.");
+
+    const secretsSnap = await productRef.collection("secrets").where("sold", "==", false).get();
+    const accounts = secretsSnap.docs
+      .map(d => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => Number(a.order || 0) - Number(b.order || 0))
+      .map(item => ({
+        accUser: item.accUser || "",
+        accPass: item.accPass || "",
+        accNote: item.accNote || ""
+      }));
+
+    return res.json({ success: true, accounts });
+  } catch (err) {
+    return next(err);
+  }
 });
 
-// Full admin backup/restore. Keep the downloaded JSON private: it contains customer and account credentials.
-const BACKUP_COLLECTIONS = ['products', 'secrets', 'orders', 'topups', 'cardSecrets', 'users', 'adminLogs', 'balanceLogs', 'config', 'sepayEvents'];
-app.get('/api/admin/backup', ...adminApi, async (req, res, next) => {
-  try {
-    const data = { exportedAt: new Date().toISOString(), projectId: process.env.FIREBASE_PROJECT_ID || serviceAccount.project_id, collections: {} };
-    for (const name of BACKUP_COLLECTIONS) {
-      const snap = await db.collection(name).get();
-      data.collections[name] = snap.docs.map(d => ({ id: d.id, data: d.data() }));
-    }
-    res.json({ success: true, backup: data });
-  } catch (e) { next(e); }
-});
-app.post('/api/admin/restore', ...adminApi, async (req, res, next) => {
-  try {
-    const backup = req.body?.backup;
-    if (!backup || !backup.collections || typeof backup.collections !== 'object') throw fail(400, 'File backup không hợp lệ.');
-    const allowed = new Set(BACKUP_COLLECTIONS);
-    let batch = db.batch(), count = 0, total = 0;
-    for (const [name, docs] of Object.entries(backup.collections)) {
-      if (!allowed.has(name) || !Array.isArray(docs)) continue;
-      for (const item of docs) {
-        if (!item || typeof item.id !== 'string' || !item.data || typeof item.data !== 'object') continue;
-        batch.set(db.collection(name).doc(item.id), item.data, { merge: false });
-        count++; total++;
-        if (count >= 400) { await batch.commit(); batch = db.batch(); count = 0; }
-      }
-    }
-    if (count) await batch.commit();
-    await writeLog(req.user.email || req.user.uid, `Khôi phục backup (${total} bản ghi)`);
-    res.json({ success: true, restored: total, note: 'Dữ liệu được ghi đè theo ID trong file; bản ghi không có trong file không bị xóa.' });
-  } catch (e) { next(e); }
-});
+// Admin: Create or update product
+app.post("/api/admin/products", ...adminApi, saveAdminProduct);
+app.put("/api/admin/products/:id", ...adminApi, saveAdminProduct);
 
-// SePay webhook: API Key authentication, exact amount/account/memo checks, and transaction-id idempotency.
-app.post('/webhooks/sepay', async (req, res, next) => {
+// Allocate one available secret account inside a Firestore transaction
+async function allocateSecretForOrder(transaction, productRef, orderId) {
+  const secretsQuery = productRef.collection("secrets").where("sold", "==", false).limit(1);
+  const secretsSnap = await transaction.get(secretsQuery);
+
+  if (secretsSnap.empty) {
+    throw httpError(400, "Sản phẩm đã hết tài khoản/key trong kho.");
+  }
+
+  const secretDoc = secretsSnap.docs[0];
+  const secretData = secretDoc.data();
+
+  transaction.update(secretDoc.ref, {
+    sold: true,
+    orderId,
+    soldAt: Date.now()
+  });
+
+  transaction.update(productRef, {
+    stockCount: FieldValue.increment(-1),
+    soldCount: FieldValue.increment(1),
+    updatedAt: Date.now()
+  });
+
+  return {
+    accUser: secretData.accUser || "",
+    accPass: secretData.accPass || "",
+    accNote: secretData.accNote || ""
+  };
+}
+
+// User: Pay order using wallet balance and auto-deliver secret
+app.post("/api/orders/wallet", requireAuth, async (req, res, next) => {
   try {
-    const hmacSecret = process.env.SEPAY_WEBHOOK_SECRET || '';
-    if (hmacSecret) {
-      const signature = req.get('x-sepay-signature') || '';
-      const timestamp = Number(req.get('x-sepay-timestamp') || 0);
-      if (!timestamp || Math.abs(Math.floor(Date.now() / 1000) - timestamp) > 300) throw fail(401, 'Webhook timestamp expired.');
-      const expected = 'sha256=' + crypto.createHmac('sha256', hmacSecret).update(`${timestamp}.${(req.rawBody || Buffer.alloc(0)).toString('utf8')}`).digest('hex');
-      const a = Buffer.from(signature), b = Buffer.from(expected);
-      if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) throw fail(401, 'Invalid webhook signature.');
-    } else {
-      const expected = process.env.SEPAY_API_KEY || '';
-      const actual = req.get('authorization') || '';
-      const supplied = actual.startsWith('Apikey ') ? actual.slice(7) : '';
-      if (!expected || !supplied || supplied.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(supplied), Buffer.from(expected))) throw fail(401, 'Unauthorized');
+    const productId = String((req.body || {}).productId || "").trim();
+    if (!productId) throw httpError(400, "Thiếu mã sản phẩm.");
+
+    const cfgSnap = await db.collection("config").doc("main").get();
+    if (cfgSnap.exists && cfgSnap.data().maint) {
+      throw httpError(503, "Hệ thống đang bảo trì.");
     }
-    if (!process.env.BANK_ACCOUNT) throw fail(503, 'Bank account is not configured.');
-    await releaseExpiredReservations();
-    const p = req.body || {};
-    const transactionId = String(p.id ?? '').trim();
-    if (!/^\d+$/.test(transactionId)) throw fail(400, 'Invalid transaction ID.');
-    // SePay test-send payloads commonly use id=0. Acknowledge them without touching balances or stock.
-    if (transactionId === '0' || p.transferType !== 'in') return res.status(200).json({ success: true });
-    const amount = Number(p.transferAmount);
-    if (!Number.isSafeInteger(amount) || amount <= 0) throw fail(400, 'Invalid amount.');
-    if (process.env.BANK_ACCOUNT && String(p.accountNumber || '') !== String(process.env.BANK_ACCOUNT)) throw fail(400, 'Wrong bank account.');
-    const rawMemo = `${p.code || ''} ${p.content || ''}`.toUpperCase();
-    const match = rawMemo.match(/\b(TOP[A-Z0-9]+|ORD[A-Z0-9]+)\b/);
-    const paymentCode = match?.[1] || '';
-    const eventRef = db.doc(`sepayEvents/${transactionId}`);
-    await db.runTransaction(async tx => {
-      const seen = await tx.get(eventRef);
-      if (seen.exists) return;
-      const eventBase = { transactionId, gateway: clean(p.gateway), accountNumber: String(p.accountNumber || ''),
-        content: clean(p.content), transferAmount: amount, referenceCode: clean(p.referenceCode),
-        transactionDate: clean(p.transactionDate), receivedAt: now() };
-      if (!paymentCode) {
-        tx.create(eventRef, { ...eventBase, status: 'unmatched', reason: 'No payment code', payload: p });
-        return;
+
+    const orderId = generateId("OD");
+    const productRef = db.collection("products").doc(productId);
+    const orderRef = db.collection("orders").doc(orderId);
+
+    await db.runTransaction(async transaction => {
+      const [userSnap, prodSnap] = await Promise.all([
+        transaction.get(req.authUser.ref),
+        transaction.get(productRef)
+      ]);
+
+      if (!prodSnap.exists) throw httpError(404, "Không tìm thấy sản phẩm.");
+      const prod = prodSnap.data();
+      if (prod.hidden) throw httpError(400, "Sản phẩm hiện đang ẩn.");
+
+      const price = Number(prod.price || 0);
+      const currentBalance = Number((userSnap.exists ? userSnap.data().balance : req.authUser.balance) || 0);
+
+      if (currentBalance < price) {
+        throw httpError(400, "Số dư ví không đủ để thanh toán đơn hàng.");
       }
-      if (paymentCode.startsWith('TOP')) {
-        const topRef = db.doc(`topups/${paymentCode}`), topSnap = await tx.get(topRef);
-        if (!topSnap.exists || topSnap.get('method') !== 'bank' || topSnap.get('status') !== 'pending' || money(topSnap.get('amount')) !== amount) {
-          tx.create(eventRef, { ...eventBase, status: 'unmatched', reason: 'Topup not found/status/amount mismatch', paymentCode, payload: p });
-          return;
-        }
-        const t = topSnap.data(), userRef = db.doc(`users/${t.uid}`), userSnap = await tx.get(userRef);
-        if (!userSnap.exists) {
-          tx.create(eventRef, { ...eventBase, status: 'unmatched', reason: 'User not found', paymentCode, payload: p });
-          return;
-        }
-        const before = money(userSnap.get('balance')), after = before + amount;
-        tx.update(userRef, { balance: after, updatedAt: now() });
-        tx.update(topRef, { status: 'approved', approvedAt: now(), sepayTransactionId: transactionId, referenceCode: clean(p.referenceCode) });
-        tx.set(db.collection('balanceLogs').doc(`SEPAY_${transactionId}`), { uid: t.uid, email: t.email || '', at: now(), delta: amount, before, after, reason: `SePay topup ${paymentCode}`, actor: 'sepay-webhook' });
-        tx.create(eventRef, { ...eventBase, status: 'processed', paymentCode, payload: p });
-        return;
-      }
-      const orderRef = db.doc(`orders/${paymentCode}`), orderSnap = await tx.get(orderRef);
-      if (!orderSnap.exists || orderSnap.get('payMethod') !== 'bank' || money(orderSnap.get('total')) !== amount) {
-        tx.create(eventRef, { ...eventBase, status: 'unmatched', reason: 'Order not found or amount mismatch', paymentCode, payload: p });
-        return;
-      }
-      const order = orderSnap.data();
-      if (['expired', 'cancelled'].includes(order.status) || Number(order.expiresAt || 0) <= now()) {
-        // Money arrived after the hold was released. Record payment but do not deliver automatically.
-        if (order.reserved === true && order.item?.id) {
-          const productRef = db.doc(`products/${order.item.id}`), product = await tx.get(productRef);
-          if (product.exists) tx.update(productRef, { reservedCount: Math.max(0, Number(product.get('reservedCount') || 0) - 1), updatedAt: now() });
-        }
-        tx.update(orderRef, { status: 'paid_unfulfilled', paidAt: now(), reserved: false, latePayment: true, fulfillmentStatus: 'late_payment_manual_review' });
-        tx.create(eventRef, { ...eventBase, status: 'paid_unfulfilled', paymentCode, reason: 'Late payment after order hold ended', payload: p });
-        return;
-      }
-      if (!['pending', 'verifying'].includes(order.status)) {
-        tx.create(eventRef, { ...eventBase, status: 'unmatched', reason: `Order status ${order.status}`, paymentCode, payload: p });
-        return;
-      }
-      order.status = 'paid'; order.paidAt = now();
-      const productId = order.item?.id, productRef = db.doc(`products/${productId}`), secretRef = db.doc(`secrets/${productId}`);
-      const [productSnap, secretSnap] = await Promise.all([tx.get(productRef), tx.get(secretRef)]);
-      const accounts = secretSnap.exists && Array.isArray(secretSnap.get('accounts')) ? [...secretSnap.get('accounts')] : [];
-      if (!productSnap.exists || !accounts.length) {
-        if (productSnap.exists && order.reserved === true) tx.update(productRef, { reservedCount: Math.max(0, Number(productSnap.get('reservedCount') || 0) - 1), updatedAt: now() });
-        tx.update(orderRef, { status: 'paid_unfulfilled', paidAt: order.paidAt, reserved: false, fulfillmentStatus: 'stock_unavailable' });
-        tx.create(eventRef, { ...eventBase, status: 'paid_unfulfilled', paymentCode, payload: p });
-        return;
-      }
-      await deliverInTransaction(tx, orderRef, order, 'sepay-webhook');
-      tx.create(eventRef, { ...eventBase, status: 'processed', paymentCode, payload: p });
+
+      const secret = await allocateSecretForOrder(transaction, productRef, orderId);
+
+      transaction.update(req.authUser.ref, {
+        balance: FieldValue.increment(-price)
+      });
+
+      transaction.set(orderRef, {
+        uid: req.authUser.uid,
+        email: req.authUser.email,
+        userName: req.authUser.name,
+        productId,
+        item: {
+          code: prod.code || "",
+          name: prod.name || "",
+          category: prod.category || ""
+        },
+        total: price,
+        payMethod: "wallet",
+        status: "done",
+        secret,
+        at: Date.now(),
+        deliveredAt: Date.now()
+      });
     });
-    res.status(200).json({ success: true });
-  } catch (e) { next(e); }
+
+    return res.json({ success: true, orderId });
+  } catch (err) {
+    return next(err);
+  }
 });
 
+// User: Create pending bank transfer order
+app.post("/api/orders/bank", requireAuth, async (req, res, next) => {
+  try {
+    const productId = String((req.body || {}).productId || "").trim();
+    if (!productId) throw httpError(400, "Thiếu mã sản phẩm.");
+
+    const cfgSnap = await db.collection("config").doc("main").get();
+    if (cfgSnap.exists && cfgSnap.data().maint) {
+      throw httpError(503, "Hệ thống đang bảo trì.");
+    }
+
+    const prodSnap = await db.collection("products").doc(productId).get();
+    if (!prodSnap.exists) throw httpError(404, "Không tìm thấy sản phẩm.");
+    const prod = prodSnap.data();
+    if (prod.hidden) throw httpError(400, "Sản phẩm hiện đang ẩn.");
+
+    const orderId = generateId("OD");
+    await db.collection("orders").doc(orderId).set({
+      uid: req.authUser.uid,
+      email: req.authUser.email,
+      userName: req.authUser.name,
+      productId,
+      item: {
+        code: prod.code || "",
+        name: prod.name || "",
+        category: prod.category || ""
+      },
+      total: Number(prod.price || 0),
+      payMethod: "bank",
+      status: "pending",
+      at: Date.now()
+    });
+
+    return res.json({ success: true, orderId });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// User: Cancel pending/verifying order
+app.post("/api/orders/:id/cancel", requireAuth, async (req, res, next) => {
+  try {
+    const orderId = String(req.params.id || "").trim();
+    const orderRef = db.collection("orders").doc(orderId);
+
+    await db.runTransaction(async transaction => {
+      const snap = await transaction.get(orderRef);
+      if (!snap.exists) throw httpError(404, "Không tìm thấy đơn hàng.");
+      const order = snap.data();
+
+      if (order.uid !== req.authUser.uid && !req.authUser.admin) {
+        throw httpError(403, "Bạn không có quyền hủy đơn hàng này.");
+      }
+      if (!["pending", "verifying"].includes(order.status)) {
+        throw httpError(400, "Chỉ có thể hủy đơn đang chờ thanh toán hoặc chờ duyệt.");
+      }
+
+      transaction.update(orderRef, {
+        status: "cancelled",
+        cancelledAt: Date.now(),
+        cancelledBy: req.authUser.email
+      });
+    });
+
+    return res.json({ success: true });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// Admin: Confirm and deliver order
+app.post("/api/admin/orders/:id/confirm-deliver", ...adminApi, async (req, res, next) => {
+  try {
+    const orderId = String(req.params.id || "").trim();
+    const orderRef = db.collection("orders").doc(orderId);
+
+    await db.runTransaction(async transaction => {
+      const orderSnap = await transaction.get(orderRef);
+      if (!orderSnap.exists) throw httpError(404, "Không tìm thấy đơn hàng.");
+      const order = orderSnap.data();
+
+      if (!["pending", "verifying", "paid", "paid_unfulfilled"].includes(order.status)) {
+        throw httpError(400, "Trạng thái đơn hàng không thể duyệt giao.");
+      }
+
+      const productRef = db.collection("products").doc(order.productId);
+      const secret = await allocateSecretForOrder(transaction, productRef, orderId);
+
+      transaction.update(orderRef, {
+        status: "done",
+        secret,
+        deliveredAt: Date.now(),
+        deliveredBy: req.authUser.email
+      });
+    });
+
+    await logAdminAction(req.authUser.email, `Duyệt & giao đơn #${orderId}`);
+    return res.json({ success: true });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// Admin: Deliver paid order
+app.post("/api/admin/orders/:id/deliver", ...adminApi, async (req, res, next) => {
+  try {
+    const orderId = String(req.params.id || "").trim();
+    const orderRef = db.collection("orders").doc(orderId);
+
+    await db.runTransaction(async transaction => {
+      const orderSnap = await transaction.get(orderRef);
+      if (!orderSnap.exists) throw httpError(404, "Không tìm thấy đơn hàng.");
+      const order = orderSnap.data();
+
+      const productRef = db.collection("products").doc(order.productId);
+      const secret = await allocateSecretForOrder(transaction, productRef, orderId);
+
+      transaction.update(orderRef, {
+        status: "done",
+        secret,
+        deliveredAt: Date.now(),
+        deliveredBy: req.authUser.email
+      });
+    });
+
+    await logAdminAction(req.authUser.email, `Giao hàng đơn #${orderId}`);
+    return res.json({ success: true });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// Admin: Cancel order or refund wallet
+app.post("/api/admin/orders/:id/cancel", ...adminApi, async (req, res, next) => {
+  try {
+    const orderId = String(req.params.id || "").trim();
+    const refund = Boolean((req.body || {}).refund);
+    const orderRef = db.collection("orders").doc(orderId);
+
+    await db.runTransaction(async transaction => {
+      const orderSnap = await transaction.get(orderRef);
+      if (!orderSnap.exists) throw httpError(404, "Không tìm thấy đơn hàng.");
+      const order = orderSnap.data();
+
+      if (refund && order.status === "done" && order.payMethod === "wallet" && order.uid) {
+        const buyerRef = db.collection("users").doc(order.uid);
+        transaction.update(buyerRef, {
+          balance: FieldValue.increment(Number(order.total || 0))
+        });
+        transaction.update(orderRef, {
+          status: "refunded",
+          refundedAt: Date.now(),
+          refundedBy: req.authUser.email
+        });
+      } else {
+        transaction.update(orderRef, {
+          status: "cancelled",
+          cancelledAt: Date.now(),
+          cancelledBy: req.authUser.email
+        });
+      }
+    });
+
+    await logAdminAction(req.authUser.email, `${refund ? "Hoàn ví" : "Hủy"} đơn #${orderId}`);
+    return res.json({ success: true });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// Admin: Confirm bank refund
+app.post("/api/admin/orders/:id/confirm-refund", ...adminApi, async (req, res, next) => {
+  try {
+    const orderId = String(req.params.id || "").trim();
+    const refCode = String((req.body || {}).ref || "").trim();
+    const orderRef = db.collection("orders").doc(orderId);
+
+    await orderRef.update({
+      status: "refunded",
+      refundRef: refCode,
+      refundedAt: Date.now(),
+      refundedBy: req.authUser.email
+    });
+
+    await logAdminAction(req.authUser.email, `Xác nhận hoàn NH đơn #${orderId} (${refCode})`);
+    return res.json({ success: true });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// User: Create VietQR bank topup request
+app.post("/api/topups/bank", requireAuth, async (req, res, next) => {
+  try {
+    const amount = Number((req.body || {}).amount);
+    if (!Number.isSafeInteger(amount) || amount < 10000 || amount > 50000000) {
+      throw httpError(400, "Số tiền nạp phải nằm trong khoảng 10.000 ₫ đến 50.000.000 ₫.");
+    }
+
+    const cfgSnap = await db.collection("config").doc("main").get();
+    const prefix = String((cfgSnap.exists && cfgSnap.data().sepayPrefix) || "ARUS")
+      .replace(/[^A-Za-z0-9]/g, "")
+      .toUpperCase() || "ARUS";
+
+    const topupId = generateId("TP");
+    const uidShort = String(req.authUser.uid).replace(/[^A-Za-z0-9]/g, "").slice(0, 8).toUpperCase();
+    const memo = `${prefix}${uidShort}`;
+
+    await db.collection("topups").doc(topupId).set({
+      uid: req.authUser.uid,
+      email: req.authUser.email,
+      userName: req.authUser.name,
+      method: "bank",
+      amount,
+      receiveAmount: amount,
+      memo,
+      status: "pending",
+      at: Date.now()
+    });
+
+    return res.json({ success: true, topupId, memo });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// User: Create scratch card topup request
+app.post("/api/topups/card", requireAuth, async (req, res, next) => {
+  try {
+    const body = req.body || {};
+    const telco = String(body.telco || "").trim();
+    const amount = Number(body.amount);
+    const serial = String(body.serial || "").trim();
+    const pin = String(body.pin || "").trim();
+
+    if (!telco || !Number.isFinite(amount) || amount <= 0 || !serial || !pin) {
+      throw httpError(400, "Vui lòng nhập đầy đủ loại thẻ, mệnh giá, số seri và mã thẻ.");
+    }
+
+    const cfgSnap = await db.collection("config").doc("main").get();
+    const feeRate = cfgSnap.exists && Number.isFinite(Number(cfgSnap.data().cardDiscount))
+      ? Math.min(90, Math.max(0, Number(cfgSnap.data().cardDiscount)))
+      : 20;
+
+    const receiveAmount = Math.round(amount * (100 - feeRate) / 100);
+    const topupId = generateId("CD");
+
+    await db.collection("topups").doc(topupId).set({
+      uid: req.authUser.uid,
+      email: req.authUser.email,
+      userName: req.authUser.name,
+      method: "card",
+      telco,
+      amount,
+      receiveAmount,
+      serial,
+      pin,
+      status: "verifying",
+      at: Date.now()
+    });
+
+    return res.json({ success: true, topupId, receiveAmount });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// Admin: Approve topup and credit user wallet
+app.post("/api/admin/topups/:id/approve", ...adminApi, async (req, res, next) => {
+  try {
+    const topupId = String(req.params.id || "").trim();
+    const topupRef = db.collection("topups").doc(topupId);
+
+    await db.runTransaction(async transaction => {
+      const snap = await transaction.get(topupRef);
+      if (!snap.exists) throw httpError(404, "Không tìm thấy lệnh nạp.");
+      const topup = snap.data();
+
+      if (topup.status === "approved") {
+        throw httpError(400, "Lệnh nạp này đã được duyệt trước đó.");
+      }
+
+      const credit = Number(topup.receiveAmount ?? topup.amount ?? 0);
+      if (topup.uid && credit > 0) {
+        const userRef = db.collection("users").doc(topup.uid);
+        transaction.update(userRef, {
+          balance: FieldValue.increment(credit)
+        });
+      }
+
+      transaction.update(topupRef, {
+        status: "approved",
+        approvedAt: Date.now(),
+        approvedBy: req.authUser.email
+      });
+    });
+
+    await logAdminAction(req.authUser.email, `Duyệt lệnh nạp #${topupId}`);
+    return res.json({ success: true });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// Admin: Reject topup request
+app.post("/api/admin/topups/:id/reject", ...adminApi, async (req, res, next) => {
+  try {
+    const topupId = String(req.params.id || "").trim();
+    const note = String((req.body || {}).note || "Từ chối bởi quản trị viên").trim();
+    const topupRef = db.collection("topups").doc(topupId);
+
+    await topupRef.update({
+      status: "rejected",
+      adminNote: note,
+      rejectedAt: Date.now(),
+      rejectedBy: req.authUser.email
+    });
+
+    await logAdminAction(req.authUser.email, `Từ chối lệnh nạp #${topupId}: ${note}`);
+    return res.json({ success: true });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// Admin: Adjust user wallet balance
+app.post("/api/admin/users/:id/balance", ...adminApi, async (req, res, next) => {
+  try {
+    const targetUid = String(req.params.id || "").trim();
+    const delta = Number((req.body || {}).delta);
+    const reason = String((req.body || {}).reason || "Admin điều chỉnh số dư").trim();
+
+    if (!targetUid || !Number.isFinite(delta) || delta === 0) {
+      throw httpError(400, "Số tiền điều chỉnh không hợp lệ.");
+    }
+
+    const userRef = db.collection("users").doc(targetUid);
+    await db.runTransaction(async transaction => {
+      const snap = await transaction.get(userRef);
+      if (!snap.exists) throw httpError(404, "Không tìm thấy thành viên.");
+      const current = Number(snap.data().balance || 0);
+      if (current + delta < 0) {
+        throw httpError(400, "Số dư sau điều chỉnh không thể nhỏ hơn 0.");
+      }
+      transaction.update(userRef, {
+        balance: FieldValue.increment(delta)
+      });
+    });
+
+    await logAdminAction(req.authUser.email, `Điều chỉnh số dư ${targetUid}: ${delta} (${reason})`);
+    return res.json({ success: true });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// Admin: Restore backup JSON
+app.post("/api/admin/restore", ...adminApi, async (req, res, next) => {
+  try {
+    const payload = req.body || {};
+    const collections = ["products", "orders", "topups", "users"];
+
+    for (const colName of collections) {
+      const rows = Array.isArray(payload[colName]) ? payload[colName] : [];
+      for (const row of rows) {
+        if (!row || !row.id) continue;
+        const { id, ...rest } = row;
+        await db.collection(colName).doc(String(id)).set(rest, { merge: true });
+      }
+    }
+
+    if (payload.cfg && typeof payload.cfg === "object") {
+      await db.collection("config").doc("main").set(payload.cfg, { merge: true });
+    }
+
+    await logAdminAction(req.authUser.email, "Khôi phục dữ liệu từ file sao lưu JSON");
+    return res.json({ success: true });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// Global error handler
 app.use((err, req, res, next) => {
-  const status = Number(err.status) || (err.code === 5 ? 404 : 500);
-  if (status >= 500) console.error(err);
-  res.status(status).json({ success: false, error: status >= 500 ? 'Lỗi máy chủ. Vui lòng thử lại.' : err.message });
+  const status = Number(err.status || 500);
+  const message = err.message || "Lỗi hệ thống máy chủ.";
+  if (status >= 500) {
+    console.error("Server error:", err);
+  }
+  res.status(status).json({
+    success: false,
+    error: message
+  });
 });
 
-const port = Number(process.env.PORT || 10000);
-app.listen(port, () => console.log(`ARUS STORE API listening on ${port}`));
+app.listen(PORT, () => {
+  console.log(`ARUS Store API server running on port ${PORT}`);
+});
