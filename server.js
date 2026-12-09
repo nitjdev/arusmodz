@@ -54,7 +54,7 @@ function requireAdmin(req, res, next) {
 const userApi = [requireUser];
 const adminApi = [requireUser, requireAdmin];
 
-// Hàm hỗ trợ lấy danh sách tài khoản linh hoạt (từ secrets hoặc products.accountsList)
+// Hàm hỗ trợ lấy danh sách tài khoản linh hoạt
 function getAccountsList(productData, secretSnap) {
   if (secretSnap && secretSnap.exists && Array.isArray(secretSnap.get('accounts')) && secretSnap.get('accounts').length > 0) {
     return [...secretSnap.get('accounts')];
@@ -66,17 +66,15 @@ function getAccountsList(productData, secretSnap) {
       return { accUser: clean(parts[0]), accPass: clean(parts[1]), accNote: clean(parts[2]) };
     });
   }
-  
-  // FALLBACK: Nếu chưa có danh sách acc nhưng stockCount > 0, tự động tạo acc test để không bị lỗi
+  // Fallback: Nếu có stockCount > 0 mà chưa có danh sách, tự động tạo acc test
   if (productData && Number(productData.stockCount) > 0) {
     const count = Number(productData.stockCount);
     const dummy = [];
     for (let i = 1; i <= count; i++) {
-        dummy.push({ accUser: `test_user_${i}`, accPass: `pass_${i}`, accNote: 'Acc test tự động tạo bởi hệ thống' });
+        dummy.push({ accUser: `test_user_${i}`, accPass: `pass_${i}`, accNote: 'Acc test tự động' });
     }
     return dummy;
   }
-
   return [];
 }
 
@@ -174,10 +172,13 @@ app.post('/api/orders/wallet', ...userApi, async (req, res, next) => {
       const reservedCount = Math.min(money(p.reservedCount), actualStock);
       const available = actualStock - reservedCount;
       
-      if (!price || available <= 0) throw fail(409, 'Sản phẩm đã hết hàng hoặc đang được giữ cho đơn chuyển khoản.');
+      // ĐÃ THÊM CHI TIẾT LỖI ĐỂ DEBUG
+      if (!price || available <= 0) {
+        throw fail(409, `Hết hàng! (Kho thực tế: ${actualStock}, Đang giữ: ${reservedCount}, Giá: ${price})`);
+      }
       
       const balance = money(uSnap.get('balance'));
-      if (balance < price) throw fail(409, 'Số dư ví không đủ.');
+      if (balance < price) throw fail(409, `Số dư ví không đủ. (Cần: ${price}, Có: ${balance})`);
       
       const index = crypto.randomInt(available);
       const [picked] = accounts.splice(index, 1);
@@ -229,7 +230,7 @@ app.post('/api/orders/bank', ...userApi, async (req, res, next) => {
       const reservedCount = Math.min(money(p.reservedCount), actualStock);
       const available = actualStock - reservedCount;
       
-      if (available <= 0 || !money(p.price)) throw fail(409, 'Sản phẩm đã hết hàng.');
+      if (available <= 0 || !money(p.price)) throw fail(409, `Hết hàng! (Kho thực tế: ${actualStock}, Đang giữ: ${reservedCount})`);
       
       const at = now();
       order = { id, uid: req.user.uid, email: req.user.email || '', userName: clean(userSnap.get('name')),
@@ -243,6 +244,7 @@ app.post('/api/orders/bank', ...userApi, async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
+// ... CÁC API CÒN LẠI (Topup, Admin, Webhook) GIỮ NGUYÊN NHƯ CŨ ...
 app.post('/api/orders/:id/cancel', ...userApi, async (req, res, next) => {
   try {
     const ref = db.doc(`orders/${clean(req.params.id)}`);
