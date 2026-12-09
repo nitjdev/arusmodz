@@ -2293,7 +2293,6 @@
       `;
     }
 
-    // ĐÃ THÊM PHẦN NHẬP ACC VÀO FORM
     function openProductEditor(id = "") {
       const p = id ? storeData.products.find(x => x.id === id) : {};
       if (!p) return;
@@ -2333,7 +2332,6 @@
       `);
     }
 
-    // ĐÃ CẬP NHẬT HÀM LƯU ĐỂ XỬ LÝ MẢNG ACC
     async function saveProduct(event, id) {
       event.preventDefault();
       const fd = new FormData(event.target);
