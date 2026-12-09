@@ -200,34 +200,42 @@ footer{border-top:1px solid var(--bd);padding:18px 0;text-align:center;font-size
   .admin-mobile-menu{display:inline-flex}
 }
 @media(min-width:769px){.admin-mobile-menu{display:none!important}}
-.auth-note{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;margin:10px 0 2px;border-radius:8px;border:1px solid color-mix(in srgb,var(--ac) 45%,var(--bd));background:color-mix(in srgb,var(--ac) 10%,var(--sf2));font-size:.86rem;line-height:1.45}
-.auth-note i{color:var(--ac);margin-top:2px}
-.fhint{display:block;font-size:.76rem;line-height:1.4;color:var(--mut);opacity:.9;font-weight:400}
-.pw-wrap{position:relative;display:block}
-.pw-wrap input{padding-right:42px}
-.pw-eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--mut);cursor:pointer;padding:8px 10px;border-radius:6px}
-.pw-eye:hover{color:var(--tx)}
 .auth-google-box{margin-top:12px;padding-top:12px;border-top:1px solid var(--bd)}
-.btn.gg-main{width:100%;justify-content:center}
+.auth-google-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn.gg-main{flex:1;min-width:190px;justify-content:center}
 .auth-gg-gif{width:18px;height:18px;border-radius:4px;object-fit:cover;flex:0 0 auto}
 details>summary{cursor:pointer;padding:8px 0}
 details>p{margin-top:6px;font-size:.9rem}
 
-.toast-notice{position:fixed;top:82px;left:50%;transform:translateX(-50%) translateY(-14px);background:var(--sf);border:1px solid var(--bd);border-radius:10px;padding:11px 18px;display:flex;align-items:center;gap:10px;box-shadow:0 10px 32px rgba(0,0,0,.32);font-weight:600;font-size:.9rem;z-index:9999;opacity:0;transition:all .22s cubic-bezier(.4,0,.2,1);pointer-events:none;max-width:92vw}
-.toast-notice.show{opacity:1;transform:translateX(-50%) translateY(0)}
-.toast-notice i{font-size:1.05rem;flex:0 0 auto}
-.toast-notice.success i{color:var(--ac2)}
-.toast-notice.error i{color:var(--rd)}
-.shake-input{animation:shakeX .4s cubic-bezier(.36,.07,.19,.97);border-color:#ef5b4a!important;box-shadow:0 0 0 3px rgba(239,91,74,.18)!important}
-@keyframes shakeX{10%,90%{transform:translateX(-3px)}20%,80%{transform:translateX(3px)}30%,50%,70%{transform:translateX(-5px)}40%,60%{transform:translateX(5px)}}
-#modal.on .mbox{animation:modalIn .24s cubic-bezier(.18,.89,.32,1.28)}
-@keyframes modalIn{from{opacity:0;transform:scale(.96) translateY(12px)}to{opacity:1;transform:scale(1) translateY(0)}}
-.card-bought{animation:cardBought .8s ease}
-@keyframes cardBought{0%{box-shadow:0 0 0 0 rgba(63,182,122,.6);border-color:#3fb67a}70%{box-shadow:0 0 0 14px rgba(63,182,122,0)}100%{box-shadow:0 0 0 0 rgba(63,182,122,0)}}
-.balance-flash{animation:balanceFlash .9s ease}
-@keyframes balanceFlash{0%,100%{color:inherit;transform:none}30%{color:#3fb67a;transform:scale(1.08)}}
-#main{animation:pageIn .25s ease}
-@keyframes pageIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.effect-overlay{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:rgba(2,6,23,.35);backdrop-filter:blur(4px);pointer-events:none;animation:fadeIn .2s ease}
+.effect-overlay.leaving{animation:fadeOut .3s ease forwards}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes fadeOut{to{opacity:0}}
+.success-mark{width:120px;height:120px;animation:popIn .45s cubic-bezier(.6,-0.28,.735,.045)}
+.success-mark svg{width:100%;height:100%;overflow:visible}
+.success-mark circle{stroke:#3fb67a;stroke-width:5;fill:none;stroke-dasharray:307;stroke-dashoffset:307;animation:drawCircle .55s ease-out forwards;filter:drop-shadow(0 0 12px rgba(63,182,122,.7))}
+.success-mark path{stroke:#3fb67a;stroke-width:6;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:60;stroke-dashoffset:60;animation:drawCheck .35s .45s ease-out forwards;filter:drop-shadow(0 0 8px rgba(63,182,122,.7))}
+@keyframes drawCircle{to{stroke-dashoffset:0}}
+@keyframes drawCheck{to{stroke-dashoffset:0}}
+@keyframes popIn{from{transform:scale(0)}to{transform:scale(1)}}
+.error-mark{width:120px;height:120px;animation:shakeHard .5s cubic-bezier(.36,.07,.19,.97)}
+.error-mark svg{width:100%;height:100%;overflow:visible}
+.error-mark circle{stroke:#ef5b4a;stroke-width:5;fill:none;stroke-dasharray:307;stroke-dashoffset:307;animation:drawCircle .45s ease-out forwards;filter:drop-shadow(0 0 12px rgba(239,91,74,.7))}
+.error-mark path{stroke:#ef5b4a;stroke-width:6;fill:none;stroke-linecap:round;stroke-dasharray:55;stroke-dashoffset:55;filter:drop-shadow(0 0 8px rgba(239,91,74,.7))}
+.error-mark .line1{animation:drawCheck .3s .35s ease-out forwards}
+.error-mark .line2{animation:drawCheck .3s .5s ease-out forwards}
+@keyframes shakeHard{10%,90%{transform:translateX(-4px)}20%,80%{transform:translateX(6px)}30%,50%,70%{transform:translateX(-8px)}40%,60%{transform:translateX(8px)}}
+.coin-fly{position:fixed;z-index:9997;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#ffec8a,#ffc107 55%,#e39d00);box-shadow:0 3px 10px rgba(255,193,7,.7),inset 0 -2px 4px rgba(0,0,0,.15);display:grid;place-items:center;color:#8b4500;font-weight:900;font-size:14px;pointer-events:none;transition:all .85s cubic-bezier(.4,0,.2,1)}
+.shake-input{animation:shakeX .45s cubic-bezier(.36,.07,.19,.97);border-color:#ef5b4a!important;box-shadow:0 0 0 3px rgba(239,91,74,.2)!important}
+@keyframes shakeX{10%,90%{transform:translateX(-3px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-6px)}40%,60%{transform:translateX(6px)}}
+#modal.on .mbox{animation:modalIn .28s cubic-bezier(.18,.89,.32,1.28)}
+@keyframes modalIn{from{opacity:0;transform:scale(.92) translateY(20px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.card-bought{animation:cardBought .9s ease}
+@keyframes cardBought{0%{box-shadow:0 0 0 0 rgba(63,182,122,.75);border-color:#3fb67a}70%{box-shadow:0 0 0 18px rgba(63,182,122,0)}100%{box-shadow:0 0 0 0 rgba(63,182,122,0)}}
+.balance-flash{animation:balanceFlash 1s ease}
+@keyframes balanceFlash{0%,100%{color:inherit;transform:none}30%{color:#3fb67a;text-shadow:0 0 10px rgba(63,182,122,.9);transform:scale(1.15)}}
+#main{animation:pageIn .3s ease}
+@keyframes pageIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
@@ -316,7 +324,6 @@ const DEFAULT_CFG = {
   cardDiscount: 20, maint: false
 };
 const BANK_HOLD_MS = 30 * 60 * 1000;
-// Thay bằng URL backend sau khi deploy trên Render từ GitHub. Không đặt khóa bí mật ở đây.
 const API_BASE_URL = "https://arus-store-api.onrender.com";
 const ORD_ST = { pending: "Chờ TT", verifying: "Chờ duyệt", paid: "Đã TT", paid_unfulfilled: "Đã TT · Chờ giao", refund_pending: "Chờ hoàn NH", expired: "Hết hạn", done: "Hoàn tất", cancelled: "Đã hủy", refunded: "Đã hoàn" };
 const TOPUP_ST = { pending: "Chờ CK", verifying: "Chờ duyệt", approved: "Thành công", rejected: "Từ chối", cancelled: "Đã hủy" };
@@ -358,44 +365,21 @@ function requireFirebase() { if (!window.FB?.ready) throw new Error("Hệ thốn
 function currentUser() { return AUTH_USER && !AUTH_USER.locked ? AUTH_USER : null; }
 function isAdmin() { return currentUser()?.admin === true; }
 
-let TOPUP_QR_UNSUB = null;
-function stopTopupQrWatch() {
-  if (typeof TOPUP_QR_UNSUB === "function") {
-    try { TOPUP_QR_UNSUB(); } catch {}
-    TOPUP_QR_UNSUB = null;
-  }
-}
-function resetLoadingButtons() {
-  $$(".btn.loading").forEach(b => btnLoading(b, false));
-}
-
 async function apiRequest(path, options = {}) {
   requireFirebase();
-  if (!API_BASE_URL || API_BASE_URL.includes("YOUR-ARUS-API")) throw new Error("Chưa cấu hình API_BASE_URL. Hãy deploy backend rồi dán URL vào file HTML.");
+  if (!API_BASE_URL || API_BASE_URL.includes("YOUR-ARUS-API")) throw new Error("Chưa cấu hình API_BASE_URL.");
   const user = window.FB.auth.currentUser;
   if (!user) throw new Error("Vui lòng đăng nhập.");
   const token = await user.getIdToken();
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 65000);
-  try {
-    const response = await fetch(`${API_BASE_URL}${path}`, {
-      method: options.method || "GET",
-      headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}`, ...(options.headers || {}) },
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
-      signal: controller.signal
-    });
-    let data = {};
-    try { data = await response.json(); } catch {}
-    if (!response.ok || data.success === false) throw new Error(data.error || `API lỗi (${response.status})`);
-    return data;
-  } catch (err) {
-    if (err?.name === "AbortError") {
-      throw new Error("Máy chủ phản hồi chậm (có thể đang khởi động lại). Vui lòng thử lại sau vài giây.");
-    }
-    throw err;
-  } finally {
-    clearTimeout(timer);
-  }
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    method: options.method || "GET",
+    headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}`, ...(options.headers || {}) },
+    body: options.body === undefined ? undefined : JSON.stringify(options.body)
+  });
+  let data = {};
+  try { data = await response.json(); } catch {}
+  if (!response.ok || data.success === false) throw new Error(data.error || `API lỗi (${response.status})`);
+  return data;
 }
 
 function toast(msg, type = "success") {
@@ -414,7 +398,7 @@ function toast(msg, type = "success") {
 async function guard(key, fn) {
   if (busy.has(key)) return;
   busy.add(key);
-  try { await fn(); } catch (err) { toast(err.message || "Có lỗi", "error"); console.error(err); } finally { busy.delete(key); resetLoadingButtons(); }
+  try { await fn(); } catch (err) { toast(err.message || "Có lỗi", "error"); console.error(err); } finally { busy.delete(key); }
 }
 function openModal(html, small = false) {
   const m = $("#modal");
@@ -423,7 +407,6 @@ function openModal(html, small = false) {
   document.body.style.overflow = "hidden";
 }
 function closeModal() {
-  stopTopupQrWatch();
   const m = $("#modal");
   m.classList.remove("on"); m.innerHTML = ""; document.body.style.overflow = "";
 }
@@ -1232,7 +1215,7 @@ async function showOrderDetail(orderId) {
   }
   const u = currentUser();
   if (!o || !u || (o.uid !== u.id && !isAdmin())) return toast("Không có quyền", "error");
-  const qr = o.payMethod === "bank" && o.status === "pending" ? buildVietQrUrl(o.total, "DH" + o.id) : "";
+  const qr = o.payMethod === "bank" && o.status === "pending" ? buildVietQrUrl(o.total, o.id) : "";
   const showSecret = o.status === "done" && o.secret;
   openModal(`
     <h2>Đơn #${esc(o.id)} ${o.autoDelivered ? `<span class="pill ok"><i class="fa-solid fa-bolt"></i> Tự động</span>` : ""}</h2>
@@ -1249,7 +1232,7 @@ async function showOrderDetail(orderId) {
           <div>STK: <b>${esc(S.cfg.bankAcc)}</b> <button class="btn sm" data-act="copy" data-id="${esc(S.cfg.bankAcc)}">Copy</button></div>
           <div>Chủ: <b>${esc(S.cfg.bankOwner)}</b></div>
           <div>Tiền: <b style="color:var(--ac)">${vnd(o.total)}</b></div>
-          <div>ND: <b style="color:var(--ac2)">DH${esc(o.id)}</b> <button class="btn sm" data-act="copy" data-id="DH${esc(o.id)}">Copy</button></div>
+          <div>ND: <b style="color:var(--ac2)">${esc(o.id)}</b> <button class="btn sm" data-act="copy" data-id="${esc(o.id)}">Copy</button></div>
         </div>
       </div>
       <div class="note"><i class="fa-solid fa-spinner fa-spin"></i> Đang chờ SePay xác nhận giao dịch. Chỉ chuyển khoản đúng số tiền và nội dung; đơn chỉ hoàn tất sau khi webhook hợp lệ được nhận.</div>
@@ -1309,16 +1292,15 @@ function showTopupModal(kind) {
 }
 
 async function showTopupQr(id) {
-  stopTopupQrWatch();
   let t = S.topups.find(x => x.id === id);
-  if (!t && window.FB?.ready) {
+  if (!t) {
     try {
       const snap = await window.FB.fns.getDoc(window.FB.fns.doc(window.FB.db, "topups", id));
       if (snap.exists()) t = { id: snap.id, ...snap.data() };
     } catch(e) {}
   }
   if (!t) return toast("Không tìm thấy lệnh nạp", "error");
-
+  
   if (t.method === "card") {
     openModal(`
       <h2>Lệnh nạp thẻ</h2>
@@ -1332,12 +1314,10 @@ async function showTopupQr(id) {
     `, true);
     return;
   }
-
   const qr = buildVietQrUrl(t.amount, t.memo);
-  const isApproved = t.status === "approved";
   openModal(`
     <h2>Chuyển Khoản Nạp Tiền</h2>
-    <p>Mã: <b>${esc(t.id)}</b> · <span class="pill ${isApproved?"ok":"warn"}">${TOPUP_ST[t.status]||t.status}</span></p>
+    <p>Mã: <b>${esc(t.id)}</b></p>
     ${!qr ? `<div class="note rd"><b>⚠️ Chưa cấu hình ngân hàng:</b> Vào Admin -> Thanh toán để nhập STK trước khi tạo QR.</div>` : ''}
     <div class="qr-box">
       ${qr ? `<img src="${esc(qr)}" alt="QR">` : `<div class="empty">Chưa cấu hình ngân hàng</div>`}
@@ -1349,32 +1329,11 @@ async function showTopupQr(id) {
         <div>ND: <b style="color:var(--ac2)">${esc(t.memo)}</b> <button class="btn sm" data-act="copy" data-id="${esc(t.memo)}">Copy</button></div>
       </div>
     </div>
-    ${isApproved
-      ? `<div class="note ok"><i class="fa-solid fa-circle-check"></i> SePay đã xác nhận và cộng tiền tự động vào tài khoản của bạn!</div>`
-      : `<div class="note" id="topup-live-status"><i class="fa-solid fa-circle-notch fa-spin"></i> Chuyển khoản xong hệ thống sẽ tự động cộng tiền qua SePay (không cần admin duyệt tay).</div>`
-    }
+    <div class="note"><i class="fa-solid fa-spinner fa-spin"></i> Đang chờ SePay xác nhận giao dịch. Số dư chỉ được cộng sau khi webhook hợp lệ được nhận.</div>
     <div class="row">
       <button class="btn" data-act="close">Đóng</button>
     </div>
   `);
-
-  if (!isApproved && window.FB?.ready) {
-    const topRef = window.FB.fns.doc(window.FB.db, "topups", id);
-    TOPUP_QR_UNSUB = window.FB.fns.onSnapshot(topRef, snap => {
-      if (!snap.exists()) return;
-      const cur = snap.data();
-      if (cur.status === "approved") {
-        stopTopupQrWatch();
-        flashBalance();
-        showSuccessEffect("SePay đã cộng tiền thành công!");
-        toast("Đã nhận thanh toán và cộng tiền vào ví.", "success");
-        setTimeout(() => {
-          closeModal();
-          render();
-        }, 1200);
-      }
-    }, err => console.error("topup watch error", err));
-  }
 }
 
 function showAdmBalanceModal(uid_) {
@@ -1608,8 +1567,6 @@ async function handleFormSubmit(form) {
   } catch (err) {
     console.error(err);
     toast(err.message || "Có lỗi xảy ra", "error");
-  } finally {
-    resetLoadingButtons();
   }
 }
 
@@ -1640,414 +1597,275 @@ async function handleAction(act, id, el) {
   try {
     if (act === "go") {
       if (id === "home") { location.hash = "#/"; }
-      else if (id === "catalog") { location.hash = "#/"; setTimeout(() => $("#catalog")?.scrollIntoView({ behavior: "smooth" }), 80); }
-      else if (id === "topup") { location.hash = "#/topup"; }
-      else if (id === "history") { UI.accTab = "ord"; location.hash = "#/account"; render(); }
+      else if (id === "catalog") { location.hash = "#/"; setTimeout(() => $("#catalog")?.scrollIntoView({ behavior: "smooth" }), 60); }
+      else if (id === "topup") { 
+        if (!currentUser()) { AUTH_NEXT = "topup"; showAuthModal("login"); return; }
+        location.hash = "#/topup"; 
+      }
+      else if (id === "history") { UI.accTab = "ord"; location.hash = "#/account"; }
       else if (id === "contact") { location.hash = "#/contact"; }
-      else if (id === "account") { UI.accTab = "ov"; location.hash = "#/account"; render(); }
-      else if (id === "admin") { UI.admTab = "dash"; location.hash = "#/admin"; render(); }
+      else if (id === "account") { UI.accTab = "ov"; location.hash = "#/account"; }
+      else if (id === "admin") { UI.admTab = "dash"; location.hash = "#/admin"; }
       return;
     }
     if (act === "theme") {
       const cur = document.documentElement.dataset.theme;
       document.documentElement.dataset.theme = cur === "light" ? "dark" : "light";
       try { localStorage.setItem("theme", document.documentElement.dataset.theme); } catch {}
-      renderChrome();
-      return;
+      renderChrome(); return;
     }
     if (act === "close") return closeModal();
     if (act === "auth") return showAuthModal(id || "login");
     if (act === "forgotPw") {
       const email = prompt("Nhập email:");
-      if (email) {
-        await window.FB.fns.sendPasswordResetEmail(window.FB.auth, email);
-        showSuccessEffect("Đã gửi email đặt lại mật khẩu");
-        toast("Đã gửi email", "success");
-      }
+      if (email) { await window.FB.fns.sendPasswordResetEmail(window.FB.auth, email); toast("Đã gửi email đặt lại mật khẩu", "success"); }
       return;
     }
     if (act === "googleAuth") {
-      btnLoading(el, true);
       const provider = new window.FB.fns.GoogleAuthProvider();
       await window.FB.fns.signInWithPopup(window.FB.auth, provider);
-      showSuccessEffect("Đăng nhập Google thành công");
-      toast("Đăng nhập Google thành công", "success");
+      toast("Đăng nhập Google thành công", "success"); 
       afterAuthSuccess();
       return;
     }
-    if (act === "logout") {
-      await window.FB.fns.signOut(window.FB.auth);
-      toast("Đã đăng xuất", "info");
-      location.hash = "#/";
-      return;
-    }
+    if (act === "logout") { await window.FB.fns.signOut(window.FB.auth); toast("Đã đăng xuất", "info"); location.hash = "#/"; return; }
     if (act === "pickCat") { UI.cat = id; UI.page = 1; render(); return; }
     if (act === "resetFilter") { resetFilters(); render(); return; }
     if (act === "pg") { UI.page = Math.max(1, Number(id)||1); renderCatalog(); return; }
     if (act === "viewProd") return showProductDetail(id);
-    if (act === "checkout") {
-      const p = S.products.find(x => x.id === id);
-      if (p) showCheckout(id);
-      return;
-    }
-    if (act === "payWallet") {
-      btnLoading(el, true);
-      await guard("payWallet:" + id, () => createWalletOrder(id));
-      return;
-    }
-    if (act === "payBank") {
-      btnLoading(el, true);
-      await guard("payBank:" + id, () => createBankOrder(id));
-      return;
-    }
-    if (act === "openTopup") return showTopupModal(id);
-    if (act === "setAmount") {
-      const form = el.closest("form");
-      if (form) form.querySelector('[name="amount"]').value = id;
-      return;
-    }
-    if (act === "topupQr") return showTopupQr(id);
-    if (act === "confirmBankRefund") {
-      if (!isAdmin()) return toast("Không có quyền", "error");
-      const referenceCode = prompt("Nhập mã tham chiếu giao dịch hoàn ngân hàng:");
-      if (!referenceCode) return;
-      await apiRequest(`/api/admin/orders/${encodeURIComponent(id)}/refund-bank-confirm`, { method: "POST", body: { referenceCode } });
-      await refreshAdminData();
-      toast("Đã ghi nhận hoàn ngân hàng", "success");
-      return;
-    }
-    if (act === "cardDetails") {
-      if (!isAdmin()) return toast("Không có quyền", "error");
-      const d = await apiRequest(`/api/admin/topups/${encodeURIComponent(id)}/card`);
-      openModal(`<h2>Đối soát thẻ cào</h2><div class="panel" style="display:grid;gap:8px"><div>Nhà mạng: <b>${esc(d.telco)}</b></div><div>Mệnh giá: <b>${vnd(d.amount)}</b></div><div>Seri: <code>${esc(d.serial)}</code></div><div>Mã thẻ: <code>${esc(d.pin)}</code></div></div><div class="note">Chỉ đối soát trên cổng nhà mạng được phép. Không chia sẻ mã thẻ.</div><button class="btn" data-act="close">Đóng</button>`, true);
-      return;
-    }
+    if (act === "checkout") return showCheckout(id);
+    if (act === "payWallet") return guard("pay" + id, () => createWalletOrder(id));
+    if (act === "payBank") return guard("pay" + id, () => createBankOrder(id));
+    if (act === "accTab") { UI.accTab = id; render(); return; }
     if (act === "orderDetail") return showOrderDetail(id);
     if (act === "cancelOrder") {
-      const o = S.orders.find(x => x.id === id);
-      if (!o || o.uid !== currentUser()?.id) return;
-      if (!["pending","verifying"].includes(o.status)) return;
-      if (!confirm("Hủy đơn này?")) return;
-      await apiRequest(`/api/orders/${encodeURIComponent(id)}/cancel`, { method: "POST", body: {} });
-      toast("Đã hủy đơn", "success");
-      closeModal();
-      return;
+      if (!confirm("Hủy đơn?")) return;
+      await window.FB.fns.updateDoc(window.FB.fns.doc(window.FB.db, "orders", id), { status: "cancelled", cancelledAt: Date.now() });
+      toast("Đã hủy", "info"); return;
+    }
+    if (act === "openTopup") return showTopupModal(id);
+    if (act === "topupQr") return showTopupQr(id);
+    if (act === "cancelTopup") {
+      if (!confirm("Hủy lệnh nạp?")) return;
+      await window.FB.fns.updateDoc(window.FB.fns.doc(window.FB.db, "topups", id), { status: "cancelled" });
+      toast("Đã hủy", "info"); closeModal(); return;
     }
     if (act === "copy") {
-      try { await navigator.clipboard.writeText(id); toast("Đã copy", "success"); }
-      catch { toast("Không thể copy", "warning"); }
+      try { await navigator.clipboard.writeText(String(id || "")); toast("Đã copy", "success"); }
+      catch { toast("Không copy được", "error"); }
       return;
     }
-    if (act === "accTab") { UI.accTab = id; render(); return; }
-
-    /* === Admin === */
+    if (act === "setAmount") { const inp = document.querySelector('input[name="amount"]'); if (inp) inp.value = id; return; }
     if (act === "admTab") { UI.admTab = id; UI.admQ = ""; UI.admSt = ""; UI.admDrawerOpen = false; render(); return; }
     if (act === "admDrawer") { UI.admDrawerOpen = true; render(); return; }
     if (act === "admDrawerClose") { UI.admDrawerOpen = false; render(); return; }
-    if (act === "prodForm") { if (isAdmin()) await showProdForm(id); return; }
-    if (act === "toggleFeat") {
-      if (!isAdmin()) return;
-      const p = S.products.find(x => x.id === id);
-      if (!p) return;
-      await window.FB.fns.updateDoc(window.FB.fns.doc(window.FB.db, "products", id), { feat: !p.feat });
-      return;
-    }
-    if (act === "toggleHide") {
-      if (!isAdmin()) return;
-      const p = S.products.find(x => x.id === id);
-      if (!p) return;
-      await window.FB.fns.updateDoc(window.FB.fns.doc(window.FB.db, "products", id), { hidden: !p.hidden });
-      return;
-    }
+    if (act === "prodForm") return showProdForm(id);
+    if (act === "toggleFeat") { const p = S.products.find(x => x.id === id); await window.FB.fns.updateDoc(window.FB.fns.doc(window.FB.db, "products", id), { feat: !p?.feat }); return; }
+    if (act === "toggleHide") { const p = S.products.find(x => x.id === id); await window.FB.fns.updateDoc(window.FB.fns.doc(window.FB.db, "products", id), { hidden: !p?.hidden }); return; }
     if (act === "delProd") {
-      if (!isAdmin()) return;
-      if (!confirm("Xóa sản phẩm này?")) return;
-      await apiRequest(`/api/admin/products/${encodeURIComponent(id)}`, { method: "DELETE" });
-      toast("Đã xóa", "success");
-      return;
-    }
-    if (act === "catAdd") {
-      if (!isAdmin()) return;
-      const input = $("#new-category-name");
-      const name = input?.value?.trim();
-      if (!name) { shakeInput(input); return toast("Nhập tên danh mục", "warning"); }
-      const cats = getCategories();
-      if (cats.includes(name)) { shakeInput(input); return toast("Đã tồn tại", "warning"); }
-      await window.FB.fns.setDoc(window.FB.fns.doc(window.FB.db, "config", "main"), { categories: [...cats, name] }, { merge: true });
-      showSuccessEffect("Đã thêm danh mục");
-      return;
-    }
-    if (act === "catDel") {
-      if (!isAdmin()) return;
-      const cats = getCategories();
-      const idx = Number(id);
-      const name = cats[idx];
-      const count = S.products.filter(p => p.category === name).length;
-      if (count > 0) return toast("Còn sản phẩm, không xóa được", "error");
-      await window.FB.fns.setDoc(window.FB.fns.doc(window.FB.db, "config", "main"), { categories: cats.filter((_, i) => i !== idx) }, { merge: true });
-      toast("Đã xóa", "success");
-      return;
+      if (!confirm("Xóa vĩnh viễn sản phẩm?")) return;
+      await window.FB.fns.deleteDoc(window.FB.fns.doc(window.FB.db, "products", id));
+      try { await window.FB.fns.deleteDoc(window.FB.fns.doc(window.FB.db, "secrets", id)); } catch {}
+      await pushAdminLog(`Xóa sản phẩm ${id}`);
+      toast("Đã xóa", "success"); return;
     }
     if (act === "admConfirmAndDeliver") {
-      if (!isAdmin()) return;
-      if (!confirm("Bạn đã đối soát giao dịch vào tài khoản ngân hàng và xác nhận số tiền khớp đơn này? Chỉ tiếp tục khi đã kiểm tra sao kê thực tế.")) return;
-      btnLoading(el, true);
-      await guard("confirm:" + id, () => adminConfirmAndDeliver(id));
-      return;
+      if (!confirm("Xác nhận đã nhận được thanh toán và GIAO ACC ngay cho khách?")) return;
+      await adminConfirmAndDeliver(id); return;
     }
     if (act === "admOrder") {
-      if (!isAdmin()) return;
-      const op = el.dataset.op;
-      btnLoading(el, true);
-      await guard("admOrder:" + id + ":" + op, async () => {
-        if (op === "done") await adminCompleteOrder(id);
-        else if (op === "cancel") await adminCancelOrder(id, false);
-        else if (op === "refund") {
-          if (!confirm("Chỉ hoàn ví khi Admin đã kiểm tra khiếu nại và xử lý việc thu hồi/đổi tài khoản. Tiếp tục hoàn?")) return;
-          await adminCancelOrder(id, true);
-        }
-      });
+      const op = el?.dataset.op;
+      if (op === "paid") { await window.FB.fns.updateDoc(window.FB.fns.doc(window.FB.db, "orders", id), { status: "paid", paidAt: Date.now() }); await pushAdminLog(`Xác nhận TT đơn ${id}`); toast("Đã xác nhận", "success"); }
+      else if (op === "done") await adminCompleteOrder(id);
+      else if (op === "cancel") { if (!confirm("Hủy đơn?")) return; await adminCancelOrder(id, false); }
+      else if (op === "refund") { if (!confirm("Hoàn tiền cho khách?")) return; await adminCancelOrder(id, true); }
       return;
     }
     if (act === "admTopup") {
-      if (!isAdmin()) return;
-      const op = el.dataset.op;
-      btnLoading(el, true);
-      await guard("admTopup:" + id + ":" + op, async () => {
-        if (op === "approve") await adminApproveTopup(id);
-        else if (op === "reject") await adminRejectTopup(id);
-      });
+      const op = el?.dataset.op;
+      if (op === "approve") { if (!confirm("Duyệt cộng số dư?")) return; await adminApproveTopup(id); }
+      else if (op === "reject") await adminRejectTopup(id);
       return;
     }
-    if (act === "admBalanceModal") { if (isAdmin()) showAdmBalanceModal(id); return; }
-    if (act === "admUserProfile") { if (isAdmin()) showUserProfileModal(id); return; }
-    if (act === "toggleRole") {
-      if (!isAdmin()) return;
-      const u = S.users.find(x => x.id === id);
-      if (!u || u.id === currentUser().id) return;
-      const makeAdmin = u.role !== "admin";
-      const newRole = makeAdmin ? "admin" : "user";
-      if (!confirm(`Đổi role ${u.email} → ${newRole}?`)) return;
-      await apiRequest(`/api/admin/users/${encodeURIComponent(id)}/role`, { method: "POST", body: { admin: makeAdmin } });
-      await refreshAdminData();
-      toast("Đã đổi quyền. Người dùng cần đăng xuất/đăng nhập lại.", "success");
-      return;
+    if (act === "admBalanceModal") return showAdmBalanceModal(id);
+    if (act === "admUserProfile") return showUserProfileModal(id);
+    if (act === "toggleLock") { const u = S.users.find(x => x.id === id); await window.FB.fns.updateDoc(window.FB.fns.doc(window.FB.db, "users", id), { locked: !u?.locked }); toast("Đã cập nhật", "success"); return; }
+    if (act === "toggleRole") { const u = S.users.find(x => x.id === id); await window.FB.fns.updateDoc(window.FB.fns.doc(window.FB.db, "users", id), { role: u?.role === "admin" ? "user" : "admin" }); await pushAdminLog(`Đổi role ${u?.email}`); toast("Đã đổi quyền", "success"); return; }
+    if (act === "catAdd") {
+      const name = String($("#new-category-name")?.value || "").trim();
+      if (!name) return toast("Nhập tên danh mục", "warning");
+      const cats = getCategories();
+      if (cats.includes(name)) return toast("Đã tồn tại", "warning");
+      await window.FB.fns.setDoc(window.FB.fns.doc(window.FB.db, "config", "main"), { categories: [...cats, name] }, { merge: true });
+      toast("Đã thêm", "success"); return;
     }
-    if (act === "toggleLock") {
-      if (!isAdmin()) return;
-      const u = S.users.find(x => x.id === id);
-      if (!u || u.id === currentUser().id) return;
-      if (!confirm(`${u.locked ? "Mở khóa" : "Khóa"} ${u.email}?`)) return;
-      await apiRequest(`/api/admin/users/${encodeURIComponent(id)}/lock`, { method: "POST", body: { locked: !u.locked } });
-      await refreshAdminData();
-      toast("Đã cập nhật", "success");
-      return;
+    if (act === "catDel") {
+      const cats = getCategories();
+      const name = cats[Number(id)]; if (!name) return;
+      if (!confirm(`Xóa danh mục "${name}"?`)) return;
+      await window.FB.fns.setDoc(window.FB.fns.doc(window.FB.db, "config", "main"), { categories: cats.filter(c => c !== name) }, { merge: true });
+      toast("Đã xóa", "success"); return;
     }
-    if (act === "exportCsv") { exportCsv(id); return; }
+    if (act === "exportCsv") return exportCsv(id);
     if (act === "exportAll") {
-      const result = await apiRequest("/api/admin/backup");
-      downloadFile(JSON.stringify(result.backup, null, 2), `arus-backup-${Date.now()}.json`, "application/json");
-      showSuccessEffect("Đã sao lưu dữ liệu máy chủ");
+      const data = { exportedAt: new Date().toISOString(), products: S.products, orders: S.orders, topups: S.topups, users: S.users, balanceLogs: S.balanceLogs, adminLogs: S.adminLogs, cfg: S.cfg };
+      downloadFile(JSON.stringify(data, null, 2), `arus-backup-${Date.now()}.json`, "application/json");
       return;
     }
-    if (act === "restoreBackup") {
-      if (!isAdmin()) return toast("Không có quyền", "error");
-      const input = $("#restore-file");
-      if (input) input.click();
-      return;
-    }
-  } catch (err) {
-    console.error(err);
-    toast(err.message || "Có lỗi xảy ra", "error");
-  }
+  } catch (err) { console.error(err); toast(err.message || "Có lỗi xảy ra", "error"); }
 }
 
-/* ============ RENDER ============ */
-function render() {
-  const active = document.activeElement;
-  const activeKey = active?.dataset?.filter ? `filter:${active.dataset.filter}`
-    : active?.dataset?.adm ? `adm:${active.dataset.adm}` : null;
-  const selStart = active?.selectionStart;
-  const selEnd = active?.selectionEnd;
+function clearListeners() { fireUnsubs.forEach(fn => { try { fn(); } catch {} }); fireUnsubs.length = 0; }
 
-  const h = location.hash || "#/";
-  let view;
-  if (h === "#/topup") view = viewTopup();
-  else if (h === "#/account") view = viewAccount();
-  else if (h === "#/contact") view = viewContactPage();
-  else if (h === "#/admin") view = viewAdmin();
-  else view = viewHome();
-
-  $("#main").innerHTML = view;
-  renderChrome();
-  if (h === "#/" || h === "" || h === "#/catalog") renderCatalog();
-
-  if (activeKey) {
-    const [type, key] = activeKey.split(":");
-    const sel = type === "filter" ? `[data-filter="${key}"]` : `[data-adm="${key}"]`;
-    const el = $(sel);
-    if (el) { el.focus(); try { el.setSelectionRange(selStart, selEnd); } catch {} }
-  }
-}
-
-let renderTimer = null;
-function scheduleRender() {
-  if (renderTimer) return;
-  renderTimer = setTimeout(() => { renderTimer = null; render(); }, 50);
-}
-
-/* ============ FIREBASE SYNC ============ */
-function setupSync() {
-  if (!window.FB?.ready || window.__publicSyncStarted) return;
-  window.__publicSyncStarted = true;
+function startPublicSync() {
   const { db, fns } = window.FB;
-  fireUnsubs.push(fns.onSnapshot(fns.doc(db, "config", "main"),
-    snap => { S.cfg = snap.exists() ? { ...DEFAULT_CFG, ...snap.data() } : { ...DEFAULT_CFG }; SYNC_STATUS.lastSync = Date.now(); scheduleRender(); },
-    err => console.error("config sync", err)));
-  fireUnsubs.push(fns.onSnapshot(fns.collection(db, "products"),
-    snap => { S.products = snap.docs.map(d => ({ id: d.id, ...d.data() })); SYNC_STATUS.lastSync = Date.now(); scheduleRender(); },
-    err => console.error("products sync", err)));
+  const unsubCfg = fns.onSnapshot(fns.doc(db, "config", "main"), snap => {
+    S.cfg = snap.exists() ? { ...DEFAULT_CFG, ...snap.data() } : { ...DEFAULT_CFG };
+    SYNC_STATUS.connected = true; SYNC_STATUS.lastSync = Date.now(); render();
+  });
+  const unsubProd = fns.onSnapshot(fns.query(fns.collection(db, "products"), fns.orderBy("at", "desc")), snap => {
+    S.products = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    SYNC_STATUS.connected = true; SYNC_STATUS.lastSync = Date.now();
+    if (["#/", "", "#/catalog"].includes(location.hash)) render();
+  }, err => console.error("Products sync error:", err));
+  fireUnsubs.push(unsubCfg, unsubProd);
 }
 
-function clearAdminSync() {
-  (window.__adminUnsubs || []).forEach(unsub => { try { unsub(); } catch {} });
-  window.__adminUnsubs = [];
-  window.__adminSyncStarted = false;
-  S.users = []; S.adminLogs = [];
+function notifyAdminPending() {
+  if (!isAdmin()) return;
+  const o = S.orders.filter(x => ["pending","verifying"].includes(x.status)).length;
+  const t = S.topups.filter(x => ["pending","verifying"].includes(x.status)).length;
+  if (ADM_KNOWN === null) { ADM_KNOWN = { o, t }; return; }
+  if (o > ADM_KNOWN.o) toast(`Có ${o - ADM_KNOWN.o} đơn hàng mới chờ xác minh!`, "info");
+  if (t > ADM_KNOWN.t) toast(`Có ${t - ADM_KNOWN.t} lệnh nạp tiền mới chờ duyệt!`, "info");
+  ADM_KNOWN = { o, t };
 }
-function startAdminSync() {
-  if (window.__adminSyncStarted || !isAdmin() || !window.FB?.ready) return;
-  window.__adminSyncStarted = true;
-  const { db, fns } = window.FB;
-  const list = window.__adminUnsubs = [];
-  list.push(fns.onSnapshot(fns.collection(db, "orders"), snap => { S.orders = snap.docs.map(d => ({ id: d.id, ...d.data() })); scheduleRender(); }, err => console.error("admin orders", err)));
-  list.push(fns.onSnapshot(fns.collection(db, "topups"), snap => { S.topups = snap.docs.map(d => ({ id: d.id, ...d.data() })); scheduleRender(); }, err => console.error("admin topups", err)));
-  list.push(fns.onSnapshot(fns.collection(db, "users"), snap => { S.users = snap.docs.map(d => ({ id: d.id, ...d.data() })); scheduleRender(); }, err => console.error("users sync", err)));
-  list.push(fns.onSnapshot(fns.query(fns.collection(db, "adminLogs"), fns.orderBy("at", "desc"), fns.limit(200)), snap => { S.adminLogs = snap.docs.map(d => ({ id: d.id, ...d.data() })); scheduleRender(); }, err => console.error("adminLogs sync", err)));
-}
-function startUserSync(uid) {
-  if (window.__privateSyncUid === uid && window.__privateUnsubs?.length) return;
-  if (window.__privateUnsubs) window.__privateUnsubs.forEach(unsub => { try { unsub(); } catch {} });
-  const { db, fns } = window.FB;
-  const list = window.__privateUnsubs = [];
-  window.__privateSyncUid = uid;
-  list.push(fns.onSnapshot(fns.query(fns.collection(db, "orders"), fns.where("uid", "==", uid)), snap => { S.orders = snap.docs.map(d => ({ id: d.id, ...d.data() })); scheduleRender(); }, err => console.error("my orders", err)));
-  list.push(fns.onSnapshot(fns.query(fns.collection(db, "topups"), fns.where("uid", "==", uid)), snap => { S.topups = snap.docs.map(d => ({ id: d.id, ...d.data() })); scheduleRender(); }, err => console.error("my topups", err)));
-}
-function onAuthChange(user) {
-  S.orders = []; S.topups = [];
-  if (window.__userUnsub) { window.__userUnsub(); window.__userUnsub = null; }
-  if (window.__privateUnsubs) { window.__privateUnsubs.forEach(unsub => { try { unsub(); } catch {} }); window.__privateUnsubs = []; }
-  window.__privateSyncUid = null;
-  clearAdminSync();
-  if (!user) {
-    AUTH_USER = null; S.orders = []; S.topups = []; S.users = []; S.adminLogs = [];
+
+function startUserSync(fbUser) {
+  clearListeners(); startPublicSync();
+  if (!fbUser) {
+    AUTH_USER = null; ADM_KNOWN = null;
+    S.orders = []; S.topups = []; S.users = []; S.balanceLogs = []; S.adminLogs = [];
     render(); return;
   }
-  (async () => {
-    const tokenResult = await user.getIdTokenResult();
-    const isAdminClaim = tokenResult.claims.admin === true;
-    const userRef = window.FB.fns.doc(window.FB.db, "users", user.uid);
-    window.__userUnsub = window.FB.fns.onSnapshot(userRef, async snap => {
-      if (snap.exists()) {
-        if (snap.data().locked === true) { AUTH_USER = null; await window.FB.fns.signOut(window.FB.auth); toast("Tài khoản đã bị khóa", "error"); return; }
-        AUTH_USER = { id: user.uid, ...snap.data(), admin: isAdminClaim, role: isAdminClaim ? "admin" : "user" };
-      } else {
-        const profile = { name: user.displayName || (user.email ? user.email.split("@")[0] : "User"), email: (user.email || "").toLowerCase(), joined: Date.now() };
-        window.FB.fns.setDoc(userRef, profile).catch(console.error);
-        AUTH_USER = { id: user.uid, ...profile, balance: 0, locked: false, admin: isAdminClaim, role: isAdminClaim ? "admin" : "user" };
-      }
-      if (isAdminClaim) startAdminSync();
-      else startUserSync(user.uid);
-      render();
-    }, err => { console.error("user snapshot error", err); AUTH_USER = null; S.orders = []; S.topups = []; render(); });
-  })().catch(err => { console.error("Auth claims error", err); AUTH_USER = null; S.orders = []; S.topups = []; render(); });
+  const { db, fns } = window.FB;
+  const userRef = fns.doc(db, "users", fbUser.uid);
+  let activeRole = null;
+  const unsubMe = fns.onSnapshot(userRef, async snap => {
+    if (!snap.exists()) {
+      try { await fns.setDoc(userRef, { name: fbUser.displayName || fbUser.email.split("@")[0], email: fbUser.email.toLowerCase(), role: "user", balance: 0, locked: false, joined: Date.now() }); }
+      catch (e) { console.error(e); }
+      return;
+    }
+    const prevBalance = AUTH_USER?.balance || 0;
+    AUTH_USER = { id: snap.id, ...snap.data() };
+    if (prevBalance !== 0 && AUTH_USER.balance > prevBalance) setTimeout(flashBalance, 80);
+    if (AUTH_USER.locked) { toast("Tài khoản đã bị khóa", "error"); await fns.signOut(window.FB.auth); return; }
+    const roleChanged = activeRole !== AUTH_USER.role;
+    if (roleChanged) { activeRole = AUTH_USER.role; attachRoleListeners(AUTH_USER); }
+    render();
+  }, err => console.error("User sync error:", err));
+  fireUnsubs.push(unsubMe);
 }
 
-function startFirebase() {
-  if (!window.FB?.ready) { console.warn("Firebase chưa kết nối."); render(); return; }
-  setupSync();
-  window.FB.fns.onAuthStateChanged(window.FB.auth, onAuthChange);
+function attachRoleListeners(user) {
+  const { db, fns } = window.FB;
+  if (user.role === "admin") {
+    ADM_KNOWN = null;
+    const uOrd = fns.onSnapshot(fns.query(fns.collection(db, "orders"), fns.orderBy("at", "desc")), snap => {
+      S.orders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      notifyAdminPending();
+      if (location.hash === "#/admin" || location.hash === "#/account") render();
+    });
+    const uTop = fns.onSnapshot(fns.query(fns.collection(db, "topups"), fns.orderBy("at", "desc")), snap => {
+      S.topups = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      notifyAdminPending();
+      if (location.hash === "#/admin" || location.hash === "#/account") render();
+    });
+    const uUsr = fns.onSnapshot(fns.collection(db, "users"), snap => {
+      S.users = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      if (location.hash === "#/admin") render();
+    });
+    const uBal = fns.onSnapshot(fns.query(fns.collection(db, "balanceLogs"), fns.orderBy("at", "desc"), fns.limit(100)), snap => {
+      S.balanceLogs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    });
+    const uLog = fns.onSnapshot(fns.query(fns.collection(db, "adminLogs"), fns.orderBy("at", "desc"), fns.limit(150)), snap => {
+      S.adminLogs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      if (location.hash === "#/admin" && UI.admTab === "dash") render();
+    });
+    fireUnsubs.push(uOrd, uTop, uUsr, uBal, uLog);
+  } else {
+    const uOrd = fns.onSnapshot(fns.query(fns.collection(db, "orders"), fns.where("uid", "==", user.id)), snap => {
+      S.orders = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => b.at - a.at);
+      if (location.hash === "#/account" || location.hash === "#/") render();
+    });
+    const uTop = fns.onSnapshot(fns.query(fns.collection(db, "topups"), fns.where("uid", "==", user.id)), snap => {
+      S.topups = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => b.at - a.at);
+      if (location.hash === "#/account" || location.hash === "#/topup") render();
+    });
+    fireUnsubs.push(uOrd, uTop);
+  }
 }
 
-/* ============ EVENT DELEGATION ============ */
-document.addEventListener("click", async (e) => {
-  const btn = e.target.closest("[data-act]");
-  if (!btn) return;
-  e.preventDefault();
-  await handleAction(btn.dataset.act, btn.dataset.id, btn);
-});
+function render() {
+  const h = location.hash || "#/";
+  let html = "";
+  if (h === "#/account") html = viewAccount();
+  else if (h === "#/admin") html = viewAdmin();
+  else if (h === "#/topup") html = viewTopup();
+  else if (h === "#/contact") html = viewContactPage();
+  else html = viewHome();
+  $("#main").innerHTML = html;
+  renderChrome();
+  if (h === "" || h === "#/" || h === "#/catalog") renderCatalog();
+}
 
-document.addEventListener("input", (e) => {
-  const el = e.target;
-  if (el.dataset.filter) {
-    UI[el.dataset.filter] = el.value;
-    UI.page = 1;
-    if (el.dataset.filter === "q") renderCatalog();
+function init() {
+  try { const t = localStorage.getItem("theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch {}
+  document.addEventListener("click", (e) => {
+    if (e.target.id === "modal" && e.target.classList.contains("on")) { closeModal(); return; }
+    const trigger = e.target.closest("[data-act]");
+    if (!trigger) return;
+    if (trigger.tagName === "SELECT") return;
+    e.preventDefault();
+    handleAction(trigger.dataset.act, trigger.dataset.id, trigger);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && $("#modal").classList.contains("on")) closeModal();
+  });
+  document.addEventListener("submit", (e) => {
+    const form = e.target.closest("form[data-form]");
+    if (!form) return;
+    e.preventDefault();
+    handleFormSubmit(form);
+  });
+  let tmr = null;
+  document.addEventListener("input", (e) => {
+    const el = e.target;
+    if (el.dataset.filter === "q") { UI.q = el.value; clearTimeout(tmr); tmr = setTimeout(() => { UI.page = 1; renderCatalog(); }, 250); }
+    else if (el.dataset.adm === "q") { UI.admQ = el.value; clearTimeout(tmr); tmr = setTimeout(render, 250); }
+  });
+  document.addEventListener("change", (e) => {
+    const el = e.target;
+    if (el.dataset.filter === "cat") { UI.cat = el.value; UI.page = 1; render(); }
+    else if (el.dataset.filter === "priceRange") { UI.priceRange = el.value; UI.page = 1; renderCatalog(); }
+    else if (el.dataset.filter === "sort") { UI.sort = el.value; UI.page = 1; renderCatalog(); }
+    else if (el.dataset.adm === "st") { UI.admSt = el.value; render(); }
+    else if (el.dataset.adm === "period") { UI.admPeriod = Number(el.value) || 30; render(); }
+  });
+  window.addEventListener("hashchange", render);
+  const boot = () => {
+    if (window.FB?.ready && window.FB.auth) window.FB.fns.onAuthStateChanged(window.FB.auth, (u) => startUserSync(u));
     else render();
-  } else if (el.dataset.adm) {
-    const key = "adm" + el.dataset.adm.charAt(0).toUpperCase() + el.dataset.adm.slice(1);
-    UI[key] = el.value;
-    if (el.dataset.adm === "q") {
-      clearTimeout(window.__searchTimer);
-      window.__searchTimer = setTimeout(() => render(), 180);
-    } else {
-      render();
-    }
-  }
-});
-
-document.addEventListener("change", (e) => {
-  const el = e.target;
-  if (el.dataset.filter) {
-    UI[el.dataset.filter] = el.value;
-    UI.page = 1;
-    render();
-  } else if (el.dataset.adm) {
-    const key = "adm" + el.dataset.adm.charAt(0).toUpperCase() + el.dataset.adm.slice(1);
-    UI[key] = el.value;
-    render();
-  }
-});
-
-document.addEventListener("submit", async (e) => {
-  const form = e.target.closest("[data-form]");
-  if (!form) return;
-  e.preventDefault();
-  await handleFormSubmit(form);
-});
-
-document.addEventListener("change", async (e) => {
-  const input = e.target;
-  if (input?.id !== "restore-file" || !input.files?.[0]) return;
-  const file = input.files[0];
-  if (!confirm(`Khôi phục dữ liệu từ ${file.name}? Hãy chắc chắn bạn đã có bản sao lưu hiện tại.`)) { input.value = ""; return; }
-  try {
-    const backup = JSON.parse(await file.text());
-    const result = await apiRequest("/api/admin/restore", { method: "POST", body: { backup } });
-    await refreshAdminData();
-    toast(`Đã khôi phục ${result.restored} bản ghi.`, "success");
-  } catch (err) { toast(err.message || "Không thể khôi phục backup", "error"); }
-  finally { input.value = ""; }
-});
-
-window.addEventListener("hashchange", () => {
-  UI.page = 1;
+  };
+  if (window.FB?.ready) boot();
+  else window.addEventListener("fb-ready", boot, { once: true });
   render();
-});
+}
 
-/* ============ BOOT ============ */
-(function boot() {
-  try {
-    const theme = localStorage.getItem("theme");
-    if (theme === "light" || theme === "dark") {
-      document.documentElement.dataset.theme = theme;
-    }
-  } catch {}
-  if (window.FB?.ready) startFirebase();
-  else window.addEventListener("fb-ready", startFirebase, { once: true });
-  render();
-})();
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+else init();
 </script>
+
 </body>
 </html>
