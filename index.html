@@ -526,7 +526,6 @@
             </div>
           </section>
 
-          <aside id="userQuickCard" class="hidden lg:col-span-4 surface-card rounded-2xl border p-4 sm:p-5 flex-col justify-between gap-3.5"></aside>
         </div>
       </div>
 
@@ -1659,7 +1658,6 @@
     function getFilteredProducts() {
       const terms = viewState.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
       let items = storeData.products.filter(p => !p.hidden);
-      if (viewState.onlyFavorites && getSignedInUser()) items = items.filter(p => favoriteProductIds.includes(p.id));
       if (viewState.cat) items = items.filter(p => p.category === viewState.cat);
       if (viewState.priceRange) {
         const [minPrice, maxPrice] = viewState.priceRange.split("-").map(Number);
@@ -1708,49 +1706,14 @@
     function renderUserQuickCard() {
       const box = document.getElementById("userQuickCard");
       const filterCard = document.getElementById("filterBarCard");
-      if (!box) return;
-      const user = getSignedInUser();
-      if (!user) {
-        viewState.onlyFavorites = false;
-        if (filterCard) {
-          filterCard.classList.remove("lg:col-span-8");
-          filterCard.classList.add("lg:col-span-12");
-        }
-        box.classList.add("hidden");
-        box.classList.remove("flex");
-        box.innerHTML = "";
-        return;
-      }
-
       if (filterCard) {
-        filterCard.classList.remove("lg:col-span-12");
-        filterCard.classList.add("lg:col-span-8");
+        filterCard.classList.remove("lg:col-span-8");
+        filterCard.classList.add("lg:col-span-12");
       }
-      box.classList.remove("hidden");
-      box.classList.add("flex");
-
-      box.innerHTML = `
-        <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2.5 min-w-0">
-            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-primary font-bold">
-              <i class="fa-solid fa-user-check text-sm"></i>
-            </span>
-            <div class="min-w-0">
-              <div class="text-xs font-bold truncate">${escapeHtml(user.name || "Thành viên")}</div>
-              <div class="text-[11px] text-emerald-600 font-extrabold tabular-nums truncate">Ví: ${formatVnd(user.balance || 0)}</div>
-            </div>
-          </div>
-          <button type="button" onclick="toggleOnlyFavorites()" id="favFilterBtn" class="shrink-0 inline-flex items-center gap-1.5 rounded-xl border border-custom surface-subtle px-3 py-1.5 text-xs font-semibold hover:border-primary cursor-pointer ${viewState.onlyFavorites ? "border-primary text-primary" : ""}">
-            <i class="${viewState.onlyFavorites ? "fa-solid" : "fa-regular"} fa-heart text-rose-500"></i>
-            <span>Yêu thích (<span id="favCountBadge">${favoriteProductIds.length}</span>)</span>
-          </button>
-        </div>
-        <div class="grid grid-cols-3 gap-2 pt-1">
-          <button type="button" onclick="setActiveTab('topup')" class="btn-primary-custom rounded-xl py-2 text-xs font-bold cursor-pointer"><i class="fa-solid fa-wallet mr-1"></i> Nạp ví</button>
-          <button type="button" onclick="setActiveTab('account')" class="rounded-xl border border-custom surface-subtle py-2 text-xs font-bold hover:border-primary cursor-pointer"><i class="fa-solid fa-user mr-1"></i> Hồ sơ</button>
-          <button type="button" onclick="logoutUser()" class="btn-logout-pill justify-center py-2 text-xs cursor-pointer"><i class="fa-solid fa-right-from-bracket"></i> Đăng xuất</button>
-        </div>
-      `;
+      if (!box) return;
+      box.classList.add("hidden");
+      box.classList.remove("flex");
+      box.innerHTML = "";
     }
 
     function renderCatalog() {
@@ -1794,14 +1757,6 @@
                     ${product.feat ? `<span class="rounded-md bg-primary px-2 py-0.5 text-[10px] font-bold text-white">Nổi bật</span>` : ""}
                     <span class="rounded-md ${inStock ? "bg-emerald-600" : "bg-rose-600"} px-2 py-0.5 text-[10px] font-bold text-white">${inStock ? `Còn ${stock.avail}` : "Hết hàng"}</span>
                   </div>
-                  <button
-                    type="button"
-                    onclick="event.stopPropagation(); toggleFavorite('${escapeHtml(product.id)}');"
-                    aria-label="Lưu yêu thích"
-                    class="absolute top-2 right-2 flex h-8 w-8 items-center justify-center rounded-lg border border-custom surface-card ${isFavorite ? "text-rose-500" : "text-zinc-400 hover:text-rose-500"} cursor-pointer"
-                  >
-                    <i class="${isFavorite ? "fa-solid" : "fa-regular"} fa-heart text-sm"></i>
-                  </button>
                 </div>
                 <div class="flex flex-1 flex-col gap-1 px-0.5">
                   <h3 onclick="showProductDetail('${escapeHtml(product.id)}')" class="line-clamp-2 text-xs sm:text-sm font-bold leading-snug cursor-pointer group-hover:text-primary transition-colors">${escapeHtml(product.name)}</h3>
@@ -2912,24 +2867,18 @@
     async function handleSaveProductForm(event, productId) {
       event.preventDefault();
       const formData = new FormData(event.target);
-      const rawLines = String(formData.get("accounts") || "")
+      const accounts = String(formData.get("accounts") || "")
         .split("\n")
-        .map(line => line.trim())
+        .map(line => {
+          const trimmed = line.trim();
+          if (!trimmed) return "";
+          const parts = trimmed.split("|");
+          const accUser = (parts[0] || "").trim();
+          const accPass = (parts[1] || "").trim();
+          if (!accUser || !accPass) return "";
+          return `${accUser}|${accPass}`;
+        })
         .filter(Boolean);
-
-      const accounts = [];
-      for (const line of rawLines) {
-        const parts = line.split("|");
-        const accUser = (parts[0] || "").trim();
-        const accPass = (parts[1] || "").trim();
-        const accNote = (parts[2] || "").trim();
-        if (!accUser || !accPass) {
-          showStatusAlert("error", "Sai định dạng kho", `Dòng "${line}" thiếu tên đăng nhập hoặc mật khẩu (đúng định dạng: tk|mk).`);
-          return;
-        }
-        accounts.push({ accUser, accPass, accNote });
-      }
-
       const body = {
         code: String(formData.get("code") || "").trim(),
         category: String(formData.get("category") || "").trim(),
