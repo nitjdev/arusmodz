@@ -110,6 +110,37 @@ header .w {
 .acts { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 
 /* Header nav */
+.main-nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 6px;
+}
+.main-nav button {
+  height: 34px;
+  padding: 0 11px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--mut);
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background .15s, color .15s, border-color .15s;
+}
+.main-nav button:hover {
+  color: var(--tx);
+  background: var(--sf2);
+}
+.main-nav button.on {
+  color: var(--ac);
+  background: color-mix(in srgb, var(--ac) 12%, var(--sf2));
+  border-color: color-mix(in srgb, var(--ac) 35%, var(--bd));
+}
 .hamburger {
   display: inline-flex;
   width: 34px;
@@ -126,55 +157,73 @@ header .w {
 }
 .hamburger:hover { border-color: var(--mut); }
 
-.main-nav {
-  display: none;
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 14px;
-  right: 14px;
-  max-width: 280px;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 3px;
-  background: var(--sf);
-  border: 1px solid var(--bd);
-  border-radius: 6px;
-  padding: 8px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, .22);
-  z-index: 45;
-  margin-left: 0;
-}
-.main-nav.open { display: flex; }
-.main-nav button {
-  height: 34px;
-  padding: 0 11px;
-  border-radius: 4px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--mut);
-  font-weight: 600;
-  font-size: 13px;
-  cursor: pointer;
-  white-space: nowrap;
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-start;
-  width: 100%;
-  gap: 6px;
-  transition: background .15s, color .15s, border-color .15s;
-}
-.main-nav button:hover {
-  color: var(--tx);
-  background: var(--sf2);
-}
-.main-nav button.on {
-  color: var(--ac);
-  background: color-mix(in srgb, var(--ac) 12%, var(--sf2));
-  border-color: color-mix(in srgb, var(--ac) 35%, var(--bd));
+@media (max-width: 1024px) {
+  .main-nav {
+    display: none;
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 14px;
+    right: 14px;
+    max-width: 280px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 3px;
+    background: var(--sf);
+    border: 1px solid var(--bd);
+    border-radius: 6px;
+    padding: 8px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .22);
+    z-index: 45;
+    margin-left: 0;
+  }
+  .main-nav.open { display: flex; }
+  .main-nav button { justify-content: flex-start; width: 100%; }
 }
 
+.mobile-bottom-nav { display: none; }
 @media (max-width: 768px) {
-  .main-nav { max-width: none; }
+  .mobile-bottom-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 42;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    background: var(--sf);
+    border-top: 1px solid var(--bd);
+    padding: 4px 2px calc(4px + env(safe-area-inset-bottom, 0px));
+  }
+  .mobile-bottom-nav button {
+    border: 0;
+    background: transparent;
+    color: var(--mut);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 4px 2px;
+    border-radius: 4px;
+    font-size: 10.5px;
+    font-weight: 600;
+    cursor: pointer;
+    min-width: 0;
+  }
+  .mobile-bottom-nav button i { font-size: 14px; }
+  .mobile-bottom-nav button span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+  .mobile-bottom-nav button.on {
+    color: var(--ac);
+    background: color-mix(in srgb, var(--ac) 12%, var(--sf2));
+  }
+  main { padding-bottom: 76px !important; }
+  footer { padding-bottom: 74px !important; }
+  #toasts { bottom: 68px; top: auto; }
 }
 
 .badge-dot { position: relative; }
@@ -770,6 +819,14 @@ details > p { margin-top: 4px; font-size: 13px; padding-bottom: 6px; }
 
 <main id="main" class="w"></main>
 
+<nav class="mobile-bottom-nav" id="mobile-bottom-nav" aria-label="Điều hướng nhanh điện thoại">
+  <button data-act="go" data-id="home"><i class="fa-solid fa-house"></i><span>Trang chủ</span></button>
+  <button data-act="go" data-id="catalog"><i class="fa-solid fa-gamepad"></i><span>Kho acc</span></button>
+  <button data-act="go" data-id="topup"><i class="fa-solid fa-wallet"></i><span>Nạp tiền</span></button>
+  <button data-act="go" data-id="history"><i class="fa-solid fa-clock-rotate-left"></i><span>Lịch sử</span></button>
+  <button data-act="go" data-id="contact"><i class="fa-solid fa-headset"></i><span>Hỗ trợ</span></button>
+</nav>
+
 <footer>
   <div class="w">
     <b id="fshop">ARUS STORE</b> · Giao acc tự động 24/7 · Hỗ trợ nhanh qua Zalo / Fanpage<br>
@@ -1107,7 +1164,7 @@ function renderChrome() {
   else if (h === "#/contact") active = "contact";
   else if (h === "#/admin") active = "";
   else if (h === "#/" || h === "" || h === "#/catalog") active = "home";
-  $$(".main-nav button").forEach(b => b.classList.toggle("on", b.dataset.id === active));
+  $$(".main-nav button, .mobile-bottom-nav button").forEach(b => b.classList.toggle("on", b.dataset.id === active));
 }
 
 function viewHome() {
