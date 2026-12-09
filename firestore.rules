@@ -1,60 +1,62 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedIn() { return request.auth != null; }
-    function owner(uid) { return signedIn() && request.auth.uid == uid; }
-    function isAdmin() { return signedIn() && request.auth.token.admin == true; }
 
-    // Public catalog/config only. Hidden products are filtered by the frontend;
-    // for strict confidentiality, use a separate public catalog projection.
-    match /config/{docId} {
-      allow read: if true;
-      allow write: if isAdmin();
-    }
-    match /products/{productId} {
-      allow read: if true;
-      allow write: if isAdmin();
+    function isSignedIn() { return request.auth != null; }
+    function isAdmin() { return isSignedIn() && request.auth.token.admin == true; }
+    function isSelf(uid) { return isSignedIn() && request.auth.uid == uid; }
+    function onlySafeFields() {
+      return request.resource.data.diff(resource.data).affectedKeys()
+        .hasOnly(['name', 'phone', 'avatar', 'updatedAt']);
     }
 
-    // User may create a minimal profile and edit only their display name.
-    // Balance, role, lock state and other privileged fields are server-controlled.
+    // ===== USERS =====
     match /users/{uid} {
-      allow read: if owner(uid) || isAdmin();
-      allow create: if owner(uid)
-        && request.resource.data.keys().hasOnly(['name', 'email', 'joined'])
-        && request.resource.data.name is string
-        && request.resource.data.email is string
-        && request.resource.data.email == request.auth.token.email;
-      allow update: if isAdmin() || (owner(uid)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'email', 'joined'])
-        && request.resource.data.name is string
-        && request.resource.data.email == request.auth.token.email);
-      allow delete: if false;
+      allow read: if isSelf(uid) || isAdmin();
+      allow create: if isSelf(uid)
+                    && request.resource.data.balance == 0
+                    && request.resource.data.admin == false
+                    && request.resource.data.name is string
+                    && request.resource.data.name.size() >= 2;
+      allow update: if (isSelf(uid) && onlySafeFields()
+                    && request.resource.data.balance == resource.data.balance
+                    && request.resource.data.admin == resource.data.admin)
+                    || isAdmin();
+      allow delete: if isAdmin();
     }
 
-    // Orders/topups can only be created or mutated by the trusted API (Admin SDK).
-    match /orders/{orderId} {
-      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
-      allow write: if false;
-    }
-    match /topups/{topupId} {
-      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
-      allow write: if false;
+    // ===== PRODUCTS =====
+    match /products/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
     }
 
-    // Never expose account passwords or submitted card credentials to customers.
-    match /secrets/{productId} { allow read, write: if isAdmin(); }
-    match /cardSecrets/{topupId} { allow read, write: if false; }
-    match /balanceLogs/{logId} {
-      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+    // ===== ORDERS: chỉ đọc từ client, ghi 100% qua Functions =====
+    match /orders/{id} {
+      allow read: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow create, update, delete: if false;
+    }
+
+    // ===== TOPUPS =====
+    match /topups/{id} {
+      allow read: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow create, update, delete: if false;
+    }
+
+    // ===== CONFIG =====
+    match /config/{doc} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // ===== ADMIN LOGS & PROCESSED WEBHOOKS =====
+    match /adminLogs/{id} {
+      allow read: if isAdmin();
       allow write: if false;
     }
-    match /adminLogs/{logId} {
-      allow read, write: if isAdmin();
+    match /sepay_processed/{id} {
+      allow read: if isAdmin();
+      allow write: if false;
     }
-    match /sepayEvents/{eventId} { allow read: if isAdmin(); allow write: if false; }
-
-    // Default deny for every collection not explicitly listed above.
-    match /{document=**} { allow read, write: if false; }
   }
 }
