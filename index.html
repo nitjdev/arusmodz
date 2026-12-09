@@ -414,8 +414,8 @@
         <span id="mobileBrandName" class="truncate">ARUS STORE</span>
       </a>
       <div class="flex items-center gap-1.5">
-        <button id="mobileHeaderLogoutBtn" type="button" onclick="logoutUser()" aria-label="Đăng xuất" title="Đăng xuất" class="hidden">
-          <i class="fa-solid fa-right-from-bracket"></i>
+        <button id="mobileHeaderLogoutBtn" type="button" onclick="logoutUser()" aria-label="Đăng xuất" title="Đăng xuất" class="hidden h-10 w-10 items-center justify-center rounded-xl border border-rose-500/40 bg-rose-500/10 text-rose-500 cursor-pointer">
+          <i class="fa-solid fa-right-from-bracket text-sm"></i>
         </button>
         <button type="button" onclick="handleAuthOrWalletClick()" aria-label="Tài khoản" class="flex h-10 w-10 items-center justify-center rounded-xl btn-primary-custom cursor-pointer">
           <i class="fa-solid fa-user text-sm"></i>
@@ -1038,7 +1038,12 @@
     }
 
     function jsStr(value) {
-      return JSON.stringify(String(value ?? "")).replace(/</g, "\\u003c");
+      return JSON.stringify(String(value ?? ""))
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
     }
 
     function safeUrl(url, fallback = "") {
@@ -1204,6 +1209,12 @@
       viewState.sort = "new";
       viewState.onlyFavorites = false;
       document.querySelectorAll("[data-search-input]").forEach(el => { el.value = ""; });
+      const catSel = document.getElementById("filterCategorySelect");
+      const priceSel = document.getElementById("filterPriceSelect");
+      const sortSel = document.getElementById("filterSortSelect");
+      if (catSel) catSel.value = "";
+      if (priceSel) priceSel.value = "";
+      if (sortSel) sortSel.value = "new";
       renderCatalog();
     }
 
@@ -1230,16 +1241,16 @@
       const abortTimer = setTimeout(() => controller.abort(), 60000);
       let response;
       try {
-      response = await fetch(`${API_BASE_URL}${endpoint}`, {
-        signal: controller.signal,
-        method: options.method || "GET",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${idToken}`,
-          ...(options.headers || {})
-        },
-        body: options.body === undefined ? undefined : JSON.stringify(options.body)
-      });
+        response = await fetch(`${API_BASE_URL}${endpoint}`, {
+          signal: controller.signal,
+          method: options.method || "GET",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${idToken}`,
+            ...(options.headers || {})
+          },
+          body: options.body === undefined ? undefined : JSON.stringify(options.body)
+        });
       } catch (err) {
         if (err?.name === "AbortError") throw new Error("Máy chủ phản hồi quá lâu, vui lòng thử lại sau ít phút.");
         throw err;
@@ -1336,6 +1347,10 @@
       modal.classList.remove("flex");
       document.getElementById("actionModalBox").innerHTML = "";
       document.body.style.overflow = "";
+      if (renderSkippedWhileEditing) {
+        renderSkippedWhileEditing = false;
+        scheduleRender();
+      }
     }
 
     function toggleMobileDrawer(isOpen) {
@@ -1374,6 +1389,7 @@
 
     function setActiveTab(tab) {
       viewState.activeTab = tab;
+      renderSkippedWhileEditing = false;
       ["home", "topup", "free-services", "apps-files", "acc-stock", "leaderboard", "tut-trick", "account", "contact", "admin"].forEach(section => {
         const el = document.getElementById("view-" + section);
         if (el) {
@@ -1689,7 +1705,10 @@
       document.getElementById("mobileAccountLabel").textContent = user ? (user.name || "Tài khoản").slice(0, 10) : "Tài khoản";
 
       const mobileLogoutBtn = document.getElementById("mobileHeaderLogoutBtn");
-      if (mobileLogoutBtn) mobileLogoutBtn.classList.add("hidden");
+      if (mobileLogoutBtn) {
+        mobileLogoutBtn.classList.toggle("hidden", !user);
+        mobileLogoutBtn.classList.toggle("flex", !!user);
+      }
 
       const drawerLogoutWrap = document.getElementById("drawerLogoutWrap");
       if (drawerLogoutWrap) drawerLogoutWrap.classList.add("hidden");
@@ -2264,7 +2283,8 @@
         return;
       }
 
-      const qrUrl = order.payMethod === "bank" && order.status === "pending" ? buildVietQrImageUrl(order.total, "DH" + order.id) : "";
+      const orderMemo = `DH${order.id}`;
+      const qrUrl = order.payMethod === "bank" && order.status === "pending" ? buildVietQrImageUrl(order.total, orderMemo) : "";
       const hasSecret = order.status === "done" && order.secret;
 
       openModalDialog(`
@@ -2280,14 +2300,14 @@
           <div><b>Sản phẩm:</b> #${escapeHtml(order.item?.code || "")} – ${escapeHtml(order.item?.name || "")}</div>
           <div class="text-muted-custom">Hình thức: ${order.payMethod === "wallet" ? "Trừ số dư ví" : "Chuyển khoản ngân hàng"}</div>
         </div>
-        ${qrUrl ? `
+        ${order.payMethod === "bank" && order.status === "pending" ? `
           <div class="flex flex-col sm:flex-row items-center gap-4 rounded-xl border border-custom surface-subtle p-3.5">
-            <img src="${escapeHtml(qrUrl)}" alt="Mã QR thanh toán" class="h-40 w-40 rounded-xl bg-white p-1.5 border border-custom shrink-0" />
+            ${qrUrl ? `<img src="${escapeHtml(qrUrl)}" alt="Mã QR thanh toán" class="h-40 w-40 rounded-xl bg-white p-1.5 border border-custom shrink-0" />` : `<div class="text-xs text-rose-500">Chưa cấu hình tài khoản ngân hàng trong Quản trị.</div>`}
             <div class="space-y-1.5 text-xs flex-1">
-              <div>Ngân hàng: <strong>${escapeHtml(storeData.cfg.bankName || storeData.cfg.bankId)}</strong></div>
-              <div>Số TK: <strong>${escapeHtml(storeData.cfg.bankAcc)}</strong> <button type="button" onclick="copyText(${jsStr(storeData.cfg.bankAcc)})" class="ml-1 text-primary font-bold cursor-pointer">[Copy]</button></div>
+              <div>Ngân hàng: <strong>${escapeHtml(storeData.cfg.bankName || storeData.cfg.bankId || "Chưa cấu hình")}</strong></div>
+              <div>Số TK: <strong>${escapeHtml(storeData.cfg.bankAcc || "Chưa cấu hình")}</strong> ${storeData.cfg.bankAcc ? `<button type="button" onclick="copyText(${jsStr(storeData.cfg.bankAcc)})" class="ml-1 text-primary font-bold cursor-pointer">[Copy]</button>` : ""}</div>
               ${storeData.cfg.bankOwner ? `<div>Chủ TK: <strong>${escapeHtml(storeData.cfg.bankOwner)}</strong></div>` : ""}
-              <div>Nội dung CK: <strong class="text-emerald-600">DH${escapeHtml(order.id)}</strong> <button type="button" onclick="copyText(${jsStr("DH" + order.id)})" class="ml-1 text-primary font-bold cursor-pointer">[Copy]</button></div>
+              <div>Nội dung CK: <strong class="text-emerald-600">${escapeHtml(orderMemo)}</strong> <button type="button" onclick="copyText(${jsStr(orderMemo)})" class="ml-1 text-primary font-bold cursor-pointer">[Copy]</button></div>
             </div>
           </div>
         ` : ""}
@@ -3607,12 +3627,33 @@
         scheduleRender();
       };
 
+      let initialTopupSnapshotDone = false;
+      const knownTopupStatuses = new Map();
+      const handleTopupUpdates = (docs) => {
+        docs.forEach(docSnap => {
+          const d = docSnap.data();
+          if (d.uid !== userId) return;
+          const prevStatus = knownTopupStatuses.get(docSnap.id);
+          if (initialTopupSnapshotDone && prevStatus && prevStatus !== d.status) {
+            if (d.status === "approved") {
+              const amt = Number(d.receiveAmount ?? d.amount ?? 0);
+              showStatusAlert("success", "Nạp tiền tự động thành công", `Hệ thống đã cộng +${formatVnd(amt)} vào ví của bạn!`);
+            } else if (d.status === "rejected") {
+              showStatusAlert("error", "Nạp tiền thất bại", d.adminNote || "Thẻ cào không hợp lệ hoặc giao dịch bị từ chối.");
+            }
+          }
+          knownTopupStatuses.set(docSnap.id, d.status);
+        });
+        initialTopupSnapshotDone = true;
+      };
+
       if (isAdminUser) {
         userSubscriptions.push(fns.onSnapshot(fns.collection(db, "orders"), snap => {
           storeData.orders = snap.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() }));
           markStreamSynced();
         }, err => { console.error("Admin orders snapshot:", err); markStreamSynced(); }));
         userSubscriptions.push(fns.onSnapshot(fns.collection(db, "topups"), snap => {
+          handleTopupUpdates(snap.docs);
           storeData.topups = snap.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() }));
           markStreamSynced();
         }, err => { console.error("Admin topups snapshot:", err); markStreamSynced(); }));
@@ -3631,23 +3672,8 @@
           markStreamSynced();
         }, err => { console.error("User orders snapshot:", err); markStreamSynced(); }));
 
-        let initialTopupSnapshotDone = false;
-        const knownTopupStatuses = new Map();
         userSubscriptions.push(fns.onSnapshot(fns.query(fns.collection(db, "topups"), fns.where("uid", "==", userId)), snap => {
-          snap.docs.forEach(docSnap => {
-            const d = docSnap.data();
-            const prevStatus = knownTopupStatuses.get(docSnap.id);
-            if (initialTopupSnapshotDone && prevStatus && prevStatus !== d.status) {
-              if (d.status === "approved") {
-                const amt = Number(d.receiveAmount ?? d.amount ?? 0);
-                showStatusAlert("success", "Nạp tiền tự động thành công", `Hệ thống đã cộng +${formatVnd(amt)} vào ví của bạn!`);
-              } else if (d.status === "rejected") {
-                showStatusAlert("error", "Nạp tiền thất bại", d.adminNote || "Thẻ cào không hợp lệ hoặc giao dịch bị từ chối.");
-              }
-            }
-            knownTopupStatuses.set(docSnap.id, d.status);
-          });
-          initialTopupSnapshotDone = true;
+          handleTopupUpdates(snap.docs);
           storeData.topups = snap.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() }));
           markStreamSynced();
         }, err => { console.error("User topups snapshot:", err); markStreamSynced(); }));
