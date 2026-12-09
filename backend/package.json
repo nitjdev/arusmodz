@@ -2,7 +2,7 @@
   "name": "arus-store-backend",
   "version": "1.0.0",
   "private": true,
-  "type": "commonjs",
+  "type": "module",
   "engines": { "node": ">=20" },
   "scripts": { "start": "node server.js", "set-admin": "node scripts/set-admin.js" },
   "dependencies": {
