@@ -390,6 +390,21 @@
     }
 
     @media (max-width: 640px) {
+      #filterBarCard > div {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 6px;
+      }
+      #filterBarCard select,
+      #filterBarCard button {
+        min-width: 0;
+        min-height: 42px;
+        padding-left: 5px;
+        padding-right: 5px;
+        font-size: 10px;
+      }
+      #filterBarCard select {
+        text-overflow: ellipsis;
+      }
       #status-toast-container {
         top: auto;
         bottom: 70px;
@@ -415,6 +430,9 @@
         <span id="mobileBrandName" class="truncate">ARUS STORE</span>
       </a>
       <div class="flex items-center gap-1.5">
+        <button id="mobileHeaderLogoutBtn" type="button" onclick="logoutUser()" aria-label="Đăng xuất" title="Đăng xuất" class="hidden">
+          <i class="fa-solid fa-right-from-bracket"></i>
+        </button>
         <button type="button" onclick="handleAuthOrWalletClick()" aria-label="Tài khoản" class="flex h-10 w-10 items-center justify-center rounded-xl btn-primary-custom cursor-pointer">
           <i class="fa-solid fa-user text-sm"></i>
         </button>
@@ -484,33 +502,31 @@
       <!-- Khung bộ lọc & ví nhanh -->
       <div class="rounded-2xl border border-custom surface-subtle p-3 sm:p-4">
         <div class="grid gap-4 lg:grid-cols-12 items-stretch">
-          <section id="filterBarCard" class="lg:col-span-12 surface-card rounded-2xl border p-3.5 sm:p-5 flex items-center">
-            <div class="w-full overflow-x-auto no-scrollbar">
-              <div class="grid w-full min-w-[410px] sm:min-w-0 grid-cols-4 gap-1.5 sm:gap-2.5">
-                <select id="filterCategorySelect" onchange="handleCategorySelect(this.value)" class="w-full min-w-0 rounded-xl border border-custom surface-subtle px-2 sm:px-3 py-2 sm:py-2.5 text-[11px] sm:text-xs font-semibold truncate focus:border-primary focus:outline-none">
-                  <option value="">Danh mục</option>
-                </select>
-                <select id="filterPriceSelect" onchange="handlePriceSelect(this.value)" class="w-full min-w-0 rounded-xl border border-custom surface-subtle px-2 sm:px-3 py-2 sm:py-2.5 text-[11px] sm:text-xs font-semibold truncate focus:border-primary focus:outline-none">
-                  <option value="">Mức giá</option>
-                  <option value="0-50000">Dưới 50.000 ₫</option>
-                  <option value="50000-200000">50.000 ₫ – 200.000 ₫</option>
-                  <option value="200000-1000000">200.000 ₫ – 1.000.000 ₫</option>
-                  <option value="1000000-999999999">Trên 1.000.000 ₫</option>
-                </select>
-                <select id="filterSortSelect" onchange="handleSortSelect(this.value)" class="w-full min-w-0 rounded-xl border border-custom surface-subtle px-2 sm:px-3 py-2 sm:py-2.5 text-[11px] sm:text-xs font-semibold truncate focus:border-primary focus:outline-none">
-                  <option value="new">Nổi bật &amp; mới</option>
-                  <option value="asc">Giá thấp → cao</option>
-                  <option value="desc">Giá cao → thấp</option>
-                </select>
-                <button type="button" onclick="resetFilters()" id="resetFilterBtn" disabled class="w-full min-w-0 inline-flex items-center justify-center gap-1 rounded-xl border border-custom surface-subtle px-2 sm:px-3 py-2 sm:py-2.5 text-[11px] sm:text-xs font-semibold hover:border-primary disabled:opacity-45 cursor-pointer whitespace-nowrap">
-                  <i class="fa-solid fa-rotate-left shrink-0"></i>
-                  <span class="truncate">Đặt lại</span>
-                </button>
-              </div>
+          <section id="filterBarCard" class="lg:col-span-12 surface-card rounded-2xl border p-4 sm:p-5 flex items-center">
+            <div class="grid w-full grid-cols-4 gap-1.5 sm:gap-2.5">
+              <select id="filterCategorySelect" onchange="handleCategorySelect(this.value)" class="w-full min-w-0 rounded-xl border border-custom surface-subtle px-1.5 sm:px-3 py-2.5 text-[10px] sm:text-xs font-semibold truncate focus:border-primary focus:outline-none">
+                <option value="">Danh mục</option>
+              </select>
+              <select id="filterPriceSelect" onchange="handlePriceSelect(this.value)" class="w-full min-w-0 rounded-xl border border-custom surface-subtle px-1.5 sm:px-3 py-2.5 text-[10px] sm:text-xs font-semibold truncate focus:border-primary focus:outline-none">
+                <option value="">Mức giá</option>
+                <option value="0-50000">Dưới 50.000 ₫</option>
+                <option value="50000-200000">50.000 ₫ – 200.000 ₫</option>
+                <option value="200000-1000000">200.000 ₫ – 1.000.000 ₫</option>
+                <option value="1000000-999999999">Trên 1.000.000 ₫</option>
+              </select>
+              <select id="filterSortSelect" onchange="handleSortSelect(this.value)" class="w-full min-w-0 rounded-xl border border-custom surface-subtle px-1.5 sm:px-3 py-2.5 text-[10px] sm:text-xs font-semibold truncate focus:border-primary focus:outline-none">
+                <option value="new">Nổi bật &amp; mới</option>
+                <option value="asc">Giá thấp → cao</option>
+                <option value="desc">Giá cao → thấp</option>
+              </select>
+              <button type="button" onclick="resetFilters()" id="resetFilterBtn" disabled class="w-full min-w-0 inline-flex items-center justify-center gap-1.5 rounded-xl border border-custom surface-subtle px-2.5 sm:px-3 py-2 sm:py-2.5 text-xs font-semibold hover:border-primary disabled:opacity-45 cursor-pointer whitespace-nowrap">
+                <i class="fa-solid fa-rotate-left shrink-0"></i>
+                <span class="truncate">Đặt lại</span>
+              </button>
             </div>
           </section>
 
-          <aside id="userQuickCard" class="hidden surface-card rounded-2xl border p-4 sm:p-5 flex-col justify-between gap-3.5"></aside>
+          <aside id="userQuickCard" class="hidden lg:col-span-4 surface-card rounded-2xl border p-4 sm:p-5 flex-col justify-between gap-3.5"></aside>
         </div>
       </div>
 
@@ -797,6 +813,7 @@
             <i class="fa-solid fa-xmark"></i>
           </button>
         </div>
+        <div id="drawerAccountPanel" class="hidden rounded-2xl border border-custom surface-subtle p-3 space-y-2"></div>
         <div id="drawerNavList" class="flex flex-col gap-1.5"></div>
       </div>
       <div class="pt-4 border-t border-custom space-y-2.5">
@@ -1385,6 +1402,39 @@
       const isStockActive = viewState.activeTab === "acc-stock";
       const zaloHref = storeData.cfg.hotline ? `https://zalo.me/${escapeHtml(storeData.cfg.hotline)}` : "https://zalo.me";
 
+      const drawerAccountPanel = document.getElementById("drawerAccountPanel");
+      if (drawerAccountPanel) {
+        drawerAccountPanel.classList.toggle("hidden", !user);
+        drawerAccountPanel.innerHTML = user ? `
+          <div class="flex items-center justify-between gap-2 pb-1">
+            <div class="min-w-0">
+              <div class="truncate text-sm font-extrabold">${escapeHtml(user.name || "Thành viên")}</div>
+              <div class="text-xs font-bold text-emerald-600 tabular-nums">Ví: ${formatVnd(user.balance || 0)}</div>
+            </div>
+            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-custom surface-card text-primary">
+              <i class="fa-solid fa-user-check"></i>
+            </span>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="toggleMobileDrawer(false); handleTopupNav();" class="btn-primary-custom rounded-xl px-2 py-2.5 text-xs font-bold cursor-pointer">
+              <i class="fa-solid fa-wallet mr-1"></i> Nạp ví
+            </button>
+            <button type="button" onclick="toggleMobileDrawer(false); setActiveTab('account');" class="rounded-xl border border-custom surface-card px-2 py-2.5 text-xs font-bold cursor-pointer">
+              <i class="fa-solid fa-user mr-1"></i> Hồ sơ
+            </button>
+            <button type="button" onclick="toggleMobileDrawer(false); toggleOnlyFavorites();" class="rounded-xl border border-custom surface-card px-2 py-2.5 text-xs font-bold cursor-pointer">
+              <i class="fa-regular fa-heart mr-1 text-rose-500"></i> Yêu thích (${favoriteProductIds.length})
+            </button>
+            ${admin ? `<button type="button" onclick="toggleMobileDrawer(false); setActiveTab('admin');" class="rounded-xl border border-custom surface-card px-2 py-2.5 text-xs font-bold cursor-pointer">
+              <i class="fa-solid fa-shield-halved mr-1 text-primary"></i> Admin
+            </button>` : ""}
+          </div>
+          <button type="button" onclick="toggleMobileDrawer(false); logoutUser();" class="btn-logout-pill w-full justify-center py-2.5 text-xs cursor-pointer">
+            <i class="fa-solid fa-right-from-bracket"></i> Đăng xuất
+          </button>
+        ` : "";
+      }
+
       document.getElementById("drawerNavList").innerHTML = `
         <button type="button" onclick="setActiveTab('home'); toggleMobileDrawer(false);" class="flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-sm font-semibold text-left cursor-pointer transition-colors ${viewState.activeTab === "home" ? "border-primary bg-sky-500/10 text-primary font-bold" : "border-custom surface-subtle hover:border-primary"}">
           <span class="flex items-center gap-2.5">
@@ -1393,37 +1443,6 @@
           </span>
           <i class="fa-solid fa-chevron-right text-[10px] text-muted-custom"></i>
         </button>
-
-        ${user ? `
-          <div class="rounded-xl border border-sky-500/35 bg-sky-500/5 p-2.5 space-y-2">
-            <div class="flex items-center justify-between gap-2 px-1">
-              <div class="min-w-0">
-                <div class="text-[11px] text-muted-custom truncate">${escapeHtml(user.name || "Thành viên")}</div>
-                <div class="text-xs font-extrabold text-emerald-600 tabular-nums">Số dư: ${formatVnd(user.balance || 0)}</div>
-              </div>
-              <button type="button" onclick="toggleMobileDrawer(false); handleTopupNav();" class="btn-primary-custom shrink-0 rounded-lg px-2.5 py-1.5 text-[11px] font-bold cursor-pointer">
-                <i class="fa-solid fa-wallet mr-1"></i> Nạp ví
-              </button>
-            </div>
-            <button type="button" onclick="toggleMobileDrawer(false); setActiveTab('home'); viewState.onlyFavorites=!viewState.onlyFavorites; viewState.page=1; renderCatalog();" class="w-full flex items-center justify-between rounded-lg border border-custom surface-card px-2.5 py-2 text-xs font-bold cursor-pointer ${viewState.onlyFavorites ? "border-primary text-primary" : ""}">
-              <span class="flex items-center gap-2">
-                <i class="${viewState.onlyFavorites ? "fa-solid" : "fa-regular"} fa-heart text-rose-500"></i>
-                <span>Yêu thích</span>
-              </span>
-              <span id="favCountBadge" class="rounded-full bg-rose-500/15 px-2 py-0.5 text-[11px] font-extrabold text-rose-500 tabular-nums">${favoriteProductIds.length}</span>
-            </button>
-          </div>
-        ` : ""}
-
-        ${admin ? `
-          <button type="button" onclick="setActiveTab('admin'); toggleMobileDrawer(false);" class="flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-sm font-bold text-left cursor-pointer ${viewState.activeTab === "admin" ? "border-primary bg-sky-500/10 text-primary" : "border-custom surface-subtle hover:border-primary"}">
-            <span class="flex items-center gap-2.5">
-              <i class="fa-solid fa-shield-halved w-4 text-primary"></i>
-              <span>Admin${pendingBadgeCount ? ` (${pendingBadgeCount})` : ""}</span>
-            </span>
-            <i class="fa-solid fa-chevron-right text-[10px] text-muted-custom"></i>
-          </button>
-        ` : ""}
 
         <div class="rounded-xl border border-custom surface-subtle p-2.5 space-y-1.5">
           <button type="button" onclick="handleTopupNav(); toggleMobileDrawer(false);" class="w-full flex items-center justify-between rounded-lg px-2 py-1.5 text-sm font-bold text-left cursor-pointer ${isTopupActive ? "text-primary" : ""}">
@@ -1520,6 +1539,13 @@
             </a>
           </div>
         </div>
+
+        ${admin ? `
+          <button type="button" onclick="setActiveTab('admin'); toggleMobileDrawer(false);" class="flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-bold text-left cursor-pointer ${viewState.activeTab === "admin" ? "text-primary font-bold" : "hover:bg-black/5"}">
+            <i class="fa-solid fa-shield-halved w-4"></i>
+            <span>Quản trị${pendingBadgeCount ? ` (${pendingBadgeCount})` : ""}</span>
+          </button>
+        ` : ""}
       `;
 
       document.querySelectorAll(".mobile-nav-btn").forEach(btn => {
@@ -1532,8 +1558,11 @@
       });
       document.getElementById("mobileAccountLabel").textContent = user ? (user.name || "Tài khoản").slice(0, 10) : "Tài khoản";
 
+      const mobileLogoutBtn = document.getElementById("mobileHeaderLogoutBtn");
+      if (mobileLogoutBtn) mobileLogoutBtn.classList.add("hidden");
+
       const drawerLogoutWrap = document.getElementById("drawerLogoutWrap");
-      if (drawerLogoutWrap) drawerLogoutWrap.classList.toggle("hidden", !user);
+      if (drawerLogoutWrap) drawerLogoutWrap.classList.add("hidden");
 
       const actionsEl = document.getElementById("headerUserActions");
       if (!user) {
@@ -1674,26 +1703,54 @@
       }
       saveFavorites();
       renderCatalog();
-      renderNavigationAndHeader();
     }
 
     function renderUserQuickCard() {
       const box = document.getElementById("userQuickCard");
       const filterCard = document.getElementById("filterBarCard");
-      if (!getSignedInUser()) {
+      if (!box) return;
+      const user = getSignedInUser();
+      if (!user) {
         viewState.onlyFavorites = false;
-      }
-      if (filterCard) {
-        filterCard.classList.remove("lg:col-span-8");
-        filterCard.classList.add("lg:col-span-12");
-      }
-      if (box) {
+        if (filterCard) {
+          filterCard.classList.remove("lg:col-span-8");
+          filterCard.classList.add("lg:col-span-12");
+        }
         box.classList.add("hidden");
         box.classList.remove("flex");
         box.innerHTML = "";
+        return;
       }
-      const badge = document.getElementById("favCountBadge");
-      if (badge) badge.textContent = favoriteProductIds.length;
+
+      if (filterCard) {
+        filterCard.classList.remove("lg:col-span-12");
+        filterCard.classList.add("lg:col-span-8");
+      }
+      box.classList.remove("hidden");
+      box.classList.add("flex");
+
+      box.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-primary font-bold">
+              <i class="fa-solid fa-user-check text-sm"></i>
+            </span>
+            <div class="min-w-0">
+              <div class="text-xs font-bold truncate">${escapeHtml(user.name || "Thành viên")}</div>
+              <div class="text-[11px] text-emerald-600 font-extrabold tabular-nums truncate">Ví: ${formatVnd(user.balance || 0)}</div>
+            </div>
+          </div>
+          <button type="button" onclick="toggleOnlyFavorites()" id="favFilterBtn" class="shrink-0 inline-flex items-center gap-1.5 rounded-xl border border-custom surface-subtle px-3 py-1.5 text-xs font-semibold hover:border-primary cursor-pointer ${viewState.onlyFavorites ? "border-primary text-primary" : ""}">
+            <i class="${viewState.onlyFavorites ? "fa-solid" : "fa-regular"} fa-heart text-rose-500"></i>
+            <span>Yêu thích (<span id="favCountBadge">${favoriteProductIds.length}</span>)</span>
+          </button>
+        </div>
+        <div class="grid grid-cols-3 gap-2 pt-1">
+          <button type="button" onclick="setActiveTab('topup')" class="btn-primary-custom rounded-xl py-2 text-xs font-bold cursor-pointer"><i class="fa-solid fa-wallet mr-1"></i> Nạp ví</button>
+          <button type="button" onclick="setActiveTab('account')" class="rounded-xl border border-custom surface-subtle py-2 text-xs font-bold hover:border-primary cursor-pointer"><i class="fa-solid fa-user mr-1"></i> Hồ sơ</button>
+          <button type="button" onclick="logoutUser()" class="btn-logout-pill justify-center py-2 text-xs cursor-pointer"><i class="fa-solid fa-right-from-bracket"></i> Đăng xuất</button>
+        </div>
+      `;
     }
 
     function renderCatalog() {
