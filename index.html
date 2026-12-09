@@ -2223,7 +2223,7 @@
       }, "Đổi mật khẩu thất bại");
     }
 
-    /* ============ ADMIN PANEL (DÙNG TRỰC TIẾP FIREBASE) ============ */
+    /* ============ ADMIN PANEL (ĐÃ THÊM PHẦN NHẬP ACC) ============ */
 
     function renderAdminView() {
       if (!hasAdminAccess()) {
@@ -2293,10 +2293,15 @@
       `;
     }
 
+    // ĐÃ THÊM PHẦN NHẬP ACC VÀO FORM
     function openProductEditor(id = "") {
       const p = id ? storeData.products.find(x => x.id === id) : {};
       if (!p) return;
       const editing = !!id;
+      
+      // Lấy danh sách acc hiện tại (nếu có)
+      const accountsStr = Array.isArray(p.accountsList) ? p.accountsList.join('\n') : '';
+
       openModalDialog(`
         <div class="flex items-center justify-between"><h3 class="text-base font-bold">${editing ? "Sửa" : "Thêm"} sản phẩm</h3><button type="button" onclick="closeActionModal()" class="h-8 w-8 rounded-lg border border-custom flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button></div>
         <form onsubmit="saveProduct(event, ${jsStr(id)})" class="space-y-3">
@@ -2307,10 +2312,17 @@
           <div><label class="block text-xs font-semibold mb-1">Tên</label><input name="name" value="${escapeHtml(p.name || "")}" required class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-xs" /></div>
           <div class="grid grid-cols-2 gap-2">
             <div><label class="block text-xs font-semibold mb-1">Giá</label><input name="price" type="number" min="0" value="${p.price || 0}" required class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-xs" /></div>
-            <div><label class="block text-xs font-semibold mb-1">Tồn kho</label><input name="stockCount" type="number" min="0" value="${p.stockCount || 0}" required class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-xs" /></div>
+            <div><label class="block text-xs font-semibold mb-1">Tồn kho (Tự động tính theo số dòng acc)</label><input name="stockCount" type="number" min="0" value="${p.stockCount || 0}" readonly class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-xs bg-gray-100 dark:bg-gray-800 cursor-not-allowed" /></div>
           </div>
           <div><label class="block text-xs font-semibold mb-1">Ảnh (URL)</label><input name="imgs" value="${escapeHtml((p.imgs && p.imgs[0]) || "")}" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-xs" /></div>
-          <div><label class="block text-xs font-semibold mb-1">Mô tả</label><textarea name="desc" rows="3" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-xs">${escapeHtml(p.desc || "")}</textarea></div>
+          <div><label class="block text-xs font-semibold mb-1">Mô tả</label><textarea name="desc" rows="2" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-xs">${escapeHtml(p.desc || "")}</textarea></div>
+          
+          <!-- PHẦN THÊM MỚI: NHẬP KHO ACC -->
+          <div>
+            <label class="block text-xs font-semibold mb-1 text-primary">Kho tài khoản / key (Mỗi dòng 1 acc, VD: user|pass)</label>
+            <textarea name="accounts" rows="4" placeholder="user1|pass1&#10;user2|pass2" class="w-full rounded-xl border border-primary/50 surface-subtle px-3 py-2 text-xs font-mono">${escapeHtml(accountsStr)}</textarea>
+          </div>
+
           <div class="flex flex-wrap gap-3 text-xs">
             <label class="flex items-center gap-1"><input type="checkbox" name="hidden" ${p.hidden ? "checked" : ""} /> Ẩn</label>
             <label class="flex items-center gap-1"><input type="checkbox" name="feat" ${p.feat ? "checked" : ""} /> Nổi bật</label>
@@ -2321,15 +2333,23 @@
       `);
     }
 
+    // ĐÃ CẬP NHẬT HÀM LƯU ĐỂ XỬ LÝ MẢNG ACC
     async function saveProduct(event, id) {
       event.preventDefault();
       const fd = new FormData(event.target);
+      
+      // Xử lý chuỗi tài khoản thành mảng
+      const rawAccounts = String(fd.get("accounts") || "");
+      const accountsList = rawAccounts.split('\n').map(s => s.trim()).filter(Boolean);
+      const autoStockCount = accountsList.length; // Tự động đếm số lượng acc
+
       const data = {
         code: String(fd.get("code") || "").trim(),
         name: String(fd.get("name") || "").trim(),
         category: String(fd.get("category") || "").trim(),
         price: Number(fd.get("price") || 0),
-        stockCount: Number(fd.get("stockCount") || 0),
+        stockCount: autoStockCount, // Ghi đè số lượng bằng số dòng acc
+        accountsList: accountsList,  // Lưu mảng acc vào Firebase
         imgs: fd.get("imgs") ? [String(fd.get("imgs")).trim()] : [],
         desc: String(fd.get("desc") || "").trim(),
         hidden: fd.get("hidden") === "on",
@@ -2337,6 +2357,7 @@
         vip: fd.get("vip") === "on",
         at: Date.now()
       };
+      
       await runExclusive("save-product", async () => {
         assertFirebaseReady();
         const db = window.FB.db;
@@ -2347,7 +2368,7 @@
           await window.FB.fns.setDoc(newRef, { ...data, soldCount: 0, reservedCount: 0, status: "active" });
         }
         closeActionModal();
-        showStatusAlert("success", "Đã lưu", "Sản phẩm đã được cập nhật.");
+        showStatusAlert("success", "Đã lưu", "Sản phẩm và kho tài khoản đã được cập nhật.");
       }, "Lưu sản phẩm thất bại");
     }
 
