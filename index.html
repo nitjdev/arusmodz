@@ -2,7 +2,8 @@
 <html lang="vi" data-theme="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0284C7" />
   <title>ARUS STORE - Hệ thống phân phối Key &amp; Dịch vụ số tự động 24/7</title>
   <meta name="description" content="Nền tảng cung cấp Key bản quyền, tài khoản số, công cụ hỗ trợ giao tự động 24/7, nạp tiền nhanh và tra cứu lịch sử đơn hàng tức thì." />
   <link id="favicon" rel="icon" href="https://cdn.phototourl.com/anon/2026-11-29-745e128d-2728-4c40-ae20-dda0213bb650.png" />
@@ -107,26 +108,6 @@
       40%, 80% { transform: translateX(3px); }
     }
 
-    .filter-row-3 {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      align-items: center;
-      gap: 12px;
-      padding-top: 2px;
-    }
-
-    @media (max-width: 639px) {
-      .filter-row-3 {
-        grid-template-columns: 1fr;
-        gap: 10px;
-      }
-    }
-
-    .filter-row-3 > select {
-      width: 100%;
-      min-width: 0;
-    }
-
     html.theme-transitioning,
     html.theme-transitioning *,
     html.theme-transitioning *::before,
@@ -136,6 +117,9 @@
                   border-color 0.32s cubic-bezier(0.22, 1, 0.36, 1),
                   box-shadow 0.32s cubic-bezier(0.22, 1, 0.36, 1) !important;
     }
+
+    .border-custom\/60 { border-color: color-mix(in srgb, var(--border) 60%, transparent); }
+    .border-custom\/70 { border-color: color-mix(in srgb, var(--border) 70%, transparent); }
 
     @keyframes tabEnterSmooth {
       from {
@@ -175,7 +159,6 @@
       transform: scale(0.92);
     }
 
-    /* Status Toast Alert: Green Checkmark (Success) & Red Cross (Error) */
     #status-toast-container {
       position: fixed;
       top: 20px;
@@ -398,17 +381,17 @@
       #filterBarCard select,
       #filterBarCard button {
         min-width: 0;
-        min-height: 42px;
-        padding-left: 5px;
-        padding-right: 5px;
-        font-size: 10px;
+        min-height: 40px;
+        padding-left: 6px;
+        padding-right: 6px;
+        font-size: 11px;
       }
       #filterBarCard select {
         text-overflow: ellipsis;
       }
       #status-toast-container {
         top: auto;
-        bottom: 70px;
+        bottom: calc(70px + env(safe-area-inset-bottom, 0px));
         right: 12px;
         left: 12px;
         max-width: none;
@@ -420,7 +403,7 @@
 <body class="min-h-dvh flex flex-col text-sm antialiased">
 
   <!-- Main Header -->
-  <header class="sticky top-0 z-40 w-full border-b border-custom surface-card shadow-xs">
+  <header class="sticky top-0 z-40 w-full border-b border-custom surface-card shadow-sm">
     <!-- Mobile Header -->
     <div class="mx-auto grid h-16 max-w-7xl grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-2 px-3 lg:hidden">
       <button type="button" onclick="toggleMobileDrawer(true)" aria-label="Mở menu" class="flex h-10 w-10 items-center justify-center rounded-xl border border-custom surface-subtle cursor-pointer">
@@ -440,6 +423,16 @@
       </div>
     </div>
 
+    <!-- Mobile Search -->
+    <form onsubmit="handleSearchSubmit(event)" class="mx-auto flex max-w-7xl px-3 pb-2.5 lg:hidden">
+      <div class="flex h-10 w-full items-center overflow-hidden rounded-full border border-custom surface-subtle focus-within:border-primary transition-colors">
+        <input type="search" data-search-input oninput="handleSearchInput(this.value)" placeholder="Tìm mã acc, key, tài khoản, game..." aria-label="Tìm kiếm sản phẩm" class="h-full min-w-0 flex-1 bg-transparent px-4 text-[16px] focus:outline-none" />
+        <button type="submit" aria-label="Tìm kiếm" class="btn-primary-custom flex h-full w-12 shrink-0 items-center justify-center rounded-r-full cursor-pointer">
+          <i class="fa-solid fa-magnifying-glass text-sm"></i>
+        </button>
+      </div>
+    </form>
+
     <!-- Desktop Header -->
     <div class="mx-auto hidden h-[74px] max-w-7xl items-center justify-between gap-6 px-4 lg:flex">
       <a href="#top" onclick="setActiveTab('home')" class="flex shrink-0 items-center gap-2.5">
@@ -452,7 +445,7 @@
 
       <form onsubmit="handleSearchSubmit(event)" class="flex h-11 w-full max-w-xl items-center overflow-hidden rounded-full border border-custom surface-subtle focus-within:border-primary transition-colors">
         <input
-          id="searchInput"
+          id="searchInput" data-search-input
           type="search"
           oninput="handleSearchInput(this.value)"
           placeholder="Tìm mã acc, key bản quyền, tài khoản AI, công cụ, game..."
@@ -469,7 +462,7 @@
     <!-- Navigation Bar -->
     <div class="hidden lg:block border-t border-custom/70">
       <div class="mx-auto flex h-11 max-w-7xl items-center justify-between px-4">
-        <nav class="flex items-center gap-1" id="desktopNav"></nav>
+        <nav class="flex min-w-0 items-center gap-1 overflow-x-auto no-scrollbar" id="desktopNav"></nav>
         <div class="flex items-center gap-2 text-xs text-muted-custom">
           <span id="syncDot" class="inline-block h-2 w-2 rounded-full bg-emerald-500"></span>
           <span id="syncStatusLabel">Đồng bộ Firebase: <strong>Realtime</strong></span>
@@ -505,17 +498,17 @@
         <div class="grid gap-4 lg:grid-cols-12 items-stretch">
           <section id="filterBarCard" class="lg:col-span-12 surface-card rounded-2xl border p-4 sm:p-5 flex items-center">
             <div class="grid w-full grid-cols-4 gap-1.5 sm:gap-2.5">
-              <select id="filterCategorySelect" onchange="handleCategorySelect(this.value)" class="w-full min-w-0 rounded-xl border border-custom surface-subtle px-1.5 sm:px-3 py-2.5 text-[10px] sm:text-xs font-semibold truncate focus:border-primary focus:outline-none">
+              <select id="filterCategorySelect" onchange="handleCategorySelect(this.value)" class="w-full min-w-0 rounded-xl border border-custom surface-subtle px-1.5 sm:px-3 py-2.5 text-[11px] sm:text-xs font-semibold truncate focus:border-primary focus:outline-none">
                 <option value="">Danh mục</option>
               </select>
-              <select id="filterPriceSelect" onchange="handlePriceSelect(this.value)" class="w-full min-w-0 rounded-xl border border-custom surface-subtle px-1.5 sm:px-3 py-2.5 text-[10px] sm:text-xs font-semibold truncate focus:border-primary focus:outline-none">
+              <select id="filterPriceSelect" onchange="handlePriceSelect(this.value)" class="w-full min-w-0 rounded-xl border border-custom surface-subtle px-1.5 sm:px-3 py-2.5 text-[11px] sm:text-xs font-semibold truncate focus:border-primary focus:outline-none">
                 <option value="">Mức giá</option>
                 <option value="0-50000">Dưới 50.000 ₫</option>
                 <option value="50000-200000">50.000 ₫ – 200.000 ₫</option>
                 <option value="200000-1000000">200.000 ₫ – 1.000.000 ₫</option>
                 <option value="1000000-999999999">Trên 1.000.000 ₫</option>
               </select>
-              <select id="filterSortSelect" onchange="handleSortSelect(this.value)" class="w-full min-w-0 rounded-xl border border-custom surface-subtle px-1.5 sm:px-3 py-2.5 text-[10px] sm:text-xs font-semibold truncate focus:border-primary focus:outline-none">
+              <select id="filterSortSelect" onchange="handleSortSelect(this.value)" class="w-full min-w-0 rounded-xl border border-custom surface-subtle px-1.5 sm:px-3 py-2.5 text-[11px] sm:text-xs font-semibold truncate focus:border-primary focus:outline-none">
                 <option value="new">Nổi bật &amp; mới</option>
                 <option value="asc">Giá thấp → cao</option>
                 <option value="desc">Giá cao → thấp</option>
@@ -539,7 +532,8 @@
               <i class="fa-solid fa-fire text-base"></i>
             </span>
             <div>
-              <h2 class="text-base sm:text-lg font-bold leading-tight">Kho sản phẩm &amp; tài khoản</h2>
+              <h2 id="homeCatalogTitle" class="text-base sm:text-lg font-bold leading-tight">Kho sản phẩm &amp; tài khoản</h2>
+              <p id="homeCatalogSub" class="mt-0.5 hidden text-xs sm:text-sm text-muted-custom"></p>
               <p id="catalogCountText" class="mt-0.5 text-xs sm:text-sm text-muted-custom">Đang tải dữ liệu...</p>
             </div>
           </div>
@@ -778,7 +772,7 @@
   </footer>
 
   <!-- Mobile Bottom Navigation -->
-  <nav class="fixed bottom-0 inset-x-0 z-30 border-t border-custom surface-card shadow-[0_-4px_16px_-6px_rgba(2,132,199,0.1)] lg:hidden">
+  <nav class="fixed bottom-0 inset-x-0 z-30 border-t border-custom surface-card shadow-[0_-4px_16px_-6px_rgba(2,132,199,0.1)] lg:hidden" style="padding-bottom: env(safe-area-inset-bottom, 0px)">
     <div class="grid grid-cols-5 h-14 text-[10px] font-semibold">
       <button type="button" onclick="setActiveTab('home')" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 text-primary cursor-pointer" data-tab="home">
         <i class="fa-solid fa-house text-sm"></i>
@@ -839,12 +833,12 @@
   </div>
 
   <!-- Action Modal -->
-  <div id="actionModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 overflow-y-auto">
+  <div id="actionModal" role="dialog" aria-modal="true" class="fixed inset-0 z-50 hidden items-center justify-center p-4 overflow-y-auto">
     <div onclick="closeActionModal()" class="fixed inset-0 bg-black/55"></div>
     <div id="actionModalBox" class="relative z-10 w-full max-w-lg max-h-[88dvh] overflow-y-auto rounded-2xl border border-custom surface-card p-5 sm:p-6 shadow-xl space-y-4"></div>
   </div>
 
-  <!-- Status Toast Notification (Tích xanh & Dấu X đỏ) -->
+  <!-- Status Toast Notification -->
   <div id="status-toast-container" aria-live="polite"></div>
 
   <!-- Firebase SDK Module -->
@@ -920,6 +914,7 @@
       sepayPrefix: "ARUS",
       sepayAutoEnabled: true,
       contact: "",
+      telegram: "",
       categories: ["Liên Quân Mobile", "Free Fire", "PUBG Mobile", "Tốc Chiến", "Valorant"],
       cardDiscount: 20,
       maint: false
@@ -959,7 +954,7 @@
         title: "TÀI KHOẢN AI & CÔNG CỤ LÀM VIỆC",
         subtitle: "Nâng cấp hiệu suất học tập, lập trình và sáng tạo nội dung mỗi ngày",
         img: "https://randomsieure.com/assets/storage/images/products/URXD1437.png",
-        category: "Liên Quân Mobile"
+        category: ""
       },
       {
         title: "TIỆN ÍCH & GÓI DỊCH VỤ NỔI BẬT",
@@ -979,7 +974,7 @@
     };
 
     const viewState = {
-      theme: localStorage.getItem("theme") || "light",
+      theme: readStoredTheme(),
       activeTab: "home",
       accTab: "ov",
       admTab: "dash",
@@ -995,6 +990,7 @@
     };
 
     let currentSessionUser = null;
+    let subscribedUserScopeKey = "";
     let pendingAuthRedirect = null;
     let favoriteProductIds = loadFavorites();
     let isUserSyncLoading = false;
@@ -1004,11 +1000,52 @@
     const userSubscriptions = [];
     let renderDebounceTimer = null;
     let searchDebounceTimer = null;
+    let renderSkippedWhileEditing = false;
+    let firebaseLoadFailed = false;
+
+    function readStoredTheme() {
+      try {
+        const saved = localStorage.getItem("theme");
+        return saved === "dark" ? "dark" : "light";
+      } catch {
+        return "light";
+      }
+    }
+
+    function maskEmail(email) {
+      const [name, domain] = String(email || "").split("@");
+      if (!domain) return "Thành viên";
+      return `${name.slice(0, 2)}***@${domain}`;
+    }
+
+    function getTelegramHref() {
+      return safeUrl(storeData.cfg.telegram, "https://t.me");
+    }
+
+    function isEditingIn(containerId) {
+      const active = document.activeElement;
+      const container = document.getElementById(containerId);
+      if (!active || !container || !container.contains(active)) return false;
+      if (active.id === "admSearchInput") return false;
+      if (active.tagName === "TEXTAREA") return true;
+      return active.tagName === "INPUT" && !["checkbox", "radio", "button", "submit", "file"].includes(active.type);
+    }
 
     function escapeHtml(value) {
       return String(value ?? "").replace(/[&<>"']/g, ch => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
       }[ch]));
+    }
+
+    function jsStr(value) {
+      return JSON.stringify(String(value ?? "")).replace(/</g, "\\u003c");
+    }
+
+    function safeUrl(url, fallback = "") {
+      const raw = String(url || "").trim();
+      if (!raw) return fallback;
+      if (/^(https?:\/\/|data:image\/)/i.test(raw)) return raw;
+      return fallback;
     }
 
     function formatVnd(amount) {
@@ -1036,9 +1073,9 @@
       const lower = String(message || "").toLowerCase();
       const errorKeywords = [
         "lỗi", "thất bại", "không đủ", "không thể", "không tìm thấy",
-        "từ chối", "đã hủy", "hủy đơn", "bảo trì", "hết hàng", "sai",
+        "từ chối", "bảo trì", "hết hàng",
         "không hợp lệ", "không khớp", "chưa cấu hình", "chưa đăng nhập",
-        "vui lòng đăng nhập", "tối thiểu", "tối đa", "đã tồn tại", "khóa"
+        "vui lòng đăng nhập", "tối thiểu", "tối đa", "đã tồn tại"
       ];
       if (errorKeywords.some(kw => lower.includes(kw))) return "error";
       return "success";
@@ -1085,7 +1122,7 @@
       container.appendChild(toast);
 
       const timer = setTimeout(removeToast, duration);
-      toast.addEventListener("click", () => clearTimeout(timer), { once: true });
+      toast.addEventListener("click", () => { clearTimeout(timer); removeToast(); });
     }
 
     function showToast(message, type = "", title = "") {
@@ -1106,7 +1143,7 @@
       try {
         await task();
       } catch (err) {
-        showStatusAlert("error", errorTitle, err.message || "Đã có lỗi xảy ra, vui lòng thử lại.");
+        showStatusAlert("error", errorTitle, err?.message || "Đã có lỗi xảy ra, vui lòng thử lại.");
         console.error(err);
       } finally {
         activeRequests.delete(actionKey);
@@ -1166,8 +1203,7 @@
       viewState.q = "";
       viewState.sort = "new";
       viewState.onlyFavorites = false;
-      const input = document.getElementById("searchInput");
-      if (input) input.value = "";
+      document.querySelectorAll("[data-search-input]").forEach(el => { el.value = ""; });
       renderCatalog();
     }
 
@@ -1190,7 +1226,12 @@
       const authUser = window.FB.auth.currentUser;
       if (!authUser) throw new Error("Bạn cần đăng nhập để tiếp tục.");
       const idToken = await authUser.getIdToken();
-      const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+      const controller = new AbortController();
+      const abortTimer = setTimeout(() => controller.abort(), 60000);
+      let response;
+      try {
+      response = await fetch(`${API_BASE_URL}${endpoint}`, {
+        signal: controller.signal,
         method: options.method || "GET",
         headers: {
           "Content-Type": "application/json",
@@ -1199,6 +1240,12 @@
         },
         body: options.body === undefined ? undefined : JSON.stringify(options.body)
       });
+      } catch (err) {
+        if (err?.name === "AbortError") throw new Error("Máy chủ phản hồi quá lâu, vui lòng thử lại sau ít phút.");
+        throw err;
+      } finally {
+        clearTimeout(abortTimer);
+      }
       let payload = {};
       try { payload = await response.json(); } catch {}
       if (!response.ok || payload.success === false) {
@@ -1208,6 +1255,7 @@
     }
 
     function openModalDialog(contentHtml, wide = false) {
+      destroyTurnstileWidget();
       const modal = document.getElementById("actionModal");
       const box = document.getElementById("actionModalBox");
       box.className = `relative z-10 w-full ${wide ? "max-w-2xl" : "max-w-lg"} max-h-[88dvh] overflow-y-auto rounded-2xl border border-custom surface-card p-5 sm:p-6 shadow-xl space-y-4`;
@@ -1237,7 +1285,7 @@
       turnstileWidgetId = null;
     }
 
-    function mountTurnstileWidget(actionName) {
+    function mountTurnstileWidget(actionName, attempt = 0) {
       turnstileExpectedAction = actionName;
       turnstileTokenValue = "";
       turnstileWidgetId = null;
@@ -1251,9 +1299,13 @@
       }
 
       if (!window.turnstile || typeof window.turnstile.render !== "function") {
+        if (attempt >= 60) {
+          container.innerHTML = `<div class="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-[11px] text-rose-600 dark:text-rose-300">Không tải được Cloudflare Turnstile. Hãy tắt trình chặn quảng cáo hoặc tải lại trang.</div>`;
+          return;
+        }
         setTimeout(() => {
           if (document.getElementById("cfTurnstileContainer") && turnstileExpectedAction === actionName) {
-            mountTurnstileWidget(actionName);
+            mountTurnstileWidget(actionName, attempt + 1);
           }
         }, 150);
         return;
@@ -1302,7 +1354,7 @@
       rootEl.classList.add("theme-transitioning");
       void rootEl.offsetWidth;
       viewState.theme = nextTheme;
-      localStorage.setItem("theme", viewState.theme);
+      try { localStorage.setItem("theme", viewState.theme); } catch {}
       applyShellSettings();
       clearTimeout(themeTransitionTimer);
       themeTransitionTimer = setTimeout(() => {
@@ -1311,10 +1363,6 @@
       if (document.getElementById("cfTurnstileContainer") && turnstileExpectedAction) {
         mountTurnstileWidget(turnstileExpectedAction);
       }
-    }
-
-    function toggleTheme() {
-      setThemeMode(viewState.theme === "light" ? "dark" : "light");
     }
 
     function playTabEntrance(el) {
@@ -1391,18 +1439,26 @@
       document.documentElement.setAttribute("data-theme", viewState.theme);
       const isDark = viewState.theme === "dark";
 
-      document.title = `${storeData.cfg.shop} - Hệ thống phân phối Key & Dịch vụ số tự động 24/7`;
-      document.getElementById("mobileBrandName").textContent = storeData.cfg.shop;
-      document.getElementById("desktopBrandName").textContent = storeData.cfg.shop;
-      document.getElementById("footerBrandName").textContent = storeData.cfg.shop;
-      document.getElementById("copyrightBrand").textContent = storeData.cfg.shop;
+      const shopName = storeData.cfg.shop || DEFAULT_CONFIG.shop;
+      document.title = `${shopName} - Hệ thống phân phối Key & Dịch vụ số tự động 24/7`;
+      document.getElementById("mobileBrandName").textContent = shopName;
+      document.getElementById("desktopBrandName").textContent = shopName;
+      document.getElementById("footerBrandName").textContent = shopName;
+      document.getElementById("copyrightBrand").textContent = shopName;
+      const catalogTitleEl = document.getElementById("homeCatalogTitle");
+      if (catalogTitleEl) catalogTitleEl.textContent = (storeData.cfg.heroTitle || "").trim() || "Kho sản phẩm & tài khoản";
+      const catalogSubEl = document.getElementById("homeCatalogSub");
+      if (catalogSubEl) {
+        const subText = (storeData.cfg.heroSub || "").trim();
+        catalogSubEl.textContent = subText;
+        catalogSubEl.classList.toggle("hidden", !subText);
+      }
       document.getElementById("yearNow").textContent = new Date().getFullYear();
 
-      if (storeData.cfg.logo) {
-        document.getElementById("mobileBrandLogo").src = storeData.cfg.logo;
-        document.getElementById("desktopBrandLogo").src = storeData.cfg.logo;
-        document.getElementById("favicon").href = storeData.cfg.logo;
-      }
+      const logoUrl = safeUrl(storeData.cfg.logo, DEFAULT_CONFIG.logo);
+      document.getElementById("mobileBrandLogo").src = logoUrl;
+      document.getElementById("desktopBrandLogo").src = logoUrl;
+      document.getElementById("favicon").href = logoUrl;
 
       const hotlineText = (storeData.cfg.hotline || "").trim();
       const contactText = (storeData.cfg.contact || "").trim();
@@ -1447,6 +1503,8 @@
         { id: "free-services", label: "Dịch vụ miễn phí", icon: "fa-gift", onClick: "setActiveTab('free-services')" },
         { id: "apps-files", label: "Ứng dụng & File", icon: "fa-box-archive", onClick: "setActiveTab('apps-files')" },
         { id: "acc-stock", label: "Kho Acc", icon: "fa-layer-group", onClick: "setActiveTab('acc-stock')" },
+        { id: "leaderboard", label: "Đua Top", icon: "fa-trophy", onClick: "setActiveTab('leaderboard')" },
+        { id: "tut-trick", label: "Tut Trick", icon: "fa-wand-magic-sparkles", onClick: "setActiveTab('tut-trick')" },
         { id: "account", label: "Lịch sử", icon: "fa-clock-rotate-left", onClick: "handleHistoryNav()" },
         { id: "contact", label: "Hỗ trợ", icon: "fa-headset", onClick: "setActiveTab('contact')" }
       ];
@@ -1471,7 +1529,8 @@
       const isFreeActive = viewState.activeTab === "free-services";
       const isAppsActive = viewState.activeTab === "apps-files";
       const isStockActive = viewState.activeTab === "acc-stock";
-      const zaloHref = storeData.cfg.hotline ? `https://zalo.me/${escapeHtml(storeData.cfg.hotline)}` : "https://zalo.me";
+      const cleanHotline = (storeData.cfg.hotline || "").trim().replace(/[^\d+]/g, "");
+      const zaloHref = cleanHotline ? `https://zalo.me/${encodeURIComponent(cleanHotline)}` : "https://zalo.me";
 
       const drawerAccountPanel = document.getElementById("drawerAccountPanel");
       if (drawerAccountPanel) {
@@ -1594,14 +1653,14 @@
             </button>
           </div>
           <div id="supportSubmenuList" class="grid grid-cols-2 gap-1.5 pt-0.5">
-            <a href="https://t.me" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between rounded-lg border border-custom surface-card px-2.5 py-2 text-xs font-semibold hover:border-primary">
+            <a href="${escapeHtml(getTelegramHref())}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between rounded-lg border border-custom surface-card px-2.5 py-2 text-xs font-semibold hover:border-primary">
               <span class="flex items-center gap-1.5 truncate">
                 <img src="https://storage.perfectcdn.com/a5ajzq/1wdczrgflnq518rw.gif" alt="Telegram" class="h-4 w-4 rounded object-cover shrink-0" />
                 <span class="truncate">Telegram</span>
               </span>
               <i class="fa-solid fa-chevron-right text-[10px] text-muted-custom shrink-0"></i>
             </a>
-            <a href="${zaloHref}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between rounded-lg border border-custom surface-card px-2.5 py-2 text-xs font-semibold hover:border-primary">
+            <a href="${escapeHtml(zaloHref)}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between rounded-lg border border-custom surface-card px-2.5 py-2 text-xs font-semibold hover:border-primary">
               <span class="flex items-center gap-1.5 truncate">
                 <img src="https://randomsieure.com/mod/img/icon-chat-zalo.webp" alt="Zalo" class="h-4 w-4 rounded object-cover shrink-0" />
                 <span class="truncate">Zalo</span>
@@ -1663,11 +1722,11 @@
       const idx = viewState.bannerIndex % BANNERS.length;
       document.getElementById("bannerTrack").style.transform = `translate3d(-${idx * 100}%, 0, 0)`;
       document.getElementById("bannerTrack").innerHTML = BANNERS.map(banner => {
-        const action = banner.tab ? "handleTopupNav()" : `filterByCategory('${escapeHtml(banner.category)}')`;
+        const action = banner.tab ? "handleTopupNav()" : `filterByCategory(${jsStr(banner.category)})`;
         return `
           <div class="w-full shrink-0">
             <div onclick="${action}" class="relative aspect-[16/7] sm:aspect-[16/5] w-full cursor-pointer overflow-hidden">
-              <img src="${banner.img}" alt="${escapeHtml(banner.title)}" class="h-full w-full object-cover" />
+              <img src="${escapeHtml(safeUrl(banner.img, DEFAULT_CONFIG.logo))}" alt="${escapeHtml(banner.title)}" class="h-full w-full object-cover" />
             </div>
           </div>
         `;
@@ -1693,7 +1752,6 @@
       viewState.onlyFavorites = false;
       viewState.page = 1;
       setActiveTab("home");
-      renderCatalog();
     }
 
     function handleCategorySelect(value) {
@@ -1717,14 +1775,18 @@
     function handleSearchInput(value) {
       viewState.q = value;
       viewState.page = 1;
+      document.querySelectorAll("[data-search-input]").forEach(el => { if (el.value !== value) el.value = value; });
       clearTimeout(searchDebounceTimer);
-      searchDebounceTimer = setTimeout(renderCatalog, 150);
+      searchDebounceTimer = setTimeout(() => {
+        if (viewState.activeTab !== "home") setActiveTab("home");
+        else renderCatalog();
+      }, 200);
     }
 
     function handleSearchSubmit(event) {
       event.preventDefault();
+      if (document.activeElement && typeof document.activeElement.blur === "function") document.activeElement.blur();
       setActiveTab("home");
-      renderCatalog();
     }
 
     function getFilteredProducts() {
@@ -1734,7 +1796,7 @@
       if (viewState.cat) items = items.filter(p => p.category === viewState.cat);
       if (viewState.priceRange) {
         const [minPrice, maxPrice] = viewState.priceRange.split("-").map(Number);
-        items = items.filter(p => Number(p.price || 0) >= minPrice && Number(p.price || 0) <= maxPrice);
+        items = items.filter(p => Number(p.price || 0) >= minPrice && Number(p.price || 0) < maxPrice);
       }
       if (terms.length) {
         items = items.filter(p =>
@@ -1848,17 +1910,18 @@
       const grid = document.getElementById("catalogProductsGrid");
       const pageItems = filtered.slice(startIdx, startIdx + perPage);
       if (!pageItems.length) {
-        grid.innerHTML = `<li class="col-span-full rounded-2xl border border-dashed border-custom p-8 text-center text-xs sm:text-sm text-muted-custom">${window.FB?.ready ? "Không tìm thấy sản phẩm phù hợp." : "Đang tải dữ liệu sản phẩm từ Firebase..."}</li>`;
+        grid.innerHTML = `<li class="col-span-full rounded-2xl border border-dashed border-custom p-8 text-center text-xs sm:text-sm text-muted-custom">${window.FB?.ready ? "Không tìm thấy sản phẩm phù hợp." : (firebaseLoadFailed ? "Không thể kết nối máy chủ. Vui lòng kiểm tra mạng rồi tải lại trang." : "Đang tải dữ liệu sản phẩm từ Firebase...")}</li>`;
       } else {
         grid.innerHTML = pageItems.map(product => {
           const stock = getInventoryCounts(product);
           const inStock = stock.avail > 0;
-          const thumbUrl = (product.imgs && product.imgs[0]) || storeData.cfg.logo || DEFAULT_CONFIG.logo;
+          const thumbUrl = safeUrl((product.imgs && product.imgs[0]) || storeData.cfg.logo, DEFAULT_CONFIG.logo);
           const isFavorite = favoriteProductIds.includes(product.id);
+          const encodedId = jsStr(product.id);
           return `
             <li class="min-w-0">
               <div class="group flex h-full flex-col gap-2.5 rounded-2xl border border-custom surface-card p-2.5 hover:border-primary/60 transition-colors">
-                <div onclick="showProductDetail('${escapeHtml(product.id)}')" class="relative aspect-video w-full overflow-hidden rounded-xl border border-custom/60 surface-subtle cursor-pointer">
+                <div onclick="showProductDetail(${encodedId})" class="relative aspect-video w-full overflow-hidden rounded-xl border border-custom/60 surface-subtle cursor-pointer">
                   <img src="${escapeHtml(thumbUrl)}" alt="${escapeHtml(product.name)}" loading="lazy" class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
                   <div class="absolute top-2 left-2 flex flex-wrap gap-1">
                     ${product.vip ? `<span class="rounded-md bg-amber-500 px-2 py-0.5 text-[10px] font-bold text-white">VIP</span>` : ""}
@@ -1867,7 +1930,7 @@
                   </div>
                   <button
                     type="button"
-                    onclick="event.stopPropagation(); toggleFavorite('${escapeHtml(product.id)}');"
+                    onclick="event.stopPropagation(); toggleFavorite(${encodedId});"
                     aria-label="Lưu yêu thích"
                     class="absolute top-2 right-2 flex h-8 w-8 items-center justify-center rounded-lg border border-custom surface-card ${isFavorite ? "text-rose-500" : "text-zinc-400 hover:text-rose-500"} cursor-pointer"
                   >
@@ -1875,10 +1938,10 @@
                   </button>
                 </div>
                 <div class="flex flex-1 flex-col gap-1 px-0.5">
-                  <h3 onclick="showProductDetail('${escapeHtml(product.id)}')" class="line-clamp-2 text-xs sm:text-sm font-bold leading-snug cursor-pointer group-hover:text-primary transition-colors">${escapeHtml(product.name)}</h3>
+                  <h3 onclick="showProductDetail(${encodedId})" class="line-clamp-2 text-xs sm:text-sm font-bold leading-snug cursor-pointer group-hover:text-primary transition-colors">${escapeHtml(product.name)}</h3>
                   <div class="mt-auto flex flex-wrap items-center justify-between gap-1.5 pt-1.5">
                     <span class="text-xs sm:text-base font-extrabold text-rose-600 tabular-nums">${formatVnd(product.price)}</span>
-                    <button type="button" onclick="showCheckout('${escapeHtml(product.id)}')" ${inStock ? "" : "disabled"} class="btn-primary-custom rounded-lg px-2.5 py-1 text-[11px] font-bold cursor-pointer">${inStock ? "Mua ngay" : "Hết hàng"}</button>
+                    <button type="button" onclick="showCheckout(${encodedId})" ${inStock ? "" : "disabled"} class="btn-primary-custom rounded-lg px-2.5 py-1 text-[11px] font-bold cursor-pointer">${inStock ? "Mua ngay" : "Hết hàng"}</button>
                   </div>
                   <div class="flex items-center justify-between text-[11px] text-muted-custom tabular-nums pt-0.5">
                     <span>Đã bán ${stock.sold} · #${escapeHtml(product.code || "")}</span>
@@ -1919,11 +1982,11 @@
           ` : ""}
           <div>
             <label class="block text-xs font-semibold mb-1">Email</label>
-            <input name="email" type="email" required placeholder="ten@gmail.com" class="w-full rounded-xl border border-custom surface-subtle px-3.5 py-2.5 text-sm focus:border-primary focus:outline-none" />
+            <input name="email" type="email" required autocomplete="email" placeholder="ten@gmail.com" class="w-full rounded-xl border border-custom surface-subtle px-3.5 py-2.5 text-sm focus:border-primary focus:outline-none" />
           </div>
           <div>
             <label class="block text-xs font-semibold mb-1">Mật khẩu</label>
-            <input name="password" type="password" required minlength="6" placeholder="${isLogin ? "Nhập mật khẩu" : "Tối thiểu 6 ký tự"}" class="w-full rounded-xl border border-custom surface-subtle px-3.5 py-2.5 text-sm focus:border-primary focus:outline-none" />
+            <input name="password" type="password" required ${isLogin ? "" : 'minlength="8"'} autocomplete="${isLogin ? "current-password" : "new-password"}" placeholder="${isLogin ? "Nhập mật khẩu" : "Tối thiểu 8 ký tự"}" class="w-full rounded-xl border border-custom surface-subtle px-3.5 py-2.5 text-sm focus:border-primary focus:outline-none" />
           </div>
           ${isLogin ? `<div class="text-right"><button type="button" onclick="handleForgotPassword()" class="text-xs font-semibold text-primary hover:underline cursor-pointer">Quên mật khẩu?</button></div>` : ""}
           <div class="flex justify-center pt-1">
@@ -1960,7 +2023,7 @@
         "auth/user-not-found": "Tài khoản không tồn tại trên hệ thống.",
         "auth/wrong-password": "Mật khẩu không chính xác.",
         "auth/email-already-in-use": "Email này đã được đăng ký tài khoản.",
-        "auth/weak-password": "Mật khẩu quá yếu (cần tối thiểu 6 ký tự).",
+        "auth/weak-password": "Mật khẩu quá yếu (cần tối thiểu 8 ký tự).",
         "auth/invalid-email": "Địa chỉ email không hợp lệ.",
         "auth/too-many-requests": "Thao tác quá nhiều lần, vui lòng thử lại sau ít phút.",
         "auth/popup-closed-by-user": "Bạn đã đóng cửa sổ đăng nhập Google.",
@@ -2014,6 +2077,8 @@
             await window.FB.fns.setDoc(window.FB.fns.doc(window.FB.db, "users", cred.user.uid), {
               name,
               email: email.toLowerCase(),
+              role: "user",
+              admin: false,
               joined: Date.now(),
               balance: 0
             });
@@ -2041,6 +2106,8 @@
             await window.FB.fns.setDoc(userRef, {
               name: user.displayName || user.email,
               email: user.email,
+              role: "user",
+              admin: false,
               joined: Date.now(),
               balance: 0
             });
@@ -2086,7 +2153,8 @@
       const product = storeData.products.find(item => item.id === productId);
       if (!product) return;
       const stock = getInventoryCounts(product);
-      const thumbUrl = (product.imgs && product.imgs[0]) || storeData.cfg.logo || DEFAULT_CONFIG.logo;
+      const thumbUrl = safeUrl((product.imgs && product.imgs[0]) || storeData.cfg.logo, DEFAULT_CONFIG.logo);
+      const encodedId = jsStr(product.id);
       openModalDialog(`
         <div class="flex items-start justify-between gap-3">
           <div>
@@ -2102,7 +2170,7 @@
             <div class="text-xs text-muted-custom">Đơn giá (${stock.avail > 0 ? `Còn ${stock.avail}` : "Hết hàng"})</div>
             <div class="text-lg font-extrabold text-rose-600 tabular-nums">${formatVnd(product.price)}</div>
           </div>
-          ${stock.avail > 0 ? `<button type="button" onclick="showCheckout('${escapeHtml(product.id)}')" class="btn-primary-custom rounded-xl px-5 py-2.5 text-xs sm:text-sm font-bold cursor-pointer"><i class="fa-solid fa-bolt mr-1.5"></i> Thanh toán ngay</button>` : `<span class="text-xs font-bold text-rose-500">Tạm hết hàng</span>`}
+          ${stock.avail > 0 ? `<button type="button" onclick="showCheckout(${encodedId})" class="btn-primary-custom rounded-xl px-5 py-2.5 text-xs sm:text-sm font-bold cursor-pointer"><i class="fa-solid fa-bolt mr-1.5"></i> Thanh toán ngay</button>` : `<span class="text-xs font-bold text-rose-500">Tạm hết hàng</span>`}
         </div>
       `);
     }
@@ -2127,6 +2195,7 @@
       }
       const canPayByWallet = Number(user.balance || 0) >= Number(product.price || 0);
       const hasBankConfig = !!(storeData.cfg.bankId || storeData.cfg.bankName) && !!storeData.cfg.bankAcc;
+      const encodedId = jsStr(product.id);
 
       openModalDialog(`
         <div class="flex items-center justify-between">
@@ -2145,8 +2214,8 @@
             : "Số dư ví chưa đủ. Bạn có thể chọn chuyển khoản VietQR hoặc nạp tiền vào ví trước."}
         </div>
         <div class="flex flex-wrap justify-end gap-2">
-          ${canPayByWallet ? `<button type="button" onclick="createWalletOrder('${escapeHtml(product.id)}')" class="btn-primary-custom rounded-xl px-4 py-2 text-xs font-bold cursor-pointer"><i class="fa-solid fa-wallet mr-1"></i> Thanh toán bằng ví</button>` : ""}
-          ${hasBankConfig ? `<button type="button" onclick="createBankOrder('${escapeHtml(product.id)}')" class="rounded-xl border border-custom surface-subtle px-4 py-2 text-xs font-bold hover:border-primary cursor-pointer"><i class="fa-solid fa-qrcode mr-1"></i> Chuyển khoản VietQR</button>` : ""}
+          ${canPayByWallet ? `<button type="button" onclick="createWalletOrder(${encodedId})" class="btn-primary-custom rounded-xl px-4 py-2 text-xs font-bold cursor-pointer"><i class="fa-solid fa-wallet mr-1"></i> Thanh toán bằng ví</button>` : ""}
+          ${hasBankConfig ? `<button type="button" onclick="createBankOrder(${encodedId})" class="rounded-xl border border-custom surface-subtle px-4 py-2 text-xs font-bold hover:border-primary cursor-pointer"><i class="fa-solid fa-qrcode mr-1"></i> Chuyển khoản VietQR</button>` : ""}
           <button type="button" onclick="setActiveTab('topup'); closeActionModal();" class="rounded-xl border border-custom surface-subtle px-4 py-2 text-xs font-semibold hover:border-primary cursor-pointer">Nạp ví</button>
         </div>
       `);
@@ -2216,17 +2285,17 @@
             <img src="${escapeHtml(qrUrl)}" alt="Mã QR thanh toán" class="h-40 w-40 rounded-xl bg-white p-1.5 border border-custom shrink-0" />
             <div class="space-y-1.5 text-xs flex-1">
               <div>Ngân hàng: <strong>${escapeHtml(storeData.cfg.bankName || storeData.cfg.bankId)}</strong></div>
-              <div>Số TK: <strong>${escapeHtml(storeData.cfg.bankAcc)}</strong> <button type="button" onclick="copyText('${escapeHtml(storeData.cfg.bankAcc)}')" class="ml-1 text-primary font-bold cursor-pointer">[Copy]</button></div>
+              <div>Số TK: <strong>${escapeHtml(storeData.cfg.bankAcc)}</strong> <button type="button" onclick="copyText(${jsStr(storeData.cfg.bankAcc)})" class="ml-1 text-primary font-bold cursor-pointer">[Copy]</button></div>
               ${storeData.cfg.bankOwner ? `<div>Chủ TK: <strong>${escapeHtml(storeData.cfg.bankOwner)}</strong></div>` : ""}
-              <div>Nội dung CK: <strong class="text-emerald-600">DH${escapeHtml(order.id)}</strong> <button type="button" onclick="copyText('DH${escapeHtml(order.id)}')" class="ml-1 text-primary font-bold cursor-pointer">[Copy]</button></div>
+              <div>Nội dung CK: <strong class="text-emerald-600">DH${escapeHtml(order.id)}</strong> <button type="button" onclick="copyText(${jsStr("DH" + order.id)})" class="ml-1 text-primary font-bold cursor-pointer">[Copy]</button></div>
             </div>
           </div>
         ` : ""}
         ${hasSecret ? `
           <div class="rounded-xl border border-dashed border-emerald-500 surface-subtle p-3.5 font-mono text-xs space-y-1.5">
             <div class="font-bold text-emerald-600">THÔNG TIN TÀI KHOẢN / KEY ĐÃ GIAO:</div>
-            <div class="flex items-center justify-between gap-2"><span>Tài khoản: <b>${escapeHtml(order.secret.accUser || "")}</b></span><button type="button" onclick="copyText('${escapeHtml(order.secret.accUser || "")}')" class="text-primary font-sans font-bold cursor-pointer">[Copy]</button></div>
-            <div class="flex items-center justify-between gap-2"><span>Mật khẩu: <b>${escapeHtml(order.secret.accPass || "")}</b></span><button type="button" onclick="copyText('${escapeHtml(order.secret.accPass || "")}')" class="text-primary font-sans font-bold cursor-pointer">[Copy]</button></div>
+            <div class="flex items-center justify-between gap-2"><span>Tài khoản: <b>${escapeHtml(order.secret.accUser || "")}</b></span><button type="button" onclick="copyText(${jsStr(order.secret.accUser || "")})" class="text-primary font-sans font-bold cursor-pointer">[Copy]</button></div>
+            <div class="flex items-center justify-between gap-2"><span>Mật khẩu: <b>${escapeHtml(order.secret.accPass || "")}</b></span><button type="button" onclick="copyText(${jsStr(order.secret.accPass || "")})" class="text-primary font-sans font-bold cursor-pointer">[Copy]</button></div>
             ${order.secret.accNote ? `<div class="text-muted-custom">Ghi chú: ${escapeHtml(order.secret.accNote)}</div>` : ""}
           </div>
         ` : order.status !== "done" ? `
@@ -2282,7 +2351,7 @@
           <form onsubmit="handleCreateCardTopup(event)" class="space-y-3">
             <div>
               <label class="block text-xs font-semibold mb-1">Loại thẻ</label>
-              <select name="telco" class="w-full rounded-xl border border-custom surface-subtle px-3.5 py-2.5 text-sm">${CARD_TELCOS.map(telco => `<option>${telco}</option>`).join("")}</select>
+              <select name="telco" class="w-full rounded-xl border border-custom surface-subtle px-3.5 py-2.5 text-sm">${CARD_TELCOS.map(telco => `<option>${escapeHtml(telco)}</option>`).join("")}</select>
             </div>
             <div>
               <label class="block text-xs font-semibold mb-1">Mệnh giá (chiết khấu ${feeRate}%)</label>
@@ -2372,10 +2441,10 @@
           ${qrUrl ? `<img src="${escapeHtml(qrUrl)}" alt="QR nạp tiền" class="h-44 w-44 rounded-xl bg-white p-1.5 border border-custom shrink-0" />` : `<div class="text-xs text-rose-500">Chưa cấu hình tài khoản ngân hàng trong phần Quản trị.</div>`}
           <div class="space-y-1.5 text-xs flex-1">
             <div>Ngân hàng: <strong>${escapeHtml(storeData.cfg.bankName || storeData.cfg.bankId || "Chưa cấu hình")}</strong></div>
-            <div>Số TK: <strong>${escapeHtml(storeData.cfg.bankAcc || "Chưa cấu hình")}</strong> ${storeData.cfg.bankAcc ? `<button type="button" onclick="copyText('${escapeHtml(storeData.cfg.bankAcc)}')" class="text-primary font-bold cursor-pointer">[Copy]</button>` : ""}</div>
+            <div>Số TK: <strong>${escapeHtml(storeData.cfg.bankAcc || "Chưa cấu hình")}</strong> ${storeData.cfg.bankAcc ? `<button type="button" onclick="copyText(${jsStr(storeData.cfg.bankAcc)})" class="text-primary font-bold cursor-pointer">[Copy]</button>` : ""}</div>
             ${storeData.cfg.bankOwner ? `<div>Chủ TK: <strong>${escapeHtml(storeData.cfg.bankOwner)}</strong></div>` : ""}
             <div>Số tiền: <strong class="text-primary tabular-nums">${formatVnd(topup.amount)}</strong></div>
-            <div>Nội dung CK: <strong class="text-emerald-600">${escapeHtml(topup.memo)}</strong> <button type="button" onclick="copyText('${escapeHtml(topup.memo)}')" class="text-primary font-bold cursor-pointer">[Copy]</button></div>
+            <div>Nội dung CK: <strong class="text-emerald-600">${escapeHtml(topup.memo)}</strong> <button type="button" onclick="copyText(${jsStr(topup.memo)})" class="text-primary font-bold cursor-pointer">[Copy]</button></div>
           </div>
         </div>
       `);
@@ -2415,9 +2484,9 @@
           </div>
           <div class="space-y-1.5 text-xs">
             <div>Ngân hàng: <strong>${escapeHtml(storeData.cfg.bankName || storeData.cfg.bankId || "Chưa cấu hình")}</strong></div>
-            <div>Số tài khoản: <strong>${escapeHtml(storeData.cfg.bankAcc || "Chưa cấu hình")}</strong> ${storeData.cfg.bankAcc ? `<button type="button" onclick="copyText('${escapeHtml(storeData.cfg.bankAcc)}')" class="ml-1 text-primary font-bold cursor-pointer">[Copy]</button>` : ""}</div>
+            <div>Số tài khoản: <strong>${escapeHtml(storeData.cfg.bankAcc || "Chưa cấu hình")}</strong> ${storeData.cfg.bankAcc ? `<button type="button" onclick="copyText(${jsStr(storeData.cfg.bankAcc)})" class="ml-1 text-primary font-bold cursor-pointer">[Copy]</button>` : ""}</div>
             ${storeData.cfg.bankOwner ? `<div>Chủ tài khoản: <strong>${escapeHtml(storeData.cfg.bankOwner)}</strong></div>` : ""}
-            <div>Nội dung bắt buộc: <strong class="text-emerald-600">${escapeHtml(memo)}</strong> <button type="button" onclick="copyText('${escapeHtml(memo)}')" class="ml-1 text-primary font-bold cursor-pointer">[Copy]</button></div>
+            <div>Nội dung bắt buộc: <strong class="text-emerald-600">${escapeHtml(memo)}</strong> <button type="button" onclick="copyText(${jsStr(memo)})" class="ml-1 text-primary font-bold cursor-pointer">[Copy]</button></div>
             <p class="text-[11px] text-muted-custom pt-1">Vui lòng ghi chính xác mã <strong>${escapeHtml(memo)}</strong> khi chuyển khoản qua SePay để tự động đối soát.</p>
           </div>
         </div>
@@ -2453,7 +2522,7 @@
             </div>
             <div class="flex items-center gap-2.5">
               <span class="font-extrabold text-emerald-600 tabular-nums">+${formatVnd(topup.receiveAmount ?? topup.amount ?? 0)}</span>
-              ${topup.status === "pending" ? `<button type="button" onclick="showTopupQr('${escapeHtml(topup.id)}')" class="rounded-lg border border-custom surface-card px-2.5 py-1 font-semibold hover:border-primary cursor-pointer">Mã QR</button>` : ""}
+              ${topup.status === "pending" ? `<button type="button" onclick="showTopupQr(${jsStr(topup.id)})" class="rounded-lg border border-custom surface-card px-2.5 py-1 font-semibold hover:border-primary cursor-pointer">Mã QR</button>` : ""}
             </div>
           </div>
         `).join("");
@@ -2514,19 +2583,22 @@
         } else if (!userOrders.length) {
           body.innerHTML = `<div class="rounded-xl border border-dashed border-custom p-6 text-center text-xs text-muted-custom">Bạn chưa có đơn hàng nào.</div>`;
         } else {
-          body.innerHTML = `<div class="space-y-2.5">` + userOrders.map(order => `
-            <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-custom surface-subtle p-4 text-xs">
-              <div class="space-y-1">
-                <div><strong>#${escapeHtml(order.id)}</strong> · <strong>${escapeHtml(order.item?.code || "")}</strong> – ${escapeHtml(order.item?.name || "")}</div>
-                <div class="text-muted-custom">${new Date(order.at || Date.now()).toLocaleString("vi-VN")} · Trạng thái: <strong>${escapeHtml(ORDER_STATUS_LABELS[order.status] || order.status)}</strong></div>
+          body.innerHTML = `<div class="space-y-2.5">` + userOrders.map(order => {
+            const encodedId = jsStr(order.id);
+            return `
+              <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-custom surface-subtle p-4 text-xs">
+                <div class="space-y-1">
+                  <div><strong>#${escapeHtml(order.id)}</strong> · <strong>${escapeHtml(order.item?.code || "")}</strong> – ${escapeHtml(order.item?.name || "")}</div>
+                  <div class="text-muted-custom">${new Date(order.at || Date.now()).toLocaleString("vi-VN")} · Trạng thái: <strong>${escapeHtml(ORDER_STATUS_LABELS[order.status] || order.status)}</strong></div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="font-extrabold text-rose-600 tabular-nums">${formatVnd(order.total)}</span>
+                  <button type="button" onclick="showOrderDetail(${encodedId})" class="btn-primary-custom rounded-lg px-3 py-1.5 font-bold cursor-pointer">Xem chi tiết</button>
+                  ${["pending", "verifying"].includes(order.status) ? `<button type="button" onclick="userCancelOrder(${encodedId})" class="rounded-lg border border-rose-500/50 bg-rose-500/10 px-2.5 py-1.5 font-bold text-rose-500 cursor-pointer">Hủy</button>` : ""}
+                </div>
               </div>
-              <div class="flex items-center gap-2">
-                <span class="font-extrabold text-rose-600 tabular-nums">${formatVnd(order.total)}</span>
-                <button type="button" onclick="showOrderDetail('${escapeHtml(order.id)}')" class="btn-primary-custom rounded-lg px-3 py-1.5 font-bold cursor-pointer">Xem chi tiết</button>
-                ${["pending", "verifying"].includes(order.status) ? `<button type="button" onclick="userCancelOrder('${escapeHtml(order.id)}')" class="rounded-lg border border-rose-500/50 bg-rose-500/10 px-2.5 py-1.5 font-bold text-rose-500 cursor-pointer">Hủy</button>` : ""}
-              </div>
-            </div>
-          `).join("") + `</div>`;
+            `;
+          }).join("") + `</div>`;
         }
       } else if (viewState.accTab === "top") {
         if (isUserSyncLoading && !userTopups.length) {
@@ -2542,7 +2614,7 @@
               </div>
               <div class="flex items-center gap-2">
                 <span class="font-extrabold text-emerald-600 tabular-nums">+${formatVnd(topup.receiveAmount ?? topup.amount ?? 0)}</span>
-                ${topup.status === "pending" ? `<button type="button" onclick="showTopupQr('${escapeHtml(topup.id)}')" class="rounded-lg border border-custom surface-card px-2.5 py-1 font-semibold cursor-pointer">Mã QR</button>` : ""}
+                ${topup.status === "pending" ? `<button type="button" onclick="showTopupQr(${jsStr(topup.id)})" class="rounded-lg border border-custom surface-card px-2.5 py-1 font-semibold cursor-pointer">Mã QR</button>` : ""}
               </div>
             </div>
           `).join("") + `</div>`;
@@ -2617,6 +2689,9 @@
       }
       await runExclusive("change-pw", async () => {
         const fbUser = window.FB.auth.currentUser;
+        if (!fbUser?.providerData?.some(info => info.providerId === "password")) {
+          throw new Error("Tài khoản đăng nhập bằng Google không có mật khẩu để đổi.");
+        }
         const cred = window.FB.fns.EmailAuthProvider.credential(fbUser.email, oldPw);
         await window.FB.fns.reauthenticateWithCredential(fbUser, cred);
         await window.FB.fns.updatePassword(fbUser, newPw);
@@ -2644,8 +2719,9 @@
     }
 
     function renderContactView() {
-      const hotline = escapeHtml((storeData.cfg.hotline || "").trim());
-      const zaloHref = hotline ? `https://zalo.me/${hotline}` : "https://zalo.me";
+      const hotline = (storeData.cfg.hotline || "").trim();
+      const cleanHotline = hotline.replace(/[^\d+]/g, "");
+      const zaloHref = cleanHotline ? `https://zalo.me/${encodeURIComponent(cleanHotline)}` : "https://zalo.me";
       document.getElementById("contactDetailBox").innerHTML = `
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
           <div class="rounded-xl border border-custom surface-card overflow-hidden">
@@ -2658,7 +2734,7 @@
             </button>
             <div id="support-tg-panel" class="border-t border-custom px-3.5 py-3 flex items-center justify-between gap-2 text-xs">
               <span class="text-muted-custom">Hỗ trợ Telegram</span>
-              <a href="https://t.me" target="_blank" rel="noopener noreferrer" class="btn-primary-custom rounded-lg px-3 py-1.5 font-bold shrink-0">Mở →</a>
+              <a href="${escapeHtml(getTelegramHref())}" target="_blank" rel="noopener noreferrer" class="btn-primary-custom rounded-lg px-3 py-1.5 font-bold shrink-0">Mở →</a>
             </div>
           </div>
 
@@ -2671,8 +2747,8 @@
               <i id="support-zalo-panel-arrow" class="fa-solid fa-chevron-down text-xs text-muted-custom transition-transform"></i>
             </button>
             <div id="support-zalo-panel" class="border-t border-custom px-3.5 py-3 flex items-center justify-between gap-2 text-xs">
-              <span class="text-muted-custom truncate">Zalo: <strong>${hotline || "Đang cập nhật"}</strong></span>
-              <a href="${zaloHref}" target="_blank" rel="noopener noreferrer" class="btn-primary-custom rounded-lg px-3 py-1.5 font-bold shrink-0">Mở →</a>
+              <span class="text-muted-custom truncate">Zalo: <strong>${escapeHtml(hotline || "Đang cập nhật")}</strong></span>
+              <a href="${escapeHtml(zaloHref)}" target="_blank" rel="noopener noreferrer" class="btn-primary-custom rounded-lg px-3 py-1.5 font-bold shrink-0">Mở →</a>
             </div>
           </div>
         </div>
@@ -2682,10 +2758,14 @@
     function renderLeaderboardView() {
       const box = document.getElementById("leaderboardList");
       if (!box) return;
+      if (!hasAdminAccess()) {
+        box.innerHTML = `<div class="rounded-xl border border-dashed border-custom p-6 text-center text-xs text-muted-custom">Bảng xếp hạng toàn hệ thống sẽ sớm được cập nhật.</div>`;
+        return;
+      }
       const topByOrders = new Map();
       storeData.orders.filter(o => o.status === "done").forEach(o => {
         const key = o.email || o.uid || "user";
-        const prev = topByOrders.get(key) || { label: o.email || "Thành viên", total: 0, count: 0 };
+        const prev = topByOrders.get(key) || { label: maskEmail(o.email), total: 0, count: 0 };
         prev.total += Number(o.total || 0);
         prev.count += 1;
         topByOrders.set(key, prev);
@@ -2745,6 +2825,21 @@
     }
 
     function renderAdminView() {
+      const active = document.activeElement;
+      const restore = active && active.id === "admSearchInput"
+        ? { start: active.selectionStart, end: active.selectionEnd }
+        : null;
+      renderAdminViewInner();
+      if (restore) {
+        const input = document.getElementById("admSearchInput");
+        if (input) {
+          input.focus();
+          try { input.setSelectionRange(restore.start, restore.end); } catch {}
+        }
+      }
+    }
+
+    function renderAdminViewInner() {
       const workspace = document.getElementById("adminWorkspaceBody");
       const tabsEl = document.getElementById("adminTabButtons");
       if (!hasAdminAccess()) {
@@ -2769,7 +2864,7 @@
       ];
 
       tabsEl.innerHTML = adminTabs.map(([tabId, label]) => `
-        <button type="button" onclick="viewState.admTab='${tabId}'; viewState.admQ=''; viewState.admSt=''; renderAdminView();" class="rounded-xl px-3 py-1.5 text-xs font-bold cursor-pointer ${viewState.admTab === tabId ? "btn-primary-custom" : "border border-custom surface-subtle hover:border-primary"}">${escapeHtml(label)}</button>
+        <button type="button" onclick="viewState.admTab=${jsStr(tabId)}; viewState.admQ=''; viewState.admSt=''; renderAdminView();" class="rounded-xl px-3 py-1.5 text-xs font-bold cursor-pointer ${viewState.admTab === tabId ? "btn-primary-custom" : "border border-custom surface-subtle hover:border-primary"}">${escapeHtml(label)}</button>
       `).join("");
 
       const searchTerm = viewState.admQ.trim().toLowerCase();
@@ -2800,22 +2895,23 @@
         const products = storeData.products.filter(p => !searchTerm || `${p.code || ""} ${p.name || ""} ${p.category || ""}`.toLowerCase().includes(searchTerm));
         workspace.innerHTML = `
           <div class="flex flex-wrap gap-2 mb-3">
-            <input type="search" value="${escapeHtml(viewState.admQ)}" oninput="viewState.admQ=this.value; renderAdminView();" placeholder="Tìm mã, tên, danh mục..." class="flex-1 min-w-[200px] rounded-xl border border-custom surface-subtle px-3.5 py-2 text-xs" />
+            <input id="admSearchInput" type="search" value="${escapeHtml(viewState.admQ)}" oninput="viewState.admQ=this.value; renderAdminView();" placeholder="Tìm mã, tên, danh mục..." class="flex-1 min-w-[200px] rounded-xl border border-custom surface-subtle px-3.5 py-2 text-xs" />
             <button type="button" onclick="showAdmProdForm('')" class="btn-primary-custom rounded-xl px-4 py-2 text-xs font-bold cursor-pointer"><i class="fa-solid fa-plus mr-1"></i> Thêm sản phẩm</button>
           </div>
           <div class="space-y-2">
             ${products.map(product => {
               const stock = getInventoryCounts(product);
+              const encodedId = jsStr(product.id);
               return `<div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-custom surface-subtle p-3.5 text-xs">
                 <div>
                   <div><strong>#${escapeHtml(product.code)}</strong> – <strong>${escapeHtml(product.name)}</strong> ${product.hidden ? `<span class="text-rose-500 font-bold">[Đang ẩn]</span>` : ""}</div>
                   <div class="text-muted-custom">${escapeHtml(product.category)} · Giá: <strong class="text-rose-600">${formatVnd(product.price)}</strong> · Còn: <strong class="text-emerald-600">${stock.avail}</strong> · Đã bán: ${stock.sold}</div>
                 </div>
                 <div class="flex flex-wrap gap-1.5">
-                  <button type="button" onclick="admToggleFeat('${escapeHtml(product.id)}')" class="rounded-lg border border-custom surface-card px-2.5 py-1 font-semibold cursor-pointer">${product.feat ? "★ Ghim" : "☆ Ghim"}</button>
-                  <button type="button" onclick="showAdmProdForm('${escapeHtml(product.id)}')" class="rounded-lg border border-custom surface-card px-2.5 py-1 font-semibold cursor-pointer">Sửa &amp; Kho</button>
-                  <button type="button" onclick="admToggleHide('${escapeHtml(product.id)}')" class="rounded-lg border border-custom surface-card px-2.5 py-1 font-semibold cursor-pointer">${product.hidden ? "Hiện" : "Ẩn"}</button>
-                  <button type="button" onclick="admDeleteProduct('${escapeHtml(product.id)}')" class="rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-1 font-bold text-rose-500 cursor-pointer">Xóa</button>
+                  <button type="button" onclick="admToggleFeat(${encodedId})" class="rounded-lg border border-custom surface-card px-2.5 py-1 font-semibold cursor-pointer">${product.feat ? "★ Ghim" : "☆ Ghim"}</button>
+                  <button type="button" onclick="showAdmProdForm(${encodedId})" class="rounded-lg border border-custom surface-card px-2.5 py-1 font-semibold cursor-pointer">Sửa &amp; Kho</button>
+                  <button type="button" onclick="admToggleHide(${encodedId})" class="rounded-lg border border-custom surface-card px-2.5 py-1 font-semibold cursor-pointer">${product.hidden ? "Hiện" : "Ẩn"}</button>
+                  <button type="button" onclick="admDeleteProduct(${encodedId})" class="rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-1 font-bold text-rose-500 cursor-pointer">Xóa</button>
                 </div>
               </div>`;
             }).join("") || `<div class="text-xs text-muted-custom p-4">Không có sản phẩm phù hợp.</div>`}
@@ -2844,29 +2940,32 @@
           .sort((a, b) => Number(b.at || 0) - Number(a.at || 0));
         workspace.innerHTML = `
           <div class="flex flex-wrap gap-2 mb-3">
-            <input type="search" value="${escapeHtml(viewState.admQ)}" oninput="viewState.admQ=this.value; renderAdminView();" placeholder="Tìm mã đơn, email, mã SP..." class="flex-1 min-w-[200px] rounded-xl border border-custom surface-subtle px-3.5 py-2 text-xs" />
+            <input id="admSearchInput" type="search" value="${escapeHtml(viewState.admQ)}" oninput="viewState.admQ=this.value; renderAdminView();" placeholder="Tìm mã đơn, email, mã SP..." class="flex-1 min-w-[200px] rounded-xl border border-custom surface-subtle px-3.5 py-2 text-xs" />
             <select onchange="viewState.admSt=this.value; renderAdminView();" class="rounded-xl border border-custom surface-subtle px-3 py-2 text-xs">
               <option value="">Tất cả trạng thái</option>
-              ${Object.entries(ORDER_STATUS_LABELS).map(([key, label]) => `<option value="${key}" ${viewState.admSt === key ? "selected" : ""}>${escapeHtml(label)}</option>`).join("")}
+              ${Object.entries(ORDER_STATUS_LABELS).map(([key, label]) => `<option value="${escapeHtml(key)}" ${viewState.admSt === key ? "selected" : ""}>${escapeHtml(label)}</option>`).join("")}
             </select>
           </div>
           <div class="space-y-2">
-            ${orders.map(order => `
-              <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-custom surface-subtle p-3.5 text-xs">
-                <div>
-                  <div><strong>#${escapeHtml(order.id)}</strong> · ${escapeHtml(order.email || "")} · <strong>${escapeHtml(order.item?.code || "")}</strong></div>
-                  <div class="text-muted-custom">${new Date(order.at || Date.now()).toLocaleString("vi-VN")} · Trạng thái: <strong>${escapeHtml(ORDER_STATUS_LABELS[order.status] || order.status)}</strong> · <strong class="text-rose-600">${formatVnd(order.total)}</strong></div>
+            ${orders.map(order => {
+              const encodedId = jsStr(order.id);
+              return `
+                <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-custom surface-subtle p-3.5 text-xs">
+                  <div>
+                    <div><strong>#${escapeHtml(order.id)}</strong> · ${escapeHtml(order.email || "")} · <strong>${escapeHtml(order.item?.code || "")}</strong></div>
+                    <div class="text-muted-custom">${new Date(order.at || Date.now()).toLocaleString("vi-VN")} · Trạng thái: <strong>${escapeHtml(ORDER_STATUS_LABELS[order.status] || order.status)}</strong> · <strong class="text-rose-600">${formatVnd(order.total)}</strong></div>
+                  </div>
+                  <div class="flex flex-wrap gap-1.5">
+                    <button type="button" onclick="showOrderDetail(${encodedId})" class="rounded-lg border border-custom surface-card px-2.5 py-1 font-semibold cursor-pointer">Xem</button>
+                    ${["pending", "verifying"].includes(order.status) ? `<button type="button" onclick="admConfirmAndDeliver(${encodedId})" class="btn-primary-custom rounded-lg px-2.5 py-1 font-bold cursor-pointer">Duyệt &amp; giao</button>` : ""}
+                    ${["paid", "paid_unfulfilled"].includes(order.status) ? `<button type="button" onclick="admDeliverOrder(${encodedId})" class="btn-primary-custom rounded-lg px-2.5 py-1 font-bold cursor-pointer">Giao hàng</button>` : ""}
+                    ${order.status === "refund_pending" ? `<button type="button" onclick="admConfirmBankRefund(${encodedId})" class="rounded-lg bg-emerald-600 px-2.5 py-1 font-bold text-white cursor-pointer">Đã hoàn NH</button>` : ""}
+                    ${["pending", "verifying"].includes(order.status) ? `<button type="button" onclick="admCancelOrder(${encodedId}, false)" class="rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-1 font-bold text-rose-500 cursor-pointer">Hủy</button>` : ""}
+                    ${order.status === "done" && order.payMethod === "wallet" ? `<button type="button" onclick="admCancelOrder(${encodedId}, true)" class="rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-1 font-bold text-rose-500 cursor-pointer">Hoàn ví</button>` : ""}
+                  </div>
                 </div>
-                <div class="flex flex-wrap gap-1.5">
-                  <button type="button" onclick="showOrderDetail('${escapeHtml(order.id)}')" class="rounded-lg border border-custom surface-card px-2.5 py-1 font-semibold cursor-pointer">Xem</button>
-                  ${["pending", "verifying"].includes(order.status) ? `<button type="button" onclick="admConfirmAndDeliver('${escapeHtml(order.id)}')" class="btn-primary-custom rounded-lg px-2.5 py-1 font-bold cursor-pointer">Duyệt &amp; giao</button>` : ""}
-                  ${["paid", "paid_unfulfilled"].includes(order.status) ? `<button type="button" onclick="admDeliverOrder('${escapeHtml(order.id)}')" class="btn-primary-custom rounded-lg px-2.5 py-1 font-bold cursor-pointer">Giao hàng</button>` : ""}
-                  ${order.status === "refund_pending" ? `<button type="button" onclick="admConfirmBankRefund('${escapeHtml(order.id)}')" class="rounded-lg bg-emerald-600 px-2.5 py-1 font-bold text-white cursor-pointer">Đã hoàn NH</button>` : ""}
-                  ${["pending", "verifying"].includes(order.status) ? `<button type="button" onclick="admCancelOrder('${escapeHtml(order.id)}', false)" class="rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-1 font-bold text-rose-500 cursor-pointer">Hủy</button>` : ""}
-                  ${order.status === "done" && order.payMethod === "wallet" ? `<button type="button" onclick="admCancelOrder('${escapeHtml(order.id)}', true)" class="rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-1 font-bold text-rose-500 cursor-pointer">Hoàn ví</button>` : ""}
-                </div>
-              </div>
-            `).join("") || `<div class="text-xs text-muted-custom p-4">Chưa có đơn hàng nào.</div>`}
+              `;
+            }).join("") || `<div class="text-xs text-muted-custom p-4">Chưa có đơn hàng nào.</div>`}
           </div>
         `;
       } else if (viewState.admTab === "top") {
@@ -2875,15 +2974,16 @@
           .sort((a, b) => Number(b.at || 0) - Number(a.at || 0));
         workspace.innerHTML = `
           <div class="flex flex-wrap gap-2 mb-3">
-            <input type="search" value="${escapeHtml(viewState.admQ)}" oninput="viewState.admQ=this.value; renderAdminView();" placeholder="Tìm mã nạp, email, nội dung..." class="flex-1 min-w-[200px] rounded-xl border border-custom surface-subtle px-3.5 py-2 text-xs" />
+            <input id="admSearchInput" type="search" value="${escapeHtml(viewState.admQ)}" oninput="viewState.admQ=this.value; renderAdminView();" placeholder="Tìm mã nạp, email, nội dung..." class="flex-1 min-w-[200px] rounded-xl border border-custom surface-subtle px-3.5 py-2 text-xs" />
             <select onchange="viewState.admSt=this.value; renderAdminView();" class="rounded-xl border border-custom surface-subtle px-3 py-2 text-xs">
               <option value="">Tất cả trạng thái</option>
-              ${Object.entries(TOPUP_STATUS_LABELS).map(([key, label]) => `<option value="${key}" ${viewState.admSt === key ? "selected" : ""}>${escapeHtml(label)}</option>`).join("")}
+              ${Object.entries(TOPUP_STATUS_LABELS).map(([key, label]) => `<option value="${escapeHtml(key)}" ${viewState.admSt === key ? "selected" : ""}>${escapeHtml(label)}</option>`).join("")}
             </select>
           </div>
           <div class="space-y-2">
             ${topups.map(topup => {
               const receivedAmount = Number(topup.receiveAmount ?? topup.amount ?? 0);
+              const encodedId = jsStr(topup.id);
               return `<div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-custom surface-subtle p-3.5 text-xs">
                 <div>
                   <div><strong>#${escapeHtml(topup.id)}</strong> · ${escapeHtml(topup.email || "")} · ${topup.method === "card" ? `Thẻ ${escapeHtml(topup.telco || "")}` : "VietQR"}</div>
@@ -2891,9 +2991,9 @@
                 </div>
                 <div class="flex flex-wrap gap-1.5">
                   ${["pending", "verifying"].includes(topup.status) && topup.method === "card" ? `
-                    <button type="button" onclick="showAdmCardDetails('${escapeHtml(topup.id)}')" class="rounded-lg border border-custom surface-card px-2.5 py-1 font-semibold cursor-pointer">Xem thẻ</button>
-                    <button type="button" onclick="admApproveTopup('${escapeHtml(topup.id)}')" class="rounded-lg bg-emerald-600 px-2.5 py-1 font-bold text-white cursor-pointer">Duyệt +${formatVnd(receivedAmount)}</button>
-                    <button type="button" onclick="admRejectTopup('${escapeHtml(topup.id)}')" class="rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-1 font-bold text-rose-500 cursor-pointer">Từ chối</button>
+                    <button type="button" onclick="showAdmCardDetails(${encodedId})" class="rounded-lg border border-custom surface-card px-2.5 py-1 font-semibold cursor-pointer">Xem thẻ</button>
+                    <button type="button" onclick="admApproveTopup(${encodedId})" class="rounded-lg bg-emerald-600 px-2.5 py-1 font-bold text-white cursor-pointer">Duyệt +${formatVnd(receivedAmount)}</button>
+                    <button type="button" onclick="admRejectTopup(${encodedId})" class="rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-1 font-bold text-rose-500 cursor-pointer">Từ chối</button>
                   ` : `<span class="text-muted-custom">${escapeHtml(topup.adminNote || "")}</span>`}
                 </div>
               </div>`;
@@ -2904,24 +3004,27 @@
         const users = storeData.users.filter(u => !searchTerm || `${u.name || ""} ${u.email || ""}`.toLowerCase().includes(searchTerm));
         workspace.innerHTML = `
           <div class="mb-3">
-            <input type="search" value="${escapeHtml(viewState.admQ)}" oninput="viewState.admQ=this.value; renderAdminView();" placeholder="Tìm tên hoặc email thành viên..." class="w-full rounded-xl border border-custom surface-subtle px-3.5 py-2 text-xs" />
+            <input id="admSearchInput" type="search" value="${escapeHtml(viewState.admQ)}" oninput="viewState.admQ=this.value; renderAdminView();" placeholder="Tìm tên hoặc email thành viên..." class="w-full rounded-xl border border-custom surface-subtle px-3.5 py-2 text-xs" />
           </div>
           <div class="space-y-2">
-            ${users.map(member => `
-              <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-custom surface-subtle p-3.5 text-xs">
-                <div>
-                  <div><strong>${escapeHtml(member.name || "")}</strong> (${escapeHtml(member.email || "")}) · <span class="font-bold text-primary">${escapeHtml((member.role || "user").toUpperCase())}</span> ${member.locked ? `<span class="text-rose-500 font-bold">[Đã khóa]</span>` : ""}</div>
-                  <div class="text-muted-custom">Số dư ví: <strong class="text-emerald-600">${formatVnd(member.balance || 0)}</strong></div>
+            ${users.map(member => {
+              const encodedId = jsStr(member.id);
+              return `
+                <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-custom surface-subtle p-3.5 text-xs">
+                  <div>
+                    <div><strong>${escapeHtml(member.name || "")}</strong> (${escapeHtml(member.email || "")}) · <span class="font-bold text-primary">${escapeHtml((member.role || "user").toUpperCase())}</span> ${member.locked ? `<span class="text-rose-500 font-bold">[Đã khóa]</span>` : ""}</div>
+                    <div class="text-muted-custom">Số dư ví: <strong class="text-emerald-600">${formatVnd(member.balance || 0)}</strong></div>
+                  </div>
+                  <div class="flex flex-wrap gap-1.5">
+                    <button type="button" onclick="showAdmBalanceModal(${encodedId})" class="btn-primary-custom rounded-lg px-2.5 py-1 font-bold cursor-pointer">± Số dư</button>
+                    ${member.id !== getSignedInUser().id ? `
+                      <button type="button" onclick="admToggleRole(${encodedId})" class="rounded-lg border border-custom surface-card px-2.5 py-1 font-semibold cursor-pointer">${member.role === "admin" ? "Gỡ Admin" : "Cấp Admin"}</button>
+                      <button type="button" onclick="admToggleLock(${encodedId})" class="rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-1 font-bold text-rose-500 cursor-pointer">${member.locked ? "Mở khóa" : "Khóa"}</button>
+                    ` : ""}
+                  </div>
                 </div>
-                <div class="flex flex-wrap gap-1.5">
-                  <button type="button" onclick="showAdmBalanceModal('${escapeHtml(member.id)}')" class="btn-primary-custom rounded-lg px-2.5 py-1 font-bold cursor-pointer">± Số dư</button>
-                  ${member.id !== getSignedInUser().id ? `
-                    <button type="button" onclick="admToggleRole('${escapeHtml(member.id)}')" class="rounded-lg border border-custom surface-card px-2.5 py-1 font-semibold cursor-pointer">${member.role === "admin" ? "Gỡ Admin" : "Cấp Admin"}</button>
-                    <button type="button" onclick="admToggleLock('${escapeHtml(member.id)}')" class="rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-1 font-bold text-rose-500 cursor-pointer">${member.locked ? "Mở khóa" : "Khóa"}</button>
-                  ` : ""}
-                </div>
-              </div>
-            `).join("")}
+              `;
+            }).join("")}
           </div>
         `;
       } else if (viewState.admTab === "cfg") {
@@ -2931,6 +3034,7 @@
               <h3 class="text-sm font-bold">Thông tin cửa hàng</h3>
               <div><label class="block font-semibold mb-1">Tên shop</label><input name="shop" required value="${escapeHtml(storeData.cfg.shop || "")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-sm" /></div>
               <div><label class="block font-semibold mb-1">Hotline</label><input name="hotline" value="${escapeHtml(storeData.cfg.hotline || "")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-sm" /></div>
+              <div><label class="block font-semibold mb-1">Link Telegram hỗ trợ</label><input name="telegram" placeholder="https://t.me/ten_ban" value="${escapeHtml(storeData.cfg.telegram || "")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-sm" /></div>
               <div><label class="block font-semibold mb-1">Link Logo</label><input name="logo" value="${escapeHtml(storeData.cfg.logo || "")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-sm" /></div>
               <div><label class="block font-semibold mb-1">Tiêu đề danh mục</label><input name="heroTitle" value="${escapeHtml(storeData.cfg.heroTitle || "")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-sm" /></div>
               <div><label class="block font-semibold mb-1">Mô tả</label><input name="heroSub" value="${escapeHtml(storeData.cfg.heroSub || "")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-sm" /></div>
@@ -2973,7 +3077,7 @@
           <h3 class="text-base font-bold">${isEdit ? "Cập nhật sản phẩm & kho" : "Đăng sản phẩm mới"}</h3>
           <button type="button" onclick="closeActionModal()" class="h-8 w-8 rounded-lg border border-custom flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
         </div>
-        <form onsubmit="handleSaveProductForm(event, '${escapeHtml(productId || "")}')" class="space-y-3 text-xs">
+        <form onsubmit="handleSaveProductForm(event, ${jsStr(productId || "")})" class="space-y-3 text-xs">
           <div class="grid gap-2.5 sm:grid-cols-2">
             <div><label class="block font-semibold mb-1">Mã SP / Acc</label><input name="code" required value="${escapeHtml(product?.code || "")}" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm" /></div>
             <div><label class="block font-semibold mb-1">Danh mục</label><select name="category" required class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm">${categories.map(cat => `<option value="${escapeHtml(cat)}" ${product?.category === cat ? "selected" : ""}>${escapeHtml(cat)}</option>`).join("")}</select></div>
@@ -3056,6 +3160,7 @@
       const body = {
         shop: String(formData.get("shop") || "").trim(),
         hotline: String(formData.get("hotline") || "").trim(),
+        telegram: String(formData.get("telegram") || "").trim(),
         logo: String(formData.get("logo") || "").trim(),
         heroTitle: String(formData.get("heroTitle") || "").trim(),
         heroSub: String(formData.get("heroSub") || "").trim(),
@@ -3210,7 +3315,7 @@
           <h3 class="text-base font-bold">Điều chỉnh số dư: ${escapeHtml(member.name || member.email)}</h3>
           <button type="button" onclick="closeActionModal()" class="h-8 w-8 rounded-lg border border-custom flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
         </div>
-        <form onsubmit="handleAdmBalanceSubmit(event, '${escapeHtml(targetUserId)}')" class="space-y-3 text-xs">
+        <form onsubmit="handleAdmBalanceSubmit(event, ${jsStr(targetUserId)})" class="space-y-3 text-xs">
           <div><label class="block font-semibold mb-1">Số tiền điều chỉnh (nhập số âm để trừ)</label><input name="delta" type="number" step="1000" required placeholder="Ví dụ: 50000 hoặc -20000" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm" /></div>
           <div><label class="block font-semibold mb-1">Lý do</label><input name="reason" value="Admin điều chỉnh số dư" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm" /></div>
           <button type="submit" class="btn-primary-custom w-full rounded-xl py-2.5 text-sm font-bold cursor-pointer">Xác nhận</button>
@@ -3267,10 +3372,12 @@
         exportedAt: Date.now()
       };
       const blob = new Blob([JSON.stringify(backupPayload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
-      link.href = URL.createObjectURL(blob);
+      link.href = url;
       link.download = `arus-backup-${new Date().toISOString().slice(0, 10)}.json`;
       link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
       showToast("Đã xuất file sao lưu JSON");
     }
 
@@ -3292,9 +3399,29 @@
       event.target.value = "";
     }
 
-    function copyText(text) {
-      navigator.clipboard?.writeText(text);
-      showToast("Đã sao chép: " + text);
+    async function copyText(text) {
+      const value = String(text ?? "");
+      let ok = false;
+      try {
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(value);
+          ok = true;
+        }
+      } catch {}
+      if (!ok) {
+        try {
+          const ta = document.createElement("textarea");
+          ta.value = value;
+          ta.setAttribute("readonly", "");
+          ta.style.cssText = "position:fixed;top:-1000px;opacity:0;";
+          document.body.appendChild(ta);
+          ta.select();
+          ok = document.execCommand("copy");
+          ta.remove();
+        } catch {}
+      }
+      if (ok) showStatusAlert("success", "Đã sao chép", "Nội dung đã được lưu vào bộ nhớ tạm.", 1800);
+      else showStatusAlert("error", "Không thể sao chép", "Trình duyệt chặn sao chép, vui lòng sao chép thủ công.");
     }
 
     function getItemsForTab(tabKey) {
@@ -3325,10 +3452,12 @@
         const stock = getInventoryCounts(item);
         const isFree = Number(item.price || 0) === 0;
         const canAction = isFree ? Boolean(item.downloadUrl) || stock.avail > 0 : stock.avail > 0;
-        const thumbUrl = (item.imgs && item.imgs[0]) || storeData.cfg.logo || DEFAULT_CONFIG.logo;
-        const actionBtn = isFree && item.downloadUrl
-          ? `<a href="${escapeHtml(item.downloadUrl)}" target="_blank" rel="noopener noreferrer" class="btn-primary-custom rounded-lg px-2.5 py-1 font-bold inline-block">Tải / Nhận</a>`
-          : `<button type="button" onclick="showCheckout('${escapeHtml(item.id)}')" ${canAction ? "" : "disabled"} class="btn-primary-custom rounded-lg px-2.5 py-1 font-bold cursor-pointer">${canAction ? (isFree ? "Nhận ngay" : "Mua ngay") : "Hết"}</button>`;
+        const thumbUrl = safeUrl((item.imgs && item.imgs[0]) || storeData.cfg.logo, DEFAULT_CONFIG.logo);
+        const safeDl = safeUrl(item.downloadUrl, "");
+        const encodedId = jsStr(item.id);
+        const actionBtn = isFree && safeDl
+          ? `<a href="${escapeHtml(safeDl)}" target="_blank" rel="noopener noreferrer" class="btn-primary-custom rounded-lg px-2.5 py-1 font-bold inline-block">Tải / Nhận</a>`
+          : `<button type="button" onclick="showCheckout(${encodedId})" ${canAction ? "" : "disabled"} class="btn-primary-custom rounded-lg px-2.5 py-1 font-bold cursor-pointer">${canAction ? (isFree ? "Nhận ngay" : "Mua ngay") : "Hết"}</button>`;
 
         return `
           <div class="rounded-2xl border border-custom surface-subtle p-3.5 flex flex-col gap-2.5">
@@ -3343,7 +3472,7 @@
             <div class="mt-auto pt-2 flex items-center justify-between border-t border-custom/60 text-xs">
               <span class="font-extrabold ${isFree ? "text-emerald-600" : "text-rose-600"} tabular-nums">${isFree ? "Miễn phí" : formatVnd(item.price)}</span>
               <div class="flex items-center gap-2">
-                <button type="button" onclick="showProductDetail('${escapeHtml(item.id)}')" class="rounded-lg border border-custom surface-card px-2.5 py-1 font-semibold cursor-pointer">Chi tiết</button>
+                <button type="button" onclick="showProductDetail(${encodedId})" class="rounded-lg border border-custom surface-card px-2.5 py-1 font-semibold cursor-pointer">Chi tiết</button>
                 ${actionBtn}
               </div>
             </div>
@@ -3382,18 +3511,19 @@
         const stock = getInventoryCounts(product);
         const isFree = Number(product.price || 0) === 0;
         const inStock = stock.avail > 0;
-        const thumbUrl = (product.imgs && product.imgs[0]) || storeData.cfg.logo || DEFAULT_CONFIG.logo;
+        const thumbUrl = safeUrl((product.imgs && product.imgs[0]) || storeData.cfg.logo, DEFAULT_CONFIG.logo);
+        const encodedId = jsStr(product.id);
         return `
           <div class="flex h-full flex-col gap-2.5 rounded-2xl border border-custom surface-subtle p-2.5">
-            <div onclick="showProductDetail('${escapeHtml(product.id)}')" class="relative aspect-video w-full overflow-hidden rounded-xl border border-custom/60 surface-card cursor-pointer">
+            <div onclick="showProductDetail(${encodedId})" class="relative aspect-video w-full overflow-hidden rounded-xl border border-custom/60 surface-card cursor-pointer">
               <img src="${escapeHtml(thumbUrl)}" alt="${escapeHtml(product.name)}" loading="lazy" class="h-full w-full object-cover" />
               <span class="absolute top-2 left-2 rounded-md ${inStock ? "bg-emerald-600" : "bg-rose-600"} px-2 py-0.5 text-[10px] font-bold text-white">${inStock ? `Còn ${stock.avail} acc` : "Hết acc"}</span>
             </div>
             <div class="flex flex-1 flex-col gap-1 px-0.5">
-              <h3 onclick="showProductDetail('${escapeHtml(product.id)}')" class="line-clamp-2 text-xs sm:text-sm font-bold cursor-pointer hover:text-primary">${escapeHtml(product.name)}</h3>
+              <h3 onclick="showProductDetail(${encodedId})" class="line-clamp-2 text-xs sm:text-sm font-bold cursor-pointer hover:text-primary">${escapeHtml(product.name)}</h3>
               <div class="mt-auto flex items-center justify-between pt-1.5 text-xs">
                 <span class="font-extrabold ${isFree ? "text-emerald-600" : "text-rose-600"} tabular-nums">${isFree ? "Miễn phí" : formatVnd(product.price)}</span>
-                <button type="button" onclick="showCheckout('${escapeHtml(product.id)}')" ${inStock ? "" : "disabled"} class="font-bold text-primary hover:underline disabled:opacity-45 cursor-pointer">${inStock ? (isFree ? "Nhận acc" : "Mua acc") : "Hết"}</button>
+                <button type="button" onclick="showCheckout(${encodedId})" ${inStock ? "" : "disabled"} class="font-bold text-primary hover:underline disabled:opacity-45 cursor-pointer">${inStock ? (isFree ? "Nhận acc" : "Mua acc") : "Hết"}</button>
               </div>
             </div>
           </div>
@@ -3413,9 +3543,15 @@
         if (viewState.activeTab === "acc-stock") renderAccStockView();
         if (viewState.activeTab === "leaderboard") renderLeaderboardView();
         if (viewState.activeTab === "tut-trick") renderTutTrickView();
-        if (viewState.activeTab === "account") renderAccountView();
+        if (viewState.activeTab === "account") {
+          if (isEditingIn("accountTabBody")) renderSkippedWhileEditing = true;
+          else renderAccountView();
+        }
         if (viewState.activeTab === "contact") renderContactView();
-        if (viewState.activeTab === "admin") renderAdminView();
+        if (viewState.activeTab === "admin") {
+          if (isEditingIn("adminWorkspaceBody")) renderSkippedWhileEditing = true;
+          else renderAdminView();
+        }
       }, 70);
     }
 
@@ -3439,13 +3575,20 @@
     }
 
     function subscribeUserData(userId, isAdminUser) {
+      const nextKey = userId ? `${userId}:${isAdminUser ? "admin" : "user"}` : "";
+      if (nextKey && nextKey === subscribedUserScopeKey && userSubscriptions.length) {
+        return;
+      }
+
       while (userSubscriptions.length) {
         try { userSubscriptions.pop()(); } catch {}
       }
+      subscribedUserScopeKey = nextKey;
       storeData.orders = [];
       storeData.topups = [];
       storeData.users = [];
       storeData.adminLogs = [];
+
       if (!userId || !window.FB?.ready) {
         isUserSyncLoading = false;
         scheduleRender();
@@ -3521,6 +3664,7 @@
         isProfileLoading = false;
         isUserSyncLoading = false;
         currentSessionUser = null;
+        subscribedUserScopeKey = "";
         subscribeUserData(null, false);
         scheduleRender();
         return;
@@ -3537,7 +3681,7 @@
           const prevBalance = Number(currentSessionUser?.balance || 0);
           currentSessionUser = docSnap.exists()
             ? { id: fbUser.uid, ...docSnap.data() }
-            : { id: fbUser.uid, email: fbUser.email, name: fbUser.displayName || fbUser.email, balance: 0, role: "user", joined: Date.now() };
+            : { id: fbUser.uid, email: fbUser.email, name: fbUser.displayName || fbUser.email, balance: 0, role: "user", admin: false, joined: Date.now() };
 
           const newBalance = Number(currentSessionUser.balance || 0);
           if (!firstProfileLoad && newBalance > prevBalance) {
@@ -3545,11 +3689,9 @@
             showStatusAlert("success", "Số dư ví đã cập nhật", `Tài khoản vừa được cộng +${formatVnd(diff)}.`);
           }
 
-          if (firstProfileLoad) {
-            firstProfileLoad = false;
-            const isAdminUser = currentSessionUser.admin === true || currentSessionUser.role === "admin";
-            subscribeUserData(fbUser.uid, isAdminUser);
-          }
+          firstProfileLoad = false;
+          const isAdminUser = currentSessionUser.admin === true || currentSessionUser.role === "admin";
+          subscribeUserData(fbUser.uid, isAdminUser);
           scheduleRender();
         },
         err => {
@@ -3557,14 +3699,17 @@
           isProfileLoading = false;
           isUserSyncLoading = false;
           currentSessionUser = null;
+          subscribedUserScopeKey = "";
           subscribeUserData(null, false);
           scheduleRender();
         }
       );
     }
 
+    let appInitialized = false;
     function initializeAppListeners() {
-      if (!window.FB?.ready) return;
+      if (!window.FB?.ready || appInitialized) return;
+      appInitialized = true;
       subscribePublicData();
       window.FB.fns.onAuthStateChanged(window.FB.auth, handleAuthStateChange);
       scheduleRender();
@@ -3574,6 +3719,49 @@
     renderBanners();
     renderCatalog();
     window.addEventListener("fb-ready", initializeAppListeners);
+
+    document.addEventListener("keydown", event => {
+      if (event.key !== "Escape") return;
+      const modal = document.getElementById("actionModal");
+      if (modal && !modal.classList.contains("hidden")) {
+        closeActionModal();
+        return;
+      }
+      const drawer = document.getElementById("mobileDrawer");
+      if (drawer && !drawer.classList.contains("hidden")) toggleMobileDrawer(false);
+    });
+
+    document.addEventListener("focusout", () => {
+      if (!renderSkippedWhileEditing) return;
+      setTimeout(() => {
+        if (renderSkippedWhileEditing && !isEditingIn("adminWorkspaceBody") && !isEditingIn("accountTabBody")) {
+          renderSkippedWhileEditing = false;
+          scheduleRender();
+        }
+      }, 150);
+    });
+
+    window.addEventListener("unhandledrejection", event => {
+      if (!event.reason) return;
+      console.error(event.reason);
+      showStatusAlert("error", "Đã xảy ra lỗi", event.reason.message || "Đã có lỗi xảy ra, vui lòng thử lại.");
+      event.preventDefault();
+    });
+
+    document.addEventListener("error", event => {
+      const el = event.target;
+      if (el && el.tagName === "IMG" && !el.dataset.fallbackApplied) {
+        el.dataset.fallbackApplied = "1";
+        el.src = DEFAULT_CONFIG.logo;
+      }
+    }, true);
+
+    setTimeout(() => {
+      if (!window.FB?.ready) {
+        firebaseLoadFailed = true;
+        renderCatalog();
+      }
+    }, 8000);
     if (window.FB?.ready) initializeAppListeners();
     setInterval(() => {
       if (viewState.activeTab === "home") nextBanner();
