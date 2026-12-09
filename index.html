@@ -125,6 +125,54 @@
       width: 100%;
       min-width: 0;
     }
+
+    html.theme-transitioning,
+    html.theme-transitioning *,
+    html.theme-transitioning *::before,
+    html.theme-transitioning *::after {
+      transition: background-color 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+                  color 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.32s cubic-bezier(0.22, 1, 0.36, 1) !important;
+    }
+
+    @keyframes tabEnterSmooth {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .tab-view-enter {
+      animation: tabEnterSmooth 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    button,
+    a[href],
+    [role="button"] {
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    button:active:not(:disabled),
+    [role="button"]:active {
+      transform: scale(0.975);
+      transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .mobile-nav-btn i,
+    .mobile-nav-btn span {
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), color 0.2s ease;
+    }
+
+    .mobile-nav-btn:active i,
+    .mobile-nav-btn:active span {
+      transform: scale(0.92);
+    }
   </style>
 </head>
 <body class="min-h-dvh flex flex-col text-sm antialiased">
@@ -892,23 +940,52 @@
       document.getElementById("mobileDrawer").classList.toggle("hidden", !isOpen);
     }
 
+    let themeTransitionTimer = null;
+
     function setThemeMode(mode) {
-      viewState.theme = mode === "dark" ? "dark" : "light";
+      const nextTheme = mode === "dark" ? "dark" : "light";
+      if (viewState.theme === nextTheme) {
+        applyShellSettings();
+        return;
+      }
+      const rootEl = document.documentElement;
+      rootEl.classList.add("theme-transitioning");
+      void rootEl.offsetWidth;
+      viewState.theme = nextTheme;
       localStorage.setItem("theme", viewState.theme);
       applyShellSettings();
+      clearTimeout(themeTransitionTimer);
+      themeTransitionTimer = setTimeout(() => {
+        rootEl.classList.remove("theme-transitioning");
+      }, 380);
     }
 
     function toggleTheme() {
       setThemeMode(viewState.theme === "light" ? "dark" : "light");
     }
 
+    function playTabEntrance(el) {
+      if (!el) return;
+      el.classList.remove("tab-view-enter");
+      void el.offsetWidth;
+      el.classList.add("tab-view-enter");
+    }
+
     function setActiveTab(tab) {
       viewState.activeTab = tab;
       ["home", "topup", "free-services", "apps-files", "acc-stock", "leaderboard", "tut-trick", "account", "contact", "admin"].forEach(section => {
         const el = document.getElementById("view-" + section);
-        if (el) el.classList.toggle("hidden", section !== tab);
+        if (el) {
+          const isTarget = section === tab;
+          el.classList.toggle("hidden", !isTarget);
+          if (isTarget) playTabEntrance(el);
+        }
       });
-      document.getElementById("heroBannerSection").classList.toggle("hidden", tab !== "home");
+      const heroEl = document.getElementById("heroBannerSection");
+      const heroHidden = tab !== "home";
+      heroEl.classList.toggle("hidden", heroHidden);
+      if (!heroHidden) playTabEntrance(heroEl);
+
       document.getElementById("maintenanceBanner").classList.toggle("hidden", !storeData.cfg.maint);
       renderNavigationAndHeader();
       if (tab === "home") renderCatalog();
@@ -1867,7 +1944,7 @@
         `);
         return;
       }
-      const qrUrl = buildVietQrImageUrl(topup.amount, topup.memo);
+      const qrUrl = buildSepayQrImageUrl(topup.amount, topup.memo);
       openModalDialog(`
         <div class="flex items-center justify-between">
           <h3 class="text-base font-bold">Quét mã QR nạp tiền #${escapeHtml(topup.id)}</h3>
@@ -1892,11 +1969,35 @@
       return `${prefix}${uidTag}`;
     }
 
+    const SEPAY_DEFAULT_QR_URL = "https://vietqr.app/img?bank=VietinBank&acc=101885178837&template=compact&des=SEVQR&showinfo=true&holder=HOANG%20TRONG%20LICH";
+
+    function buildSepayQrImageUrl(amount = 0, memo = "SEVQR") {
+      const cfg = storeData.cfg || {};
+      const bank = (cfg.bankId || cfg.bankName || "VietinBank").trim();
+      const acc = (cfg.bankAcc || "101885178837").trim();
+      if (!acc) return "";
+      const holder = (cfg.bankOwner || "HOANG TRONG LICH").trim();
+      const des = (memo || "SEVQR").trim();
+      const amt = Number(amount || 0);
+      const isDefaultInfo =
+        bank.toLowerCase() === "vietinbank" &&
+        acc === "101885178837" &&
+        holder.toUpperCase() === "HOANG TRONG LICH" &&
+        des.toUpperCase() === "SEVQR" &&
+        amt <= 0;
+      if (isDefaultInfo) {
+        return SEPAY_DEFAULT_QR_URL;
+      }
+      const params = new URLSearchParams({ bank, acc, template: "compact", des, showinfo: "true", holder });
+      if (amt > 0) params.set("amount", String(amt));
+      return `https://vietqr.app/img?${params.toString()}`;
+    }
+
     function renderSepayAutoPanel(user) {
       const panel = document.getElementById("sepayAutoPanel");
       if (!panel || !user) return;
       const memo = getSepayMemoCode(user);
-      const qrUrl = buildVietQrImageUrl(0, memo);
+      const qrUrl = buildSepayQrImageUrl(0, memo);
       panel.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-custom/70 pb-3">
           <div class="flex items-center gap-2">
