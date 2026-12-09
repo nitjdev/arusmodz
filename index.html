@@ -53,22 +53,10 @@
       transition: background-color 0.2s ease, color 0.2s ease;
     }
 
-    .surface-card {
-      background-color: var(--surface);
-      border-color: var(--border);
-    }
-
-    .surface-subtle {
-      background-color: var(--surface-subtle);
-    }
-
-    .text-muted-custom {
-      color: var(--muted);
-    }
-
-    .border-custom {
-      border-color: var(--border);
-    }
+    .surface-card { background-color: var(--surface); border-color: var(--border); }
+    .surface-subtle { background-color: var(--surface-subtle); }
+    .text-muted-custom { color: var(--muted); }
+    .border-custom { border-color: var(--border); }
 
     .btn-primary-custom {
       background: linear-gradient(135deg, var(--primary) 0%, var(--primary-hover) 100%);
@@ -76,328 +64,84 @@
       box-shadow: 0 6px 16px -4px rgba(2, 132, 199, 0.42);
       transition: transform 0.15s ease, filter 0.15s ease;
     }
+    .btn-primary-custom:hover:not(:disabled) { filter: brightness(1.06); }
+    .btn-primary-custom:active:not(:disabled) { transform: scale(0.98); }
+    .btn-primary-custom:disabled { opacity: 0.45; cursor: not-allowed; }
 
-    .btn-primary-custom:hover:not(:disabled) {
-      filter: brightness(1.06);
-    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-    .btn-primary-custom:active:not(:disabled) {
-      transform: scale(0.98);
-    }
+    .shake-err { animation: shakeX 0.3s ease; border-color: #EF4444 !important; }
+    @keyframes shakeX { 20%, 60% { transform: translateX(-3px); } 40%, 80% { transform: translateX(3px); } }
 
-    .btn-primary-custom:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
-    }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
-    }
-
-    .shake-err {
-      animation: shakeX 0.3s ease;
-      border-color: #EF4444 !important;
-    }
-
-    @keyframes shakeX {
-      20%, 60% { transform: translateX(-3px); }
-      40%, 80% { transform: translateX(3px); }
-    }
-
-    html.theme-transitioning,
-    html.theme-transitioning *,
-    html.theme-transitioning *::before,
-    html.theme-transitioning *::after {
-      transition: background-color 0.34s cubic-bezier(0.22, 1, 0.36, 1),
-                  color 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-                  border-color 0.32s cubic-bezier(0.22, 1, 0.36, 1),
-                  box-shadow 0.32s cubic-bezier(0.22, 1, 0.36, 1) !important;
+    html.theme-transitioning, html.theme-transitioning *, html.theme-transitioning *::before, html.theme-transitioning *::after {
+      transition: background-color 0.34s cubic-bezier(0.22, 1, 0.36, 1), color 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.32s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.32s cubic-bezier(0.22, 1, 0.36, 1) !important;
     }
 
     .border-custom\/60 { border-color: color-mix(in srgb, var(--border) 60%, transparent); }
     .border-custom\/70 { border-color: color-mix(in srgb, var(--border) 70%, transparent); }
 
-    @keyframes tabEnterSmooth {
-      from {
-        opacity: 0;
-        transform: translateY(8px);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
+    @keyframes tabEnterSmooth { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .tab-view-enter { animation: tabEnterSmooth 0.26s cubic-bezier(0.22, 1, 0.36, 1) both; }
 
-    .tab-view-enter {
-      animation: tabEnterSmooth 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
-    }
+    button, a[href], [role="button"] { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+    button:active:not(:disabled), [role="button"]:active { transform: scale(0.975); transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1); }
 
-    button,
-    a[href],
-    [role="button"] {
-      -webkit-tap-highlight-color: transparent;
-      touch-action: manipulation;
-    }
-
-    button:active:not(:disabled),
-    [role="button"]:active {
-      transform: scale(0.975);
-      transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    .mobile-nav-btn i,
-    .mobile-nav-btn span {
-      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), color 0.2s ease;
-    }
-
-    .mobile-nav-btn:active i,
-    .mobile-nav-btn:active span {
-      transform: scale(0.92);
-    }
+    .mobile-nav-btn i, .mobile-nav-btn span { transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), color 0.2s ease; }
+    .mobile-nav-btn:active i, .mobile-nav-btn:active span { transform: scale(0.92); }
 
     #status-toast-container {
-      position: fixed;
-      top: 20px;
-      right: 20px;
-      z-index: 99999;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      max-width: 360px;
-      width: calc(100% - 32px);
-      pointer-events: none;
+      position: fixed; top: 20px; right: 20px; z-index: 99999; display: flex; flex-direction: column; gap: 10px; max-width: 360px; width: calc(100% - 32px); pointer-events: none;
     }
-
     .status-toast {
-      pointer-events: auto;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 13px 15px;
-      border-radius: 14px;
-      background: var(--surface);
-      color: var(--text);
-      border: 1px solid var(--border);
-      box-shadow: 0 14px 32px -6px rgba(15, 23, 42, 0.22);
-      animation: statusToastIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-      position: relative;
-      overflow: hidden;
+      pointer-events: auto; display: flex; align-items: center; gap: 12px; padding: 13px 15px; border-radius: 14px; background: var(--surface); color: var(--text); border: 1px solid var(--border); box-shadow: 0 14px 32px -6px rgba(15, 23, 42, 0.22); animation: statusToastIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards; position: relative; overflow: hidden;
     }
-
-    html[data-theme="dark"] .status-toast {
-      background: rgba(13, 27, 46, 0.94);
-      backdrop-filter: blur(14px);
-      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
-    }
-
-    .status-toast.hiding {
-      animation: statusToastOut 0.26s ease forwards;
-    }
-
-    .status-toast.success {
-      border-color: rgba(34, 197, 94, 0.55);
-      box-shadow: 0 12px 28px -6px rgba(34, 197, 94, 0.25);
-    }
-
-    .status-toast.error {
-      border-color: rgba(239, 68, 68, 0.55);
-      box-shadow: 0 12px 28px -6px rgba(239, 68, 68, 0.25);
-    }
-
-    .toast-icon-wrap {
-      width: 34px;
-      height: 34px;
-      min-width: 34px;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .status-toast.success .toast-icon-wrap {
-      background: rgba(34, 197, 94, 0.14);
-      color: #16a34a;
-    }
-
-    html[data-theme="dark"] .status-toast.success .toast-icon-wrap {
-      color: #4ade80;
-    }
-
-    .status-toast.error .toast-icon-wrap {
-      background: rgba(239, 68, 68, 0.14);
-      color: #dc2626;
-    }
-
-    html[data-theme="dark"] .status-toast.error .toast-icon-wrap {
-      color: #f87171;
-    }
-
-    .toast-svg {
-      width: 20px;
-      height: 20px;
-    }
-
-    .toast-circle {
-      stroke-dasharray: 63;
-      stroke-dashoffset: 63;
-      animation: drawCircle 0.42s ease forwards;
-    }
-
-    .toast-check,
-    .toast-cross {
-      stroke-dasharray: 30;
-      stroke-dashoffset: 30;
-      animation: drawStroke 0.32s 0.18s ease forwards;
-    }
-
-    .toast-content {
-      flex: 1;
-      min-width: 0;
-      line-height: 1.35;
-    }
-
-    .toast-title {
-      font-size: 13px;
-      font-weight: 800;
-      margin-bottom: 2px;
-    }
-
-    .status-toast.success .toast-title {
-      color: #16a34a;
-    }
-
-    html[data-theme="dark"] .status-toast.success .toast-title {
-      color: #4ade80;
-    }
-
-    .status-toast.error .toast-title {
-      color: #dc2626;
-    }
-
-    html[data-theme="dark"] .status-toast.error .toast-title {
-      color: #f87171;
-    }
-
-    .toast-desc {
-      font-size: 12px;
-      color: var(--muted);
-      word-break: break-word;
-    }
-
-    .toast-close {
-      background: transparent;
-      border: none;
-      color: var(--muted);
-      cursor: pointer;
-      font-size: 16px;
-      padding: 4px;
-      line-height: 1;
-    }
-
-    .toast-close:hover {
-      color: var(--text);
-    }
-
-    .toast-bar {
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      height: 3px;
-      width: 100%;
-      transform-origin: left;
-      animation: toastProgress var(--duration, 3400ms) linear forwards;
-    }
-
-    .status-toast.success .toast-bar {
-      background: linear-gradient(90deg, #16a34a, #4ade80);
-    }
-
-    .status-toast.error .toast-bar {
-      background: linear-gradient(90deg, #dc2626, #f87171);
-    }
-
-    .btn-logout-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      border-radius: 12px;
-      border: 1px solid rgba(239, 68, 68, 0.42);
-      background: rgba(239, 68, 68, 0.09);
-      color: #ef4444;
-      font-weight: 700;
-      transition: all 0.2s ease;
-    }
-
-    .btn-logout-pill:hover {
-      background: rgba(239, 68, 68, 0.17);
-      border-color: #ef4444;
-      color: #dc2626;
-    }
-
-    html[data-theme="dark"] .btn-logout-pill:hover {
-      color: #fca5a5;
-    }
-
-    @keyframes drawCircle {
-      to { stroke-dashoffset: 0; }
-    }
-
-    @keyframes drawStroke {
-      to { stroke-dashoffset: 0; }
-    }
-
-    @keyframes statusToastIn {
-      from {
-        opacity: 0;
-        transform: translateX(26px) scale(0.96);
-      }
-      to {
-        opacity: 1;
-        transform: translateX(0) scale(1);
-      }
-    }
-
-    @keyframes statusToastOut {
-      to {
-        opacity: 0;
-        transform: translateX(26px) scale(0.96);
-      }
-    }
-
-    @keyframes toastProgress {
-      from { transform: scaleX(1); }
-      to { transform: scaleX(0); }
-    }
+    html[data-theme="dark"] .status-toast { background: rgba(13, 27, 46, 0.94); backdrop-filter: blur(14px); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55); }
+    .status-toast.hiding { animation: statusToastOut 0.26s ease forwards; }
+    .status-toast.success { border-color: rgba(34, 197, 94, 0.55); box-shadow: 0 12px 28px -6px rgba(34, 197, 94, 0.25); }
+    .status-toast.error { border-color: rgba(239, 68, 68, 0.55); box-shadow: 0 12px 28px -6px rgba(239, 68, 68, 0.25); }
+    .toast-icon-wrap { width: 34px; height: 34px; min-width: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+    .status-toast.success .toast-icon-wrap { background: rgba(34, 197, 94, 0.14); color: #16a34a; }
+    html[data-theme="dark"] .status-toast.success .toast-icon-wrap { color: #4ade80; }
+    .status-toast.error .toast-icon-wrap { background: rgba(239, 68, 68, 0.14); color: #dc2626; }
+    html[data-theme="dark"] .status-toast.error .toast-icon-wrap { color: #f87171; }
+    .toast-svg { width: 20px; height: 20px; }
+    .toast-circle { stroke-dasharray: 63; stroke-dashoffset: 63; animation: drawCircle 0.42s ease forwards; }
+    .toast-check, .toast-cross { stroke-dasharray: 30; stroke-dashoffset: 30; animation: drawStroke 0.32s 0.18s ease forwards; }
+    .toast-content { flex: 1; min-width: 0; line-height: 1.35; }
+    .toast-title { font-size: 13px; font-weight: 800; margin-bottom: 2px; }
+    .status-toast.success .toast-title { color: #16a34a; }
+    html[data-theme="dark"] .status-toast.success .toast-title { color: #4ade80; }
+    .status-toast.error .toast-title { color: #dc2626; }
+    html[data-theme="dark"] .status-toast.error .toast-title { color: #f87171; }
+    .toast-desc { font-size: 12px; color: var(--muted); word-break: break-word; }
+    .toast-close { background: transparent; border: none; color: var(--muted); cursor: pointer; font-size: 16px; padding: 4px; line-height: 1; }
+    .toast-close:hover { color: var(--text); }
+    .toast-bar { position: absolute; bottom: 0; left: 0; height: 3px; width: 100%; transform-origin: left; animation: toastProgress var(--duration, 3400ms) linear forwards; }
+    .status-toast.success .toast-bar { background: linear-gradient(90deg, #16a34a, #4ade80); }
+    .status-toast.error .toast-bar { background: linear-gradient(90deg, #dc2626, #f87171); }
+    .btn-logout-pill { display: inline-flex; align-items: center; gap: 6px; border-radius: 12px; border: 1px solid rgba(239, 68, 68, 0.42); background: rgba(239, 68, 68, 0.09); color: #ef4444; font-weight: 700; transition: all 0.2s ease; }
+    .btn-logout-pill:hover { background: rgba(239, 68, 68, 0.17); border-color: #ef4444; color: #dc2626; }
+    html[data-theme="dark"] .btn-logout-pill:hover { color: #fca5a5; }
+    @keyframes drawCircle { to { stroke-dashoffset: 0; } }
+    @keyframes drawStroke { to { stroke-dashoffset: 0; } }
+    @keyframes statusToastIn { from { opacity: 0; transform: translateX(26px) scale(0.96); } to { opacity: 1; transform: translateX(0) scale(1); } }
+    @keyframes statusToastOut { to { opacity: 0; transform: translateX(26px) scale(0.96); } }
+    @keyframes toastProgress { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 
     @media (max-width: 640px) {
-      #filterBarCard > div {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 6px;
-      }
-      #filterBarCard select,
-      #filterBarCard button {
-        min-width: 0;
-        min-height: 40px;
-        padding-left: 6px;
-        padding-right: 6px;
-        font-size: 11px;
-      }
-      #filterBarCard select {
-        text-overflow: ellipsis;
-      }
-      #status-toast-container {
-        top: auto;
-        bottom: calc(70px + env(safe-area-inset-bottom, 0px));
-        right: 12px;
-        left: 12px;
-        max-width: none;
-        width: auto;
-      }
+      #filterBarCard > div { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+      #filterBarCard select, #filterBarCard button { min-width: 0; min-height: 40px; padding-left: 6px; padding-right: 6px; font-size: 11px; }
+      #filterBarCard select { text-overflow: ellipsis; }
+      #status-toast-container { top: auto; bottom: calc(70px + env(safe-area-inset-bottom, 0px)); right: 12px; left: 12px; max-width: none; width: auto; }
     }
+    .adm-tab-btn { padding: 6px 10px; border-radius: 10px; font-size: 11px; font-weight: 700; cursor: pointer; border: 1px solid var(--border); background: var(--surface-subtle); }
+    .adm-tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .acc-tab-btn { padding: 6px 10px; border-radius: 10px; font-size: 11px; font-weight: 700; cursor: pointer; border: 1px solid var(--border); background: var(--surface-subtle); }
+    .acc-tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .data-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .data-table th, .data-table td { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: left; }
+    .data-table th { font-weight: 700; color: var(--muted); font-size: 11px; text-transform: uppercase; }
   </style>
 </head>
 <body class="min-h-dvh flex flex-col text-sm antialiased">
@@ -852,7 +596,7 @@
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import {
       getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc,
-      collection, onSnapshot, query, where
+      collection, onSnapshot, query, where, orderBy
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const FIREBASE_CONFIG = {
@@ -873,7 +617,7 @@
         db: getFirestore(app),
         fns: {
           doc, getDoc, setDoc, updateDoc, deleteDoc,
-          collection, onSnapshot, query, where,
+          collection, onSnapshot, query, where, orderBy,
           createUserWithEmailAndPassword, signInWithEmailAndPassword,
           GoogleAuthProvider, signInWithPopup, sendPasswordResetEmail,
           updatePassword, EmailAuthProvider, reauthenticateWithCredential,
@@ -964,6 +708,13 @@
       }
     ];
 
+    const TUT_TRICKS = [
+      { title: "Cách kích hoạt key bản quyền", desc: "Sau khi mua, vào Lịch sử > chi tiết đơn > copy key và làm theo hướng dẫn của nhà phát hành." },
+      { title: "Cách nạp tiền nhanh qua VietQR", desc: "Vào Nạp tiền > SePay > nhập số tiền > quét QR. Tiền vào ví sau 10–30 giây." },
+      { title: "Cách đổi mật khẩu tài khoản", desc: "Vào Tài khoản > Đổi thông tin > nhập mật khẩu mới. Không chia sẻ mật khẩu cho bất kỳ ai." },
+      { title: "Kiểm tra đơn hàng đã mua", desc: "Vào Lịch sử > Đơn mua. Đơn Hoàn tất có thể xem thông tin tài khoản/key ngay." }
+    ];
+
     const storeData = {
       products: [],
       orders: [],
@@ -990,16 +741,13 @@
     };
 
     let currentSessionUser = null;
-    let subscribedUserScopeKey = "";
     let pendingAuthRedirect = null;
     let favoriteProductIds = loadFavorites();
-    let isUserSyncLoading = false;
-    let isProfileLoading = false;
     const activeRequests = new Set();
     const publicSubscriptions = [];
     const userSubscriptions = [];
-    let renderDebounceTimer = null;
     let searchDebounceTimer = null;
+    let themeTransitionTimer = null;
     let renderSkippedWhileEditing = false;
     let firebaseLoadFailed = false;
 
@@ -1012,23 +760,8 @@
       }
     }
 
-    function maskEmail(email) {
-      const [name, domain] = String(email || "").split("@");
-      if (!domain) return "Thành viên";
-      return `${name.slice(0, 2)}***@${domain}`;
-    }
-
     function getTelegramHref() {
       return safeUrl(storeData.cfg.telegram, "https://t.me");
-    }
-
-    function isEditingIn(containerId) {
-      const active = document.activeElement;
-      const container = document.getElementById(containerId);
-      if (!active || !container || !container.contains(active)) return false;
-      if (active.id === "admSearchInput") return false;
-      if (active.tagName === "TEXTAREA") return true;
-      return active.tagName === "INPUT" && !["checkbox", "radio", "button", "submit", "file"].includes(active.type);
     }
 
     function escapeHtml(value) {
@@ -1094,14 +827,8 @@
       const defaultTitle = isSuccess ? "Thành công" : "Đã xảy ra lỗi";
 
       const iconSvg = isSuccess
-        ? `<svg class="toast-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-             <circle class="toast-circle" cx="12" cy="12" r="9.5"></circle>
-             <path class="toast-check" d="M8 12.2l2.6 2.6 5.4-5.6"></path>
-           </svg>`
-        : `<svg class="toast-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-             <circle class="toast-circle" cx="12" cy="12" r="9.5"></circle>
-             <path class="toast-cross" d="M9 9l6 6M15 9l-6 6"></path>
-           </svg>`;
+        ? `<svg class="toast-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle class="toast-circle" cx="12" cy="12" r="9.5"></circle><path class="toast-check" d="M8 12.2l2.6 2.6 5.4-5.6"></path></svg>`
+        : `<svg class="toast-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle class="toast-circle" cx="12" cy="12" r="9.5"></circle><path class="toast-cross" d="M9 9l6 6M15 9l-6 6"></path></svg>`;
 
       const toast = document.createElement("div");
       toast.className = `status-toast ${isSuccess ? "success" : "error"}`;
@@ -1126,8 +853,7 @@
       toast.querySelector(".toast-close").addEventListener("click", removeToast);
       container.appendChild(toast);
 
-      const timer = setTimeout(removeToast, duration);
-      toast.addEventListener("click", () => { clearTimeout(timer); removeToast(); });
+      setTimeout(removeToast, duration);
     }
 
     function showToast(message, type = "", title = "") {
@@ -1192,13 +918,7 @@
     }
 
     function isAnyFilterApplied() {
-      return Boolean(
-        viewState.q.trim() ||
-        viewState.cat ||
-        viewState.priceRange ||
-        viewState.sort !== "new" ||
-        viewState.onlyFavorites
-      );
+      return Boolean(viewState.q.trim() || viewState.cat || viewState.priceRange || viewState.sort !== "new" || viewState.onlyFavorites);
     }
 
     function resetFilters() {
@@ -1279,9 +999,7 @@
     function resetTurnstileWidget() {
       turnstileTokenValue = "";
       if (window.turnstile && turnstileWidgetId !== null) {
-        try {
-          window.turnstile.reset(turnstileWidgetId);
-        } catch {}
+        try { window.turnstile.reset(turnstileWidgetId); } catch {}
       }
     }
 
@@ -1289,9 +1007,7 @@
       turnstileTokenValue = "";
       turnstileExpectedAction = "";
       if (window.turnstile && turnstileWidgetId !== null) {
-        try {
-          window.turnstile.remove(turnstileWidgetId);
-        } catch {}
+        try { window.turnstile.remove(turnstileWidgetId); } catch {}
       }
       turnstileWidgetId = null;
     }
@@ -1327,12 +1043,8 @@
         sitekey: TURNSTILE_SITE_KEY,
         action: actionName,
         theme: viewState.theme === "dark" ? "dark" : "light",
-        callback: (token) => {
-          turnstileTokenValue = token || "";
-        },
-        "expired-callback": () => {
-          turnstileTokenValue = "";
-        },
+        callback: (token) => { turnstileTokenValue = token || ""; },
+        "expired-callback": () => { turnstileTokenValue = ""; },
         "error-callback": () => {
           turnstileTokenValue = "";
           showStatusAlert("error", "Lỗi xác thực bảo mật", "Không thể tải Cloudflare Turnstile, vui lòng thử lại.");
@@ -1349,15 +1061,13 @@
       document.body.style.overflow = "";
       if (renderSkippedWhileEditing) {
         renderSkippedWhileEditing = false;
-        scheduleRender();
+        renderCatalog();
       }
     }
 
     function toggleMobileDrawer(isOpen) {
       document.getElementById("mobileDrawer").classList.toggle("hidden", !isOpen);
     }
-
-    let themeTransitionTimer = null;
 
     function setThemeMode(mode) {
       const nextTheme = mode === "dark" ? "dark" : "light";
@@ -1372,9 +1082,7 @@
       try { localStorage.setItem("theme", viewState.theme); } catch {}
       applyShellSettings();
       clearTimeout(themeTransitionTimer);
-      themeTransitionTimer = setTimeout(() => {
-        rootEl.classList.remove("theme-transitioning");
-      }, 380);
+      themeTransitionTimer = setTimeout(() => { rootEl.classList.remove("theme-transitioning"); }, 380);
       if (document.getElementById("cfTurnstileContainer") && turnstileExpectedAction) {
         mountTurnstileWidget(turnstileExpectedAction);
       }
@@ -1426,9 +1134,7 @@
         return;
       }
       setActiveTab("topup");
-      if (method === "card" || method === "bank") {
-        setTimeout(() => showTopupModal(method), 120);
-      }
+      if (method === "card" || method === "bank") setTimeout(() => showTopupModal(method), 120);
     }
 
     function handleHistoryNav() {
@@ -1583,115 +1289,77 @@
 
       document.getElementById("drawerNavList").innerHTML = `
         <button type="button" onclick="setActiveTab('home'); toggleMobileDrawer(false);" class="flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-sm font-semibold text-left cursor-pointer transition-colors ${viewState.activeTab === "home" ? "border-primary bg-sky-500/10 text-primary font-bold" : "border-custom surface-subtle hover:border-primary"}">
-          <span class="flex items-center gap-2.5">
-            <i class="fa-solid fa-house w-4"></i>
-            <span>Trang chủ</span>
-          </span>
+          <span class="flex items-center gap-2.5"><i class="fa-solid fa-house w-4"></i><span>Trang chủ</span></span>
           <i class="fa-solid fa-chevron-right text-[10px] text-muted-custom"></i>
         </button>
 
         <div class="rounded-xl border border-custom surface-subtle p-2.5 space-y-1.5">
           <button type="button" onclick="handleTopupNav(); toggleMobileDrawer(false);" class="w-full flex items-center justify-between rounded-lg px-2 py-1.5 text-sm font-bold text-left cursor-pointer ${isTopupActive ? "text-primary" : ""}">
-            <span class="flex items-center gap-2">
-              <i class="fa-solid fa-wallet w-4 text-primary"></i>
-              <span>Nạp tiền</span>
-            </span>
+            <span class="flex items-center gap-2"><i class="fa-solid fa-wallet w-4 text-primary"></i><span>Nạp tiền</span></span>
             <i class="fa-solid fa-chevron-right text-[10px] text-muted-custom"></i>
           </button>
           <div class="grid grid-cols-2 gap-1.5 pt-0.5">
             <button type="button" onclick="toggleMobileDrawer(false); handleTopupNav('card');" class="flex items-center justify-center gap-1.5 rounded-lg border border-custom surface-card px-2 py-2 text-xs font-semibold hover:border-primary cursor-pointer">
-              <i class="fa-solid fa-credit-card text-amber-500"></i>
-              <span>Nạp thẻ</span>
+              <i class="fa-solid fa-credit-card text-amber-500"></i><span>Nạp thẻ</span>
             </button>
             <button type="button" onclick="toggleMobileDrawer(false); handleTopupNav('bank');" class="flex items-center justify-center gap-1.5 rounded-lg border border-custom surface-card px-2 py-2 text-xs font-semibold hover:border-primary cursor-pointer">
-              <i class="fa-solid fa-building-columns text-sky-500"></i>
-              <span>Ngân hàng</span>
+              <i class="fa-solid fa-building-columns text-sky-500"></i><span>Ngân hàng</span>
             </button>
           </div>
         </div>
 
         <button type="button" onclick="setActiveTab('free-services'); toggleMobileDrawer(false);" class="flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-sm font-semibold text-left cursor-pointer transition-colors ${isFreeActive ? "border-primary bg-sky-500/10 font-bold text-primary" : "border-custom surface-subtle hover:border-primary"}">
-          <span class="flex items-center gap-2.5">
-            <i class="fa-solid fa-gift w-4"></i>
-            <span>Dịch vụ miễn phí</span>
-          </span>
+          <span class="flex items-center gap-2.5"><i class="fa-solid fa-gift w-4"></i><span>Dịch vụ miễn phí</span></span>
           <i class="fa-solid fa-chevron-right text-[10px] text-muted-custom"></i>
         </button>
 
         <button type="button" onclick="setActiveTab('apps-files'); toggleMobileDrawer(false);" class="flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-sm font-semibold text-left cursor-pointer transition-colors ${isAppsActive ? "border-primary bg-sky-500/10 font-bold text-primary" : "border-custom surface-subtle hover:border-primary"}">
-          <span class="flex items-center gap-2.5">
-            <i class="fa-solid fa-box-archive w-4"></i>
-            <span>Ứng dụng &amp; File</span>
-          </span>
+          <span class="flex items-center gap-2.5"><i class="fa-solid fa-box-archive w-4"></i><span>Ứng dụng &amp; File</span></span>
           <i class="fa-solid fa-chevron-right text-[10px] text-muted-custom"></i>
         </button>
 
         <button type="button" onclick="setActiveTab('acc-stock'); toggleMobileDrawer(false);" class="flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-sm font-semibold text-left cursor-pointer transition-colors ${isStockActive ? "border-primary bg-sky-500/10 font-bold text-primary" : "border-custom surface-subtle hover:border-primary"}">
-          <span class="flex items-center gap-2.5">
-            <i class="fa-solid fa-layer-group w-4"></i>
-            <span>Kho Acc</span>
-          </span>
+          <span class="flex items-center gap-2.5"><i class="fa-solid fa-layer-group w-4"></i><span>Kho Acc</span></span>
           <i class="fa-solid fa-chevron-right text-[10px] text-muted-custom"></i>
         </button>
 
         <button type="button" onclick="setActiveTab('leaderboard'); toggleMobileDrawer(false);" class="flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-sm font-semibold text-left cursor-pointer transition-colors ${viewState.activeTab === "leaderboard" ? "border-primary bg-sky-500/10 font-bold text-primary" : "border-custom surface-subtle hover:border-primary"}">
-          <span class="flex items-center gap-2.5">
-            <i class="fa-solid fa-trophy w-4"></i>
-            <span>Đua Top BXH</span>
-          </span>
+          <span class="flex items-center gap-2.5"><i class="fa-solid fa-trophy w-4"></i><span>Đua Top BXH</span></span>
           <i class="fa-solid fa-chevron-right text-[10px] text-muted-custom"></i>
         </button>
 
         <button type="button" onclick="setActiveTab('tut-trick'); toggleMobileDrawer(false);" class="flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-sm font-semibold text-left cursor-pointer transition-colors ${viewState.activeTab === "tut-trick" ? "border-primary bg-sky-500/10 font-bold text-primary" : "border-custom surface-subtle hover:border-primary"}">
-          <span class="flex items-center gap-2.5">
-            <i class="fa-solid fa-wand-magic-sparkles w-4"></i>
-            <span>Tut Trick</span>
-          </span>
+          <span class="flex items-center gap-2.5"><i class="fa-solid fa-wand-magic-sparkles w-4"></i><span>Tut Trick</span></span>
           <i class="fa-solid fa-chevron-right text-[10px] text-muted-custom"></i>
         </button>
 
         <button type="button" onclick="handleHistoryNav(); toggleMobileDrawer(false);" class="flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-sm font-semibold text-left cursor-pointer transition-colors ${viewState.activeTab === "account" && viewState.accTab === "ord" ? "border-primary bg-sky-500/10 text-primary font-bold" : "border-custom surface-subtle hover:border-primary"}">
-          <span class="flex items-center gap-2.5">
-            <i class="fa-solid fa-clock-rotate-left w-4"></i>
-            <span>Lịch sử</span>
-          </span>
+          <span class="flex items-center gap-2.5"><i class="fa-solid fa-clock-rotate-left w-4"></i><span>Lịch sử</span></span>
           <i class="fa-solid fa-chevron-right text-[10px] text-muted-custom"></i>
         </button>
 
         <div class="rounded-xl border border-custom surface-subtle p-2 space-y-1">
           <div class="flex items-center justify-between px-1.5 py-1">
             <button type="button" onclick="setActiveTab('contact'); toggleMobileDrawer(false);" class="flex items-center gap-2 text-sm font-bold text-left cursor-pointer ${viewState.activeTab === "contact" ? "text-primary" : ""}">
-              <i class="fa-solid fa-headset w-4"></i>
-              <span>Hỗ trợ</span>
+              <i class="fa-solid fa-headset w-4"></i><span>Hỗ trợ</span>
             </button>
             <button type="button" onclick="toggleSupportSubmenu(this)" aria-label="Mở mục con Hỗ trợ" class="flex h-6 w-6 items-center justify-center rounded-md hover:bg-black/5 cursor-pointer">
               <i id="supportSubmenuArrow" class="fa-solid fa-chevron-down text-xs text-muted-custom transition-transform"></i>
             </button>
           </div>
-          <div id="supportSubmenuList" class="grid grid-cols-2 gap-1.5 pt-0.5">
+          <div id="supportSubmenuList" class="grid grid-cols-2 gap-1.5 pt-0.5 hidden">
             <a href="${escapeHtml(getTelegramHref())}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between rounded-lg border border-custom surface-card px-2.5 py-2 text-xs font-semibold hover:border-primary">
-              <span class="flex items-center gap-1.5 truncate">
-                <img src="https://storage.perfectcdn.com/a5ajzq/1wdczrgflnq518rw.gif" alt="Telegram" class="h-4 w-4 rounded object-cover shrink-0" />
-                <span class="truncate">Telegram</span>
-              </span>
+              <span class="flex items-center gap-1.5 truncate"><img src="https://storage.perfectcdn.com/a5ajzq/1wdczrgflnq518rw.gif" alt="Telegram" class="h-4 w-4 rounded object-cover shrink-0" /><span class="truncate">Telegram</span></span>
               <i class="fa-solid fa-chevron-right text-[10px] text-muted-custom shrink-0"></i>
             </a>
             <a href="${escapeHtml(zaloHref)}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between rounded-lg border border-custom surface-card px-2.5 py-2 text-xs font-semibold hover:border-primary">
-              <span class="flex items-center gap-1.5 truncate">
-                <img src="https://randomsieure.com/mod/img/icon-chat-zalo.webp" alt="Zalo" class="h-4 w-4 rounded object-cover shrink-0" />
-                <span class="truncate">Zalo</span>
-              </span>
+              <span class="flex items-center gap-1.5 truncate"><img src="https://randomsieure.com/mod/img/icon-chat-zalo.webp" alt="Zalo" class="h-4 w-4 rounded object-cover shrink-0" /><span class="truncate">Zalo</span></span>
               <i class="fa-solid fa-chevron-right text-[10px] text-muted-custom shrink-0"></i>
             </a>
           </div>
         </div>
 
-        ${admin ? `
-          <button type="button" onclick="setActiveTab('admin'); toggleMobileDrawer(false);" class="flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-bold text-left cursor-pointer ${viewState.activeTab === "admin" ? "text-primary font-bold" : "hover:bg-black/5"}">
-            <i class="fa-solid fa-shield-halved w-4"></i>
-            <span>Quản trị${pendingBadgeCount ? ` (${pendingBadgeCount})` : ""}</span>
-          </button>
-        ` : ""}
+        ${admin ? `<button type="button" onclick="setActiveTab('admin'); toggleMobileDrawer(false);" class="flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-bold text-left cursor-pointer ${viewState.activeTab === "admin" ? "text-primary font-bold" : "hover:bg-black/5"}"><i class="fa-solid fa-shield-halved w-4"></i><span>Quản trị${pendingBadgeCount ? ` (${pendingBadgeCount})` : ""}</span></button>` : ""}
       `;
 
       document.querySelectorAll(".mobile-nav-btn").forEach(btn => {
@@ -1709,7 +1377,6 @@
         mobileLogoutBtn.classList.toggle("hidden", !user);
         mobileLogoutBtn.classList.toggle("flex", !!user);
       }
-
       const drawerLogoutWrap = document.getElementById("drawerLogoutWrap");
       if (drawerLogoutWrap) drawerLogoutWrap.classList.add("hidden");
 
@@ -1721,26 +1388,18 @@
         `;
       } else {
         actionsEl.innerHTML = `
-          <button type="button" onclick="setActiveTab('topup')" class="flex items-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 dark:border-sky-800 dark:bg-sky-950/50 px-3 py-2 text-xs font-bold text-primary tabular-nums cursor-pointer">
-            <i class="fa-solid fa-wallet"></i>
-            <span>${formatVnd(user.balance || 0)}</span>
-          </button>
-          <button type="button" onclick="setActiveTab('account')" class="rounded-xl border border-custom surface-subtle px-3 py-2 text-xs font-semibold hover:border-primary cursor-pointer">
-            <i class="fa-solid fa-user mr-1"></i> ${escapeHtml((user.name || "").slice(0, 14))}
-          </button>
+          <button type="button" onclick="setActiveTab('topup')" class="flex items-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 dark:border-sky-800 dark:bg-sky-950/50 px-3 py-2 text-xs font-bold text-primary tabular-nums cursor-pointer"><i class="fa-solid fa-wallet"></i><span>${formatVnd(user.balance || 0)}</span></button>
+          <button type="button" onclick="setActiveTab('account')" class="rounded-xl border border-custom surface-subtle px-3 py-2 text-xs font-semibold hover:border-primary cursor-pointer"><i class="fa-solid fa-user mr-1"></i> ${escapeHtml((user.name || "").slice(0, 14))}</button>
           ${admin ? `<button type="button" onclick="setActiveTab('admin')" class="btn-primary-custom rounded-xl px-3 py-2 text-xs font-bold cursor-pointer"><i class="fa-solid fa-shield-halved mr-1"></i> Admin${pendingBadgeCount ? ` (${pendingBadgeCount})` : ""}</button>` : ""}
-          <button type="button" onclick="logoutUser()" title="Đăng xuất tài khoản" class="btn-logout-pill px-3 py-2 text-xs cursor-pointer">
-            <i class="fa-solid fa-right-from-bracket"></i>
-            <span>Đăng xuất</span>
-          </button>
+          <button type="button" onclick="logoutUser()" title="Đăng xuất tài khoản" class="btn-logout-pill px-3 py-2 text-xs cursor-pointer"><i class="fa-solid fa-right-from-bracket"></i><span>Đăng xuất</span></button>
         `;
       }
     }
 
     function renderBanners() {
       const idx = viewState.bannerIndex % BANNERS.length;
-      document.getElementById("bannerTrack").style.transform = `translate3d(-${idx * 100}%, 0, 0)`;
-      document.getElementById("bannerTrack").innerHTML = BANNERS.map(banner => {
+      const track = document.getElementById("bannerTrack");
+      track.innerHTML = BANNERS.map(banner => {
         const action = banner.tab ? "handleTopupNav()" : `filterByCategory(${jsStr(banner.category)})`;
         return `
           <div class="w-full shrink-0">
@@ -1750,47 +1409,19 @@
           </div>
         `;
       }).join("");
-
+      track.style.transform = `translate3d(-${idx * 100}%, 0, 0)`;
       document.getElementById("bannerDots").innerHTML = BANNERS.map((_, i) => `
         <button type="button" onclick="viewState.bannerIndex=${i}; renderBanners();" aria-label="Banner ${i + 1}" class="h-1.5 rounded-full transition-all cursor-pointer ${i === idx ? "w-6 bg-white" : "w-1.5 bg-white/60"}"></button>
       `).join("");
     }
 
-    function prevBanner() {
-      viewState.bannerIndex = (viewState.bannerIndex - 1 + BANNERS.length) % BANNERS.length;
-      renderBanners();
-    }
-
-    function nextBanner() {
-      viewState.bannerIndex = (viewState.bannerIndex + 1) % BANNERS.length;
-      renderBanners();
-    }
-
-    function filterByCategory(category) {
-      viewState.cat = category || "";
-      viewState.onlyFavorites = false;
-      viewState.page = 1;
-      setActiveTab("home");
-    }
-
-    function handleCategorySelect(value) {
-      viewState.cat = value;
-      viewState.page = 1;
-      renderCatalog();
-    }
-
-    function handlePriceSelect(value) {
-      viewState.priceRange = value;
-      viewState.page = 1;
-      renderCatalog();
-    }
-
-    function handleSortSelect(value) {
-      viewState.sort = value;
-      viewState.page = 1;
-      renderCatalog();
-    }
-
+    function prevBanner() { viewState.bannerIndex = (viewState.bannerIndex - 1 + BANNERS.length) % BANNERS.length; renderBanners(); }
+    function nextBanner() { viewState.bannerIndex = (viewState.bannerIndex + 1) % BANNERS.length; renderBanners(); }
+    function filterByCategory(category) { viewState.cat = category || ""; viewState.onlyFavorites = false; viewState.page = 1; setActiveTab("home"); }
+    function handleCategorySelect(value) { viewState.cat = value; viewState.page = 1; renderCatalog(); }
+    function handlePriceSelect(value) { viewState.priceRange = value; viewState.page = 1; renderCatalog(); }
+    function handleSortSelect(value) { viewState.sort = value; viewState.page = 1; renderCatalog(); }
+    
     function handleSearchInput(value) {
       viewState.q = value;
       viewState.page = 1;
@@ -1894,7 +1525,7 @@
           </div>
           <button type="button" onclick="toggleOnlyFavorites()" id="favFilterBtn" class="shrink-0 inline-flex items-center gap-1.5 rounded-xl border border-custom surface-subtle px-3 py-1.5 text-xs font-semibold hover:border-primary cursor-pointer ${viewState.onlyFavorites ? "border-primary text-primary" : ""}">
             <i class="${viewState.onlyFavorites ? "fa-solid" : "fa-regular"} fa-heart text-rose-500"></i>
-            <span>Yêu thích (<span id="favCountBadge">${favoriteProductIds.length}</span>)</span>
+            <span>Yêu thích (${favoriteProductIds.length})</span>
           </button>
         </div>
         <div class="grid grid-cols-3 gap-2 pt-1">
@@ -1947,12 +1578,7 @@
                     ${product.feat ? `<span class="rounded-md bg-primary px-2 py-0.5 text-[10px] font-bold text-white">Nổi bật</span>` : ""}
                     <span class="rounded-md ${inStock ? "bg-emerald-600" : "bg-rose-600"} px-2 py-0.5 text-[10px] font-bold text-white">${inStock ? `Còn ${stock.avail}` : "Hết hàng"}</span>
                   </div>
-                  <button
-                    type="button"
-                    onclick="event.stopPropagation(); toggleFavorite(${encodedId});"
-                    aria-label="Lưu yêu thích"
-                    class="absolute top-2 right-2 flex h-8 w-8 items-center justify-center rounded-lg border border-custom surface-card ${isFavorite ? "text-rose-500" : "text-zinc-400 hover:text-rose-500"} cursor-pointer"
-                  >
+                  <button type="button" onclick="event.stopPropagation(); toggleFavorite(${encodedId});" aria-label="Lưu yêu thích" class="absolute top-2 right-2 flex h-8 w-8 items-center justify-center rounded-lg border border-custom surface-card ${isFavorite ? "text-rose-500" : "text-zinc-400 hover:text-rose-500"} cursor-pointer">
                     <i class="${isFavorite ? "fa-solid" : "fa-regular"} fa-heart text-sm"></i>
                   </button>
                 </div>
@@ -1962,9 +1588,7 @@
                     <span class="text-xs sm:text-base font-extrabold text-rose-600 tabular-nums">${formatVnd(product.price)}</span>
                     <button type="button" onclick="showCheckout(${encodedId})" ${inStock ? "" : "disabled"} class="btn-primary-custom rounded-lg px-2.5 py-1 text-[11px] font-bold cursor-pointer">${inStock ? "Mua ngay" : "Hết hàng"}</button>
                   </div>
-                  <div class="flex items-center justify-between text-[11px] text-muted-custom tabular-nums pt-0.5">
-                    <span>Đã bán ${stock.sold} · #${escapeHtml(product.code || "")}</span>
-                  </div>
+                  <div class="flex items-center justify-between text-[11px] text-muted-custom tabular-nums pt-0.5"><span>Đã bán ${stock.sold} · #${escapeHtml(product.code || "")}</span></div>
                 </div>
               </div>
             </li>
@@ -1974,18 +1598,14 @@
 
       document.getElementById("catalogPager").innerHTML = totalPages <= 1 ? "" : `
         <button type="button" onclick="viewState.page=Math.max(1, viewState.page-1); renderCatalog();" ${viewState.page <= 1 ? "disabled" : ""} class="rounded-xl border border-custom surface-subtle px-3 py-1.5 text-xs font-semibold disabled:opacity-40 cursor-pointer">Trước</button>
-        ${Array.from({ length: totalPages }, (_, idx) => idx + 1).map(pageNum => `
-          <button type="button" onclick="viewState.page=${pageNum}; renderCatalog();" class="rounded-xl px-3 py-1.5 text-xs font-bold cursor-pointer ${pageNum === viewState.page ? "btn-primary-custom" : "border border-custom surface-subtle"}">${pageNum}</button>
-        `).join("")}
+        ${Array.from({ length: totalPages }, (_, idx) => idx + 1).map(pageNum => `<button type="button" onclick="viewState.page=${pageNum}; renderCatalog();" class="rounded-xl px-3 py-1.5 text-xs font-bold cursor-pointer ${pageNum === viewState.page ? "btn-primary-custom" : "border border-custom surface-subtle"}">${pageNum}</button>`).join("")}
         <button type="button" onclick="viewState.page=Math.min(${totalPages}, viewState.page+1); renderCatalog();" ${viewState.page >= totalPages ? "disabled" : ""} class="rounded-xl border border-custom surface-subtle px-3 py-1.5 text-xs font-semibold disabled:opacity-40 cursor-pointer">Sau</button>
       `;
     }
 
     function openAuthModal(mode = "login") {
       const isLogin = mode === "login";
-      const noticeHtml = pendingAuthRedirect === "topup"
-        ? `<div class="rounded-xl border border-purple-500/40 bg-sky-500/10 p-3 text-xs">Vui lòng <b>${isLogin ? "đăng nhập" : "tạo tài khoản"}</b> trước khi nạp tiền để cộng số dư vào ví.</div>`
-        : "";
+      const noticeHtml = pendingAuthRedirect === "topup" ? `<div class="rounded-xl border border-purple-500/40 bg-sky-500/10 p-3 text-xs">Vui lòng <b>${isLogin ? "đăng nhập" : "tạo tài khoản"}</b> trước khi nạp tiền để cộng số dư vào ví.</div>` : "";
       openModalDialog(`
         <div class="flex items-center justify-between">
           <h3 class="text-base font-bold">${isLogin ? "Đăng nhập tài khoản" : "Đăng ký tài khoản mới"}</h3>
@@ -1993,35 +1613,16 @@
         </div>
         ${noticeHtml}
         <form onsubmit="handleAuthSubmit(event, '${isLogin ? "login" : "signup"}')" class="space-y-3">
-          ${!isLogin ? `
-            <div>
-              <label class="block text-xs font-semibold mb-1">Tên hiển thị</label>
-              <input name="name" type="text" required minlength="2" maxlength="40" placeholder="Nhập tên của bạn" class="w-full rounded-xl border border-custom surface-subtle px-3.5 py-2.5 text-sm focus:border-primary focus:outline-none" />
-            </div>
-          ` : ""}
-          <div>
-            <label class="block text-xs font-semibold mb-1">Email</label>
-            <input name="email" type="email" required autocomplete="email" placeholder="ten@gmail.com" class="w-full rounded-xl border border-custom surface-subtle px-3.5 py-2.5 text-sm focus:border-primary focus:outline-none" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold mb-1">Mật khẩu</label>
-            <input name="password" type="password" required ${isLogin ? "" : 'minlength="8"'} autocomplete="${isLogin ? "current-password" : "new-password"}" placeholder="${isLogin ? "Nhập mật khẩu" : "Tối thiểu 8 ký tự"}" class="w-full rounded-xl border border-custom surface-subtle px-3.5 py-2.5 text-sm focus:border-primary focus:outline-none" />
-          </div>
+          ${!isLogin ? `<div><label class="block text-xs font-semibold mb-1">Tên hiển thị</label><input name="name" type="text" required minlength="2" maxlength="40" placeholder="Nhập tên của bạn" class="w-full rounded-xl border border-custom surface-subtle px-3.5 py-2.5 text-sm focus:border-primary focus:outline-none" /></div>` : ""}
+          <div><label class="block text-xs font-semibold mb-1">Email</label><input name="email" type="email" required autocomplete="email" placeholder="ten@gmail.com" class="w-full rounded-xl border border-custom surface-subtle px-3.5 py-2.5 text-sm focus:border-primary focus:outline-none" /></div>
+          <div><label class="block text-xs font-semibold mb-1">Mật khẩu</label><input name="password" type="password" required ${isLogin ? "" : 'minlength="8"'} autocomplete="${isLogin ? "current-password" : "new-password"}" placeholder="${isLogin ? "Nhập mật khẩu" : "Tối thiểu 8 ký tự"}" class="w-full rounded-xl border border-custom surface-subtle px-3.5 py-2.5 text-sm focus:border-primary focus:outline-none" /></div>
           ${isLogin ? `<div class="text-right"><button type="button" onclick="handleForgotPassword()" class="text-xs font-semibold text-primary hover:underline cursor-pointer">Quên mật khẩu?</button></div>` : ""}
-          <div class="flex justify-center pt-1">
-            <div id="cfTurnstileContainer"></div>
-          </div>
+          <div class="flex justify-center pt-1"><div id="cfTurnstileContainer"></div></div>
           <button type="submit" class="btn-primary-custom w-full rounded-xl py-2.5 text-sm font-bold cursor-pointer">${isLogin ? "Đăng nhập" : "Tạo tài khoản"}</button>
         </form>
         <div class="pt-3 border-t border-custom space-y-2.5">
-          <button type="button" onclick="signInWithGoogle()" class="w-full flex items-center justify-center gap-2 rounded-xl border border-custom surface-subtle py-2.5 text-xs font-bold hover:border-primary cursor-pointer">
-            <img src="${GOOGLE_ICON_URL}" alt="" class="h-4 w-4 rounded object-cover" />
-            <span>Tiếp tục với Google</span>
-          </button>
-          <p class="text-center text-xs text-muted-custom">
-            ${isLogin ? "Chưa có tài khoản?" : "Đã có tài khoản?"}
-            <button type="button" onclick="openAuthModal('${isLogin ? "signup" : "login"}')" class="font-bold text-primary hover:underline cursor-pointer ml-1">${isLogin ? "Đăng ký ngay" : "Đăng nhập"}</button>
-          </p>
+          <button type="button" onclick="signInWithGoogle()" class="w-full flex items-center justify-center gap-2 rounded-xl border border-custom surface-subtle py-2.5 text-xs font-bold hover:border-primary cursor-pointer"><img src="${GOOGLE_ICON_URL}" alt="" class="h-4 w-4 rounded object-cover" /><span>Tiếp tục với Google</span></button>
+          <p class="text-center text-xs text-muted-custom">${isLogin ? "Chưa có tài khoản?" : "Đã có tài khoản?"}<button type="button" onclick="openAuthModal('${isLogin ? "signup" : "login"}')" class="font-bold text-primary hover:underline cursor-pointer ml-1">${isLogin ? "Đăng ký ngay" : "Đăng nhập"}</button></p>
         </div>
       `);
       mountTurnstileWidget(isLogin ? "login" : "signup");
@@ -2052,9 +1653,7 @@
     }
 
     async function verifyTurnstileOnBackend(token, action) {
-      if (!token) {
-        throw new Error("Vui lòng hoàn tất xác thực Cloudflare Turnstile.");
-      }
+      if (!token) throw new Error("Vui lòng hoàn tất xác thực Cloudflare Turnstile.");
       const res = await fetch(TURNSTILE_VERIFY_ENDPOINT, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -2062,9 +1661,7 @@
       });
       let data = {};
       try { data = await res.json(); } catch {}
-      if (!res.ok || data.success === false) {
-        throw new Error(data.error || "Xác thực Cloudflare Turnstile thất bại.");
-      }
+      if (!res.ok || data.success === false) throw new Error(data.error || "Xác thực Cloudflare Turnstile thất bại.");
     }
 
     async function handleAuthSubmit(event, mode) {
@@ -2078,29 +1675,15 @@
 
       await runExclusive("auth-" + mode, async () => {
         try {
-          if (!token) {
-            throw new Error("Vui lòng hoàn tất xác thực Cloudflare Turnstile trước khi tiếp tục.");
-          }
-          if (mode !== "login" && name.length < 2) {
-            triggerShake(event.target.querySelector('[name="name"]'));
-            throw new Error("Tên hiển thị tối thiểu 2 ký tự.");
-          }
-
+          if (!token) throw new Error("Vui lòng hoàn tất xác thực Cloudflare Turnstile trước khi tiếp tục.");
+          if (mode !== "login" && name.length < 2) { triggerShake(event.target.querySelector('[name="name"]')); throw new Error("Tên hiển thị tối thiểu 2 ký tự."); }
           await verifyTurnstileOnBackend(token, mode);
-
           if (mode === "login") {
             const cred = await window.FB.fns.signInWithEmailAndPassword(window.FB.auth, email, password);
             showStatusAlert("success", "Đăng nhập thành công", `Chào mừng ${cred.user.email} đã quay trở lại!`);
           } else {
             const cred = await window.FB.fns.createUserWithEmailAndPassword(window.FB.auth, email, password);
-            await window.FB.fns.setDoc(window.FB.fns.doc(window.FB.db, "users", cred.user.uid), {
-              name,
-              email: email.toLowerCase(),
-              role: "user",
-              admin: false,
-              joined: Date.now(),
-              balance: 0
-            });
+            await window.FB.fns.setDoc(window.FB.fns.doc(window.FB.db, "users", cred.user.uid), { name, email: email.toLowerCase(), role: "user", admin: false, joined: Date.now(), balance: 0 });
             showStatusAlert("success", "Đăng ký thành công", `Tài khoản ${name} đã sẵn sàng sử dụng!`);
           }
           closeActionModal();
@@ -2122,21 +1705,12 @@
           const userRef = window.FB.fns.doc(window.FB.db, "users", user.uid);
           const snap = await window.FB.fns.getDoc(userRef);
           if (!snap.exists()) {
-            await window.FB.fns.setDoc(userRef, {
-              name: user.displayName || user.email,
-              email: user.email,
-              role: "user",
-              admin: false,
-              joined: Date.now(),
-              balance: 0
-            });
+            await window.FB.fns.setDoc(userRef, { name: user.displayName || user.email, email: user.email, role: "user", admin: false, joined: Date.now(), balance: 0 });
           }
           closeActionModal();
           showStatusAlert("success", "Đăng nhập Google thành công", `Xin chào ${user.displayName || user.email}!`);
           completePostAuthNavigation();
-        } catch (err) {
-          throw new Error(mapFirebaseAuthError(err));
-        }
+        } catch (err) { throw new Error(mapFirebaseAuthError(err)); }
       }, "Đăng nhập Google thất bại");
     }
 
@@ -2145,12 +1719,8 @@
       const email = prompt("Nhập email để nhận link đặt lại mật khẩu:");
       if (!email) return;
       await runExclusive("forgot-pw", async () => {
-        try {
-          await window.FB.fns.sendPasswordResetEmail(window.FB.auth, email.trim());
-          showStatusAlert("success", "Đã gửi email khôi phục", "Vui lòng kiểm tra hộp thư để đặt lại mật khẩu.");
-        } catch (err) {
-          throw new Error(mapFirebaseAuthError(err));
-        }
+        try { await window.FB.fns.sendPasswordResetEmail(window.FB.auth, email.trim()); showStatusAlert("success", "Đã gửi email khôi phục", "Vui lòng kiểm tra hộp thư để đặt lại mật khẩu."); }
+        catch (err) { throw new Error(mapFirebaseAuthError(err)); }
       }, "Gửi email thất bại");
     }
 
@@ -2159,13 +1729,11 @@
       try {
         assertFirebaseReady();
         await window.FB.fns.signOut(window.FB.auth);
-        if (["admin", "account", "topup"].includes(viewState.activeTab)) {
-          setActiveTab("home");
-        }
+        viewState.onlyFavorites = false;
+        viewState.page = 1;
+        if (["admin", "account", "topup"].includes(viewState.activeTab)) setActiveTab("home");
         showStatusAlert("success", "Đăng xuất thành công", "Bạn đã thoát khỏi phiên đăng nhập.");
-      } catch (err) {
-        showStatusAlert("error", "Đăng xuất thất bại", err?.message || "Không thể đăng xuất lúc này.");
-      }
+      } catch (err) { showStatusAlert("error", "Đăng xuất thất bại", err?.message || "Không thể đăng xuất lúc này."); }
     }
 
     function showProductDetail(productId) {
@@ -2198,20 +1766,10 @@
       const product = storeData.products.find(item => item.id === productId);
       if (!product) return;
       const user = getSignedInUser();
-      if (!user) {
-        showStatusAlert("error", "Chưa đăng nhập", "Vui lòng đăng nhập để tiến hành mua hàng.");
-        openAuthModal("login");
-        return;
-      }
-      if (storeData.cfg.maint) {
-        showStatusAlert("error", "Hệ thống đang bảo trì", "Shop tạm ngưng đặt đơn hàng mới.");
-        return;
-      }
+      if (!user) { showStatusAlert("error", "Chưa đăng nhập", "Vui lòng đăng nhập để tiến hành mua hàng."); openAuthModal("login"); return; }
+      if (storeData.cfg.maint) { showStatusAlert("error", "Hệ thống đang bảo trì", "Shop tạm ngưng đặt đơn hàng mới."); return; }
       const stock = getInventoryCounts(product);
-      if (stock.avail <= 0) {
-        showStatusAlert("error", "Hết hàng", "Sản phẩm này hiện đã tạm hết hàng trong kho.");
-        return;
-      }
+      if (stock.avail <= 0) { showStatusAlert("error", "Hết hàng", "Sản phẩm này hiện đã tạm hết hàng trong kho."); return; }
       const canPayByWallet = Number(user.balance || 0) >= Number(product.price || 0);
       const hasBankConfig = !!(storeData.cfg.bankId || storeData.cfg.bankName) && !!storeData.cfg.bankAcc;
       const encodedId = jsStr(product.id);
@@ -2228,9 +1786,7 @@
           <div><span class="text-muted-custom">Số dư ví hiện tại:</span> <strong class="text-emerald-600 tabular-nums">${formatVnd(user.balance || 0)}</strong></div>
         </div>
         <div class="rounded-xl border ${canPayByWallet ? "border-emerald-500/40 bg-emerald-500/10" : "border-amber-500/40 bg-amber-500/10"} p-3 text-xs leading-relaxed">
-          ${canPayByWallet
-            ? "<b>Thanh toán bằng ví:</b> Trừ số dư trực tiếp và mở khóa thông tin tài khoản/key ngay trong Lịch sử."
-            : "Số dư ví chưa đủ. Bạn có thể chọn chuyển khoản VietQR hoặc nạp tiền vào ví trước."}
+          ${canPayByWallet ? "<b>Thanh toán bằng ví:</b> Trừ số dư trực tiếp và mở khóa thông tin tài khoản/key ngay trong Lịch sử." : "Số dư ví chưa đủ. Bạn có thể chọn chuyển khoản VietQR hoặc nạp tiền vào ví trước."}
         </div>
         <div class="flex flex-wrap justify-end gap-2">
           ${canPayByWallet ? `<button type="button" onclick="createWalletOrder(${encodedId})" class="btn-primary-custom rounded-xl px-4 py-2 text-xs font-bold cursor-pointer"><i class="fa-solid fa-wallet mr-1"></i> Thanh toán bằng ví</button>` : ""}
@@ -2272,10 +1828,7 @@
     async function showOrderDetail(orderId) {
       let order = storeData.orders.find(item => item.id === orderId);
       if (!order && window.FB?.ready) {
-        try {
-          const snap = await window.FB.fns.getDoc(window.FB.fns.doc(window.FB.db, "orders", orderId));
-          if (snap.exists()) order = { id: snap.id, ...snap.data() };
-        } catch {}
+        try { const snap = await window.FB.fns.getDoc(window.FB.fns.doc(window.FB.db, "orders", orderId)); if (snap.exists()) order = { id: snap.id, ...snap.data() }; } catch {}
       }
       const user = getSignedInUser();
       if (!order || !user || (order.uid !== user.id && !hasAdminAccess())) {
@@ -2319,10 +1872,9 @@
             ${order.secret.accNote ? `<div class="text-muted-custom">Ghi chú: ${escapeHtml(order.secret.accNote)}</div>` : ""}
           </div>
         ` : order.status !== "done" ? `
-          <div class="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs">
-            Thông tin tài khoản / key sẽ hiển thị ngay khi đơn hàng chuyển sang trạng thái <strong>Hoàn tất</strong>.
-          </div>
+          <div class="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs">Thông tin tài khoản / key sẽ hiển thị ngay khi đơn hàng chuyển sang trạng thái <strong>Hoàn tất</strong>.</div>
         ` : ""}
+        ${order.status === "pending" ? `<div class="flex justify-end"><button type="button" onclick="userCancelOrder(${jsStr(order.id)})" class="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2 text-xs font-bold text-rose-600 cursor-pointer">Hủy đơn hàng</button></div>` : ""}
       `);
     }
 
@@ -2331,22 +1883,15 @@
       await runExclusive("cancel-ord-" + orderId, async () => {
         await callStoreApi(`/api/orders/${encodeURIComponent(orderId)}/cancel`, { method: "POST", body: {} });
         showStatusAlert("success", "Đã hủy đơn hàng", `Đơn hàng #${orderId} đã được hủy thành công.`);
+        closeActionModal();
       }, "Hủy đơn thất bại");
     }
 
     function showTopupModal(kind = "bank") {
-      if (!getSignedInUser()) {
-        pendingAuthRedirect = "topup";
-        openAuthModal("login");
-        return;
-      }
-      if (storeData.cfg.maint) {
-        showStatusAlert("error", "Hệ thống đang bảo trì", "Shop tạm ngưng nhận lệnh nạp tiền mới.");
-        return;
-      }
+      if (!getSignedInUser()) { pendingAuthRedirect = "topup"; openAuthModal("login"); return; }
+      if (storeData.cfg.maint) { showStatusAlert("error", "Hệ thống đang bảo trì", "Shop tạm ngưng nhận lệnh nạp tiền mới."); return; }
       const isCard = kind === "card";
       const feeRate = getCardFeeRate();
-
       openModalDialog(`
         <div class="flex items-center justify-between">
           <h3 class="text-base font-bold">Nạp tiền vào ví</h3>
@@ -2358,33 +1903,16 @@
         </div>
         ${!isCard ? `
           <form onsubmit="handleCreateBankTopup(event)" class="space-y-3">
-            <div>
-              <label class="block text-xs font-semibold mb-1">Số tiền muốn nạp (VNĐ)</label>
-              <input id="bankTopupAmountInput" name="amount" type="number" min="10000" max="50000000" step="1000" value="50000" required class="w-full rounded-xl border border-custom surface-subtle px-3.5 py-2.5 text-sm font-bold tabular-nums" />
-            </div>
-            <div class="grid grid-cols-3 gap-2">
-              ${[20000, 50000, 100000, 200000, 500000, 1000000].map(amt => `<button type="button" onclick="document.getElementById('bankTopupAmountInput').value=${amt}" class="rounded-xl border border-custom surface-subtle py-2 text-xs font-semibold hover:border-primary cursor-pointer tabular-nums">${formatVnd(amt)}</button>`).join("")}
-            </div>
+            <div><label class="block text-xs font-semibold mb-1">Số tiền muốn nạp (VNĐ)</label><input id="bankTopupAmountInput" name="amount" type="number" min="10000" max="50000000" step="1000" value="50000" required class="w-full rounded-xl border border-custom surface-subtle px-3.5 py-2.5 text-sm font-bold tabular-nums" /></div>
+            <div class="grid grid-cols-3 gap-2">${[20000, 50000, 100000, 200000, 500000, 1000000].map(amt => `<button type="button" onclick="document.getElementById('bankTopupAmountInput').value=${amt}" class="rounded-xl border border-custom surface-subtle py-2 text-xs font-semibold hover:border-primary cursor-pointer tabular-nums">${formatVnd(amt)}</button>`).join("")}</div>
             <button type="submit" class="btn-primary-custom w-full rounded-xl py-2.5 text-sm font-bold cursor-pointer"><i class="fa-solid fa-qrcode mr-1"></i> Tạo mã QR chuyển khoản</button>
           </form>
         ` : `
           <form onsubmit="handleCreateCardTopup(event)" class="space-y-3">
-            <div>
-              <label class="block text-xs font-semibold mb-1">Loại thẻ</label>
-              <select name="telco" class="w-full rounded-xl border border-custom surface-subtle px-3.5 py-2.5 text-sm">${CARD_TELCOS.map(telco => `<option>${escapeHtml(telco)}</option>`).join("")}</select>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold mb-1">Mệnh giá (chiết khấu ${feeRate}%)</label>
-              <select name="amount" class="w-full rounded-xl border border-custom surface-subtle px-3.5 py-2.5 text-sm">${CARD_DENOMINATIONS.map(denom => `<option value="${denom}" ${denom === 50000 ? "selected" : ""}>${formatVnd(denom)} → nhận ${formatVnd(calculateCardCredit(denom))}</option>`).join("")}</select>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold mb-1">Số seri</label>
-              <input name="serial" type="text" required minlength="6" maxlength="30" placeholder="Nhập đúng số seri" class="w-full rounded-xl border border-custom surface-subtle px-3.5 py-2.5 text-sm" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold mb-1">Mã thẻ (PIN)</label>
-              <input name="pin" type="text" required minlength="6" maxlength="30" placeholder="Nhập mã thẻ" class="w-full rounded-xl border border-custom surface-subtle px-3.5 py-2.5 text-sm" />
-            </div>
+            <div><label class="block text-xs font-semibold mb-1">Loại thẻ</label><select name="telco" class="w-full rounded-xl border border-custom surface-subtle px-3.5 py-2.5 text-sm">${CARD_TELCOS.map(telco => `<option>${escapeHtml(telco)}</option>`).join("")}</select></div>
+            <div><label class="block text-xs font-semibold mb-1">Mệnh giá (chiết khấu ${feeRate}%)</label><select name="amount" class="w-full rounded-xl border border-custom surface-subtle px-3.5 py-2.5 text-sm">${CARD_DENOMINATIONS.map(denom => `<option value="${denom}" ${denom === 50000 ? "selected" : ""}>${formatVnd(denom)} → nhận ${formatVnd(calculateCardCredit(denom))}</option>`).join("")}</select></div>
+            <div><label class="block text-xs font-semibold mb-1">Số seri</label><input name="serial" type="text" required minlength="6" maxlength="30" placeholder="Nhập đúng số seri" class="w-full rounded-xl border border-custom surface-subtle px-3.5 py-2.5 text-sm" /></div>
+            <div><label class="block text-xs font-semibold mb-1">Mã thẻ (PIN)</label><input name="pin" type="text" required minlength="6" maxlength="30" placeholder="Nhập mã thẻ" class="w-full rounded-xl border border-custom surface-subtle px-3.5 py-2.5 text-sm" /></div>
             <button type="submit" class="btn-primary-custom w-full rounded-xl py-2.5 text-sm font-bold cursor-pointer"><i class="fa-solid fa-paper-plane mr-1"></i> Gửi thẻ nạp</button>
           </form>
         `}
@@ -2410,12 +1938,7 @@
     async function handleCreateCardTopup(event) {
       event.preventDefault();
       const formData = new FormData(event.target);
-      const body = {
-        telco: String(formData.get("telco") || "").trim(),
-        amount: Number(formData.get("amount")),
-        serial: String(formData.get("serial") || "").trim(),
-        pin: String(formData.get("pin") || "").trim()
-      };
+      const body = { telco: String(formData.get("telco") || "").trim(), amount: Number(formData.get("amount")), serial: String(formData.get("serial") || "").trim(), pin: String(formData.get("pin") || "").trim() };
       await runExclusive("topup-card", async () => {
         const res = await callStoreApi("/api/topups/card", { method: "POST", body });
         closeActionModal();
@@ -2427,126 +1950,186 @@
     async function showTopupQr(topupId) {
       let topup = storeData.topups.find(item => item.id === topupId);
       if (!topup && window.FB?.ready) {
-        try {
-          const snap = await window.FB.fns.getDoc(window.FB.fns.doc(window.FB.db, "topups", topupId));
-          if (snap.exists()) topup = { id: snap.id, ...snap.data() };
-        } catch {}
+        try { const snap = await window.FB.fns.getDoc(window.FB.fns.doc(window.FB.db, "topups", topupId)); if (snap.exists()) topup = { id: snap.id, ...snap.data() }; } catch {}
       }
-      if (!topup) {
-        showStatusAlert("error", "Không tìm thấy giao dịch", "Không tìm thấy thông tin lệnh nạp này.");
-        return;
-      }
+      if (!topup) { showStatusAlert("error", "Không tìm thấy giao dịch", "Không tìm thấy thông tin lệnh nạp này."); return; }
       if (topup.method === "card") {
         openModalDialog(`
-          <div class="flex items-center justify-between">
-            <h3 class="text-base font-bold">Lệnh nạp thẻ #${escapeHtml(topup.id)}</h3>
-            <button type="button" onclick="closeActionModal()" class="h-8 w-8 rounded-lg border border-custom flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
-          </div>
+          <div class="flex items-center justify-between"><h3 class="text-base font-bold">Lệnh nạp thẻ #${escapeHtml(topup.id)}</h3><button type="button" onclick="closeActionModal()" class="h-8 w-8 rounded-lg border border-custom flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button></div>
           <div class="rounded-xl border border-custom surface-subtle p-3.5 space-y-1.5 text-xs sm:text-sm">
             <div>Loại thẻ: <strong>${escapeHtml(topup.telco || "")}</strong></div>
             <div>Mệnh giá: <strong>${formatVnd(topup.amount)}</strong></div>
-            <div>Thực nhận: <strong class="text-emerald-600">${formatVnd(topup.receiveAmount ?? topup.amount)}</strong></div>
+            <div>Số tiền nhận: <strong class="text-emerald-600">${formatVnd(topup.credit || calculateCardCredit(topup.amount))}</strong></div>
             <div>Trạng thái: <strong>${escapeHtml(TOPUP_STATUS_LABELS[topup.status] || topup.status)}</strong></div>
           </div>
+          <div class="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs">Thẻ đang được đối soát tự động. Vui lòng chờ trong giây lát.</div>
         `);
         return;
       }
-      const qrUrl = buildSepayQrImageUrl(topup.amount, topup.memo);
+      const qrUrl = buildVietQrImageUrl(topup.amount, topup.memo || ("NAP" + topup.id));
       openModalDialog(`
-        <div class="flex items-center justify-between">
-          <h3 class="text-base font-bold">Quét mã QR nạp tiền #${escapeHtml(topup.id)}</h3>
-          <button type="button" onclick="closeActionModal()" class="h-8 w-8 rounded-lg border border-custom flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
-        </div>
-        <div class="flex flex-col sm:flex-row items-center gap-4 rounded-xl border border-custom surface-subtle p-3.5">
-          ${qrUrl ? `<img src="${escapeHtml(qrUrl)}" alt="QR nạp tiền" class="h-44 w-44 rounded-xl bg-white p-1.5 border border-custom shrink-0" />` : `<div class="text-xs text-rose-500">Chưa cấu hình tài khoản ngân hàng trong phần Quản trị.</div>`}
+        <div class="flex items-center justify-between"><h3 class="text-base font-bold">Nạp tiền #${escapeHtml(topup.id)}</h3><button type="button" onclick="closeActionModal()" class="h-8 w-8 rounded-lg border border-custom flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button></div>
+        <div class="flex flex-col sm:flex-row gap-4 items-center rounded-xl border border-custom surface-subtle p-3.5">
+          <img src="${escapeHtml(qrUrl)}" alt="QR" class="h-44 w-44 rounded-xl bg-white p-1.5 border shrink-0" />
           <div class="space-y-1.5 text-xs flex-1">
-            <div>Ngân hàng: <strong>${escapeHtml(storeData.cfg.bankName || storeData.cfg.bankId || "Chưa cấu hình")}</strong></div>
-            <div>Số TK: <strong>${escapeHtml(storeData.cfg.bankAcc || "Chưa cấu hình")}</strong> ${storeData.cfg.bankAcc ? `<button type="button" onclick="copyText(${jsStr(storeData.cfg.bankAcc)})" class="text-primary font-bold cursor-pointer">[Copy]</button>` : ""}</div>
+            <div>Số tiền: <strong class="text-rose-600">${formatVnd(topup.amount)}</strong></div>
+            <div>NH: <strong>${escapeHtml(storeData.cfg.bankName || storeData.cfg.bankId || "")}</strong></div>
+            <div>STK: <strong>${escapeHtml(storeData.cfg.bankAcc || "")}</strong> <button type="button" onclick="copyText('${escapeHtml(storeData.cfg.bankAcc || '')}')" class="ml-1 text-primary font-bold cursor-pointer">[Copy]</button></div>
             ${storeData.cfg.bankOwner ? `<div>Chủ TK: <strong>${escapeHtml(storeData.cfg.bankOwner)}</strong></div>` : ""}
-            <div>Số tiền: <strong class="text-primary tabular-nums">${formatVnd(topup.amount)}</strong></div>
-            <div>Nội dung CK: <strong class="text-emerald-600">${escapeHtml(topup.memo)}</strong> <button type="button" onclick="copyText(${jsStr(topup.memo)})" class="text-primary font-bold cursor-pointer">[Copy]</button></div>
+            <div>ND: <strong class="text-emerald-600">${escapeHtml(topup.memo || "NAP" + topup.id)}</strong> <button type="button" onclick="copyText('${escapeHtml(topup.memo || "NAP" + topup.id)}')" class="ml-1 text-primary font-bold cursor-pointer">[Copy]</button></div>
           </div>
         </div>
+        <div class="text-xs text-muted-custom text-center">Quét QR hoặc chuyển khoản đúng nội dung. Hệ thống tự động cộng tiền trong 10–30 giây.</div>
       `);
     }
 
-    function getSepayMemoCode(user) {
-      const prefix = String(storeData.cfg.sepayPrefix || "ARUS").replace(/[^A-Za-z0-9]/g, "").toUpperCase() || "ARUS";
-      const uidTag = String(user?.id || "USER").replace(/[^A-Za-z0-9]/g, "").slice(0, 8).toUpperCase();
-      return `${prefix}${uidTag}`;
-    }
-
-    function buildSepayQrImageUrl(amount = 0, memo = "") {
-      return buildVietQrImageUrl(amount, memo);
-    }
-
-    function renderSepayAutoPanel(user) {
-      const panel = document.getElementById("sepayAutoPanel");
-      if (!panel || !user) return;
-      const memo = getSepayMemoCode(user);
-      const qrUrl = buildSepayQrImageUrl(0, memo);
-      panel.innerHTML = `
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-custom/70 pb-3">
-          <div class="flex items-center gap-2">
-            <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-600 text-white text-xs font-bold">
-              <i class="fa-solid fa-bolt"></i>
-            </span>
-            <div>
-              <div class="text-sm font-bold">Nạp tiền tự động bằng SePay</div>
-              <div class="text-[11px] text-muted-custom">Quét QR hoặc chuyển khoản đúng cú pháp để hệ thống tự động cộng ví.</div>
-            </div>
-          </div>
-          <span class="rounded-full bg-emerald-500/15 border border-emerald-500/40 px-2.5 py-1 text-[11px] font-bold text-emerald-600">SePay Auto 24/7</span>
-        </div>
-        <div class="grid gap-4 sm:grid-cols-[152px_minmax(0,1fr)] items-center">
-          <div class="flex flex-col items-center justify-center rounded-xl border border-custom bg-white p-2">
-            ${qrUrl ? `<img src="${escapeHtml(qrUrl)}" alt="QR SePay tự động" class="h-36 w-36 object-contain" />` : `<div class="h-36 w-36 flex items-center justify-center text-center text-[11px] text-rose-500 p-2">Chưa cấu hình tài khoản ngân hàng trong Quản trị</div>`}
-          </div>
-          <div class="space-y-1.5 text-xs">
-            <div>Ngân hàng: <strong>${escapeHtml(storeData.cfg.bankName || storeData.cfg.bankId || "Chưa cấu hình")}</strong></div>
-            <div>Số tài khoản: <strong>${escapeHtml(storeData.cfg.bankAcc || "Chưa cấu hình")}</strong> ${storeData.cfg.bankAcc ? `<button type="button" onclick="copyText(${jsStr(storeData.cfg.bankAcc)})" class="ml-1 text-primary font-bold cursor-pointer">[Copy]</button>` : ""}</div>
-            ${storeData.cfg.bankOwner ? `<div>Chủ tài khoản: <strong>${escapeHtml(storeData.cfg.bankOwner)}</strong></div>` : ""}
-            <div>Nội dung bắt buộc: <strong class="text-emerald-600">${escapeHtml(memo)}</strong> <button type="button" onclick="copyText(${jsStr(memo)})" class="ml-1 text-primary font-bold cursor-pointer">[Copy]</button></div>
-            <p class="text-[11px] text-muted-custom pt-1">Vui lòng ghi chính xác mã <strong>${escapeHtml(memo)}</strong> khi chuyển khoản qua SePay để tự động đối soát.</p>
-          </div>
-        </div>
-      `;
-    }
+    /* ============ VIEW RENDERERS ============ */
 
     function renderTopupView() {
       const user = getSignedInUser();
-      document.getElementById("topupCurrentBalance").textContent = formatVnd(user?.balance || 0);
-      document.getElementById("topupAuthPrompt").classList.toggle("hidden", !!user);
-      document.getElementById("topupContentBox").classList.toggle("hidden", !user);
-      if (!user) return;
-      renderSepayAutoPanel(user);
-
-      const userTopups = storeData.topups.filter(t => t.uid === user.id).sort((a, b) => Number(b.at || 0) - Number(a.at || 0));
-      const approvedSum = userTopups.filter(t => t.status === "approved").reduce((sum, t) => sum + Number(t.receiveAmount ?? t.amount ?? 0), 0);
-      document.getElementById("topupApprovedSum").textContent = formatVnd(approvedSum);
-      document.getElementById("topupPendingCount").textContent = userTopups.filter(t => ["pending", "verifying"].includes(t.status)).length;
-      document.getElementById("topupRejectedCount").textContent = userTopups.filter(t => ["rejected", "cancelled"].includes(t.status)).length;
+      const authPrompt = document.getElementById("topupAuthPrompt");
+      const contentBox = document.getElementById("topupContentBox");
+      if (!user) {
+        authPrompt.classList.remove("hidden");
+        contentBox.classList.add("hidden");
+        document.getElementById("topupCurrentBalance").textContent = "0 ₫";
+        return;
+      }
+      authPrompt.classList.add("hidden");
+      contentBox.classList.remove("hidden");
+      document.getElementById("topupCurrentBalance").textContent = formatVnd(user.balance || 0);
+      const userTopups = storeData.topups.filter(t => t.uid === user.id);
+      const approved = userTopups.filter(t => t.status === "approved");
+      const pending = userTopups.filter(t => ["pending", "verifying"].includes(t.status));
+      const rejected = userTopups.filter(t => ["rejected", "cancelled"].includes(t.status));
+      const sumApproved = approved.reduce((s, t) => s + Number(t.credit || t.amount || 0), 0);
+      document.getElementById("topupApprovedSum").textContent = formatVnd(sumApproved);
+      document.getElementById("topupPendingCount").textContent = pending.length;
+      document.getElementById("topupRejectedCount").textContent = rejected.length;
       document.getElementById("topupDiscountBadge").textContent = getCardFeeRate() + "%";
 
-      const listEl = document.getElementById("topupViewList");
-      if (isUserSyncLoading && !userTopups.length) {
-        listEl.innerHTML = `<div class="rounded-xl border border-dashed border-custom p-5 text-center text-xs text-muted-custom"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Đang đồng bộ lịch sử nạp tiền...</div>`;
-      } else if (!userTopups.length) {
-        listEl.innerHTML = `<div class="rounded-xl border border-dashed border-custom p-5 text-center text-xs text-muted-custom">Chưa có giao dịch nạp tiền nào.</div>`;
-      } else {
-        listEl.innerHTML = userTopups.slice(0, 15).map(topup => `
-          <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-custom surface-subtle px-4 py-3 text-xs">
-            <div>
-              <strong>#${escapeHtml(topup.id)}</strong> · ${topup.method === "card" ? `Thẻ ${escapeHtml(topup.telco || "")}` : "VietQR"} · <span class="text-muted-custom">${new Date(topup.at || Date.now()).toLocaleString("vi-VN")}</span>
-              <div>Trạng thái: <strong>${escapeHtml(TOPUP_STATUS_LABELS[topup.status] || topup.status)}</strong></div>
-            </div>
-            <div class="flex items-center gap-2.5">
-              <span class="font-extrabold text-emerald-600 tabular-nums">+${formatVnd(topup.receiveAmount ?? topup.amount ?? 0)}</span>
-              ${topup.status === "pending" ? `<button type="button" onclick="showTopupQr(${jsStr(topup.id)})" class="rounded-lg border border-custom surface-card px-2.5 py-1 font-semibold hover:border-primary cursor-pointer">Mã QR</button>` : ""}
+      const sepayPanel = document.getElementById("sepayAutoPanel");
+      const pendingBank = userTopups.slice().sort((a, b) => (b.at || 0) - (a.at || 0)).find(t => t.status === "pending" && t.method === "bank");
+      if (pendingBank) {
+        const qrUrl = buildVietQrImageUrl(pendingBank.amount, pendingBank.memo || `NAP${pendingBank.id}`);
+        sepayPanel.innerHTML = `
+          <div class="flex flex-col sm:flex-row gap-4">
+            <img src="${escapeHtml(qrUrl)}" alt="QR" class="h-40 w-40 rounded-xl bg-white p-1.5 border shrink-0" />
+            <div class="flex-1 space-y-1.5 text-xs">
+              <div class="font-bold text-primary">Đang chờ thanh toán: ${formatVnd(pendingBank.amount)}</div>
+              <div>NH: <strong>${escapeHtml(storeData.cfg.bankName || storeData.cfg.bankId || "")}</strong></div>
+              <div>STK: <strong>${escapeHtml(storeData.cfg.bankAcc || "")}</strong> <button type="button" onclick="copyText('${escapeHtml(storeData.cfg.bankAcc || '')}')" class="text-primary font-bold ml-1 cursor-pointer">[Copy]</button></div>
+              <div>ND: <strong class="text-emerald-600">${escapeHtml(pendingBank.memo || "NAP" + pendingBank.id)}</strong> <button type="button" onclick="copyText('${escapeHtml(pendingBank.memo || "NAP" + pendingBank.id)}')" class="text-primary font-bold ml-1 cursor-pointer">[Copy]</button></div>
             </div>
           </div>
-        `).join("");
+        `;
+      } else {
+        sepayPanel.innerHTML = `<div class="text-xs text-muted-custom text-center py-2">Không có lệnh nạp nào đang chờ. Nhấn "Nạp tự động SePay" để tạo mã QR.</div>`;
       }
+
+      const list = document.getElementById("topupViewList");
+      if (!userTopups.length) {
+        list.innerHTML = `<div class="text-xs text-muted-custom text-center py-4">Chưa có giao dịch nạp nào.</div>`;
+      } else {
+        list.innerHTML = userTopups.slice().sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 20).map(t => {
+          const label = TOPUP_STATUS_LABELS[t.status] || t.status;
+          const color = t.status === "approved" ? "text-emerald-600" : t.status === "rejected" ? "text-rose-600" : "text-amber-500";
+          return `<div class="rounded-xl border border-custom surface-subtle p-3 flex items-center justify-between gap-3 text-xs cursor-pointer hover:border-primary" onclick="showTopupQr(${jsStr(t.id)})">
+            <div class="min-w-0">
+              <div class="font-bold">#${escapeHtml(t.id)} · ${t.method === "bank" ? "VietQR" : "Thẻ " + (t.telco || "")}</div>
+              <div class="text-muted-custom">${new Date(t.at || 0).toLocaleString("vi-VN")}</div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="font-extrabold tabular-nums">${formatVnd(t.amount)}</div>
+              <div class="${color} font-bold">${escapeHtml(label)}</div>
+            </div>
+          </div>`;
+        }).join("");
+      }
+    }
+
+    function renderFreeServicesView() {
+      const grid = document.getElementById("freeServicesGrid");
+      const items = storeData.products.filter(p => !p.hidden && /miễn phí|free/i.test((p.category || "") + " " + (p.name || "")));
+      if (!items.length) { grid.innerHTML = `<div class="col-span-full text-center text-xs text-muted-custom py-6">Chưa có dịch vụ miễn phí.</div>`; return; }
+      grid.innerHTML = items.map(p => {
+        const thumb = safeUrl((p.imgs && p.imgs[0]) || storeData.cfg.logo, DEFAULT_CONFIG.logo);
+        return `<div class="rounded-2xl border border-custom surface-card p-3 flex flex-col gap-2 cursor-pointer hover:border-primary" onclick="showProductDetail(${jsStr(p.id)})">
+          <img src="${escapeHtml(thumb)}" class="aspect-video w-full object-cover rounded-xl" />
+          <div class="font-bold text-sm line-clamp-2">${escapeHtml(p.name)}</div>
+          <div class="text-xs text-muted-custom line-clamp-2">${escapeHtml(p.desc || "")}</div>
+        </div>`;
+      }).join("");
+    }
+
+    function renderAppsFilesView() {
+      const grid = document.getElementById("appsFilesGrid");
+      const items = storeData.products.filter(p => !p.hidden && /ứng dụng|file|app|tool/i.test((p.category || "") + " " + (p.name || "")));
+      if (!items.length) { grid.innerHTML = `<div class="col-span-full text-center text-xs text-muted-custom py-6">Chưa có ứng dụng & file.</div>`; return; }
+      grid.innerHTML = items.map(p => {
+        const thumb = safeUrl((p.imgs && p.imgs[0]) || storeData.cfg.logo, DEFAULT_CONFIG.logo);
+        return `<div class="rounded-2xl border border-custom surface-card p-3 flex flex-col gap-2 cursor-pointer hover:border-primary" onclick="showProductDetail(${jsStr(p.id)})">
+          <img src="${escapeHtml(thumb)}" class="aspect-video w-full object-cover rounded-xl" />
+          <div class="font-bold text-sm line-clamp-2">${escapeHtml(p.name)}</div>
+          <div class="text-xs text-muted-custom line-clamp-2">${escapeHtml(p.desc || "")}</div>
+        </div>`;
+      }).join("");
+    }
+
+    function renderAccStockView() {
+      const grid = document.getElementById("accStockGrid");
+      const items = storeData.products.filter(p => !p.hidden && /acc|tài khoản|account/i.test((p.category || "") + " " + (p.name || "")));
+      if (!items.length) { grid.innerHTML = `<div class="col-span-full text-center text-xs text-muted-custom py-6">Chưa có sản phẩm acc.</div>`; return; }
+      grid.innerHTML = items.map(p => {
+        const stock = getInventoryCounts(p);
+        const thumb = safeUrl((p.imgs && p.imgs[0]) || storeData.cfg.logo, DEFAULT_CONFIG.logo);
+        return `<div class="rounded-2xl border border-custom surface-card p-2.5 flex flex-col gap-2 cursor-pointer hover:border-primary" onclick="showProductDetail(${jsStr(p.id)})">
+          <img src="${escapeHtml(thumb)}" class="aspect-video w-full object-cover rounded-xl" />
+          <div class="font-bold text-xs line-clamp-2">${escapeHtml(p.name)}</div>
+          <div class="flex items-center justify-between text-[11px]"><span class="font-extrabold text-rose-600 tabular-nums">${formatVnd(p.price)}</span><span class="text-muted-custom">Còn ${stock.avail}</span></div>
+        </div>`;
+      }).join("");
+    }
+
+    function renderLeaderboardView() {
+      const list = document.getElementById("leaderboardList");
+      const sorted = storeData.users.slice().sort((a, b) => Number(b.totalTopup || b.balance || 0) - Number(a.totalTopup || a.balance || 0)).slice(0, 20);
+      if (!sorted.length) { list.innerHTML = `<div class="text-center text-xs text-muted-custom py-6">Chưa có dữ liệu xếp hạng.</div>`; return; }
+      list.innerHTML = sorted.map((u, i) => {
+        const medal = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : `#${i + 1}`;
+        return `<div class="flex items-center justify-between rounded-xl border border-custom surface-subtle p-3 text-sm">
+          <div class="flex items-center gap-3"><span class="text-lg font-bold w-10 text-center">${medal}</span><div><div class="font-bold">${escapeHtml(u.name || "Thành viên")}</div><div class="text-xs text-muted-custom">${escapeHtml(u.email || "")}</div></div></div>
+          <div class="font-extrabold text-primary tabular-nums">${formatVnd(u.totalTopup || 0)}</div>
+        </div>`;
+      }).join("");
+    }
+
+    function renderTutTrickView() {
+      document.getElementById("tutTrickList").innerHTML = TUT_TRICKS.map(t => `
+        <div class="rounded-2xl border border-custom surface-subtle p-4">
+          <div class="font-bold text-sm mb-1"><i class="fa-solid fa-wand-magic-sparkles text-primary mr-1.5"></i>${escapeHtml(t.title)}</div>
+          <div class="text-xs text-muted-custom leading-relaxed">${escapeHtml(t.desc)}</div>
+        </div>
+      `).join("");
+    }
+
+    function renderContactView() {
+      const box = document.getElementById("contactDetailBox");
+      const c = storeData.cfg;
+      const cleanHotline = (c.hotline || "").trim().replace(/[^\d+]/g, "");
+      const zaloHref = cleanHotline ? `https://zalo.me/${encodeURIComponent(cleanHotline)}` : "";
+      box.innerHTML = `
+        <div class="space-y-1.5">
+          <div><b>Shop:</b> ${escapeHtml(c.shop || "ARUS STORE")}</div>
+          <div><b>Hotline:</b> ${escapeHtml(c.hotline || "Đang cập nhật")}</div>
+          <div><b>Kênh hỗ trợ:</b> ${escapeHtml(c.contact || "Đang cập nhật")}</div>
+          <div><b>Giờ hoạt động:</b> 24/7 (Giao hàng tự động)</div>
+        </div>
+        <div class="flex gap-2 mt-3">
+          <a href="${escapeHtml(getTelegramHref())}" target="_blank" rel="noopener noreferrer" class="rounded-xl border border-custom surface-card px-3 py-2 text-xs font-bold hover:border-primary">Telegram</a>
+          ${zaloHref ? `<a href="${escapeHtml(zaloHref)}" target="_blank" rel="noopener noreferrer" class="rounded-xl border border-custom surface-card px-3 py-2 text-xs font-bold hover:border-primary">Zalo</a>` : ""}
+        </div>
+      `;
     }
 
     function switchAccTab(tab) {
@@ -2557,1241 +2140,481 @@
     function renderAccountView() {
       const user = getSignedInUser();
       const body = document.getElementById("accountTabBody");
+      document.getElementById("accOrdCount").textContent = storeData.orders.length;
+      document.getElementById("accTopCount").textContent = storeData.topups.length;
       if (!user) {
-        if (isProfileLoading || window.FB?.auth?.currentUser) {
-          body.innerHTML = `<div class="rounded-xl border border-dashed border-custom p-6 text-center text-xs text-muted-custom"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Đang tải thông tin tài khoản...</div>`;
-          return;
-        }
-        body.innerHTML = `<div class="rounded-xl border border-dashed border-custom p-6 text-center space-y-3"><div class="text-sm font-bold">Bạn chưa đăng nhập</div><button type="button" onclick="openAuthModal('login')" class="btn-primary-custom rounded-xl px-4 py-2 text-xs font-bold cursor-pointer">Đăng nhập ngay</button></div>`;
+        body.innerHTML = `<div class="text-center py-8 text-xs">Vui lòng đăng nhập để xem thông tin tài khoản. <button type="button" onclick="openAuthModal('login')" class="text-primary font-bold ml-1 cursor-pointer">Đăng nhập</button></div>`;
         return;
       }
-
-      const userOrders = storeData.orders.filter(o => o.uid === user.id).sort((a, b) => Number(b.at || 0) - Number(a.at || 0));
-      const userTopups = storeData.topups.filter(t => t.uid === user.id).sort((a, b) => Number(b.at || 0) - Number(a.at || 0));
-      document.getElementById("accOrdCount").textContent = userOrders.length;
-      document.getElementById("accTopCount").textContent = userTopups.length;
-
-      document.querySelectorAll(".acc-tab-btn").forEach(btn => {
-        const isActive = btn.getAttribute("data-acctab") === viewState.accTab;
-        btn.className = `acc-tab-btn rounded-xl px-3 py-2 text-xs font-bold cursor-pointer ${isActive ? "btn-primary-custom" : "border border-custom surface-subtle hover:border-primary"}`;
+      document.querySelectorAll("[data-acctab]").forEach(btn => {
+        const isActive = btn.dataset.acctab === viewState.accTab;
+        btn.className = `acc-tab-btn ${isActive ? "active" : ""}`;
       });
-
       if (viewState.accTab === "ov") {
-        const totalTop = userTopups.filter(t => t.status === "approved").reduce((sum, t) => sum + Number(t.receiveAmount ?? t.amount ?? 0), 0);
         body.innerHTML = `
-          <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 mb-4">
-            <div class="rounded-xl border border-custom surface-subtle p-4"><div class="text-xs text-muted-custom">Số dư ví</div><div class="mt-1 text-lg font-extrabold text-emerald-600 tabular-nums">${formatVnd(user.balance || 0)}</div></div>
-            <div class="rounded-xl border border-custom surface-subtle p-4"><div class="text-xs text-muted-custom">Tổng đơn hàng</div><div class="mt-1 text-lg font-extrabold tabular-nums">${userOrders.length}</div></div>
-            <div class="rounded-xl border border-custom surface-subtle p-4"><div class="text-xs text-muted-custom">Đơn hoàn tất</div><div class="mt-1 text-lg font-extrabold text-primary tabular-nums">${userOrders.filter(o => o.status === "done").length}</div></div>
-            <div class="rounded-xl border border-custom surface-subtle p-4"><div class="text-xs text-muted-custom">Tổng nạp thành công</div><div class="mt-1 text-lg font-extrabold tabular-nums">${formatVnd(totalTop)}</div></div>
-          </div>
-          <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-custom surface-subtle p-4 text-xs sm:text-sm">
-            <div class="space-y-1">
-              <div><b>Tên hiển thị:</b> ${escapeHtml(user.name || "")}</div>
-              <div><b>Email:</b> ${escapeHtml(user.email || "")}</div>
-              <div><b>Vai trò:</b> ${escapeHtml((user.role || "user").toUpperCase())}</div>
-            </div>
-            <button type="button" onclick="logoutUser()" class="btn-logout-pill px-4 py-2 text-xs cursor-pointer">
-              <i class="fa-solid fa-right-from-bracket"></i>
-              <span>Đăng xuất</span>
-            </button>
+          <div class="grid gap-3 sm:grid-cols-2">
+            <div class="rounded-xl border border-custom surface-subtle p-4"><div class="text-xs text-muted-custom">Xin chào</div><div class="text-lg font-extrabold">${escapeHtml(user.name || "Thành viên")}</div><div class="text-xs text-muted-custom mt-1">${escapeHtml(user.email || "")}</div></div>
+            <div class="rounded-xl border border-sky-500/30 bg-sky-500/10 p-4"><div class="text-xs text-muted-custom">Số dư ví</div><div class="text-2xl font-extrabold text-primary tabular-nums">${formatVnd(user.balance || 0)}</div><button type="button" onclick="setActiveTab('topup')" class="btn-primary-custom rounded-lg px-3 py-1.5 text-xs font-bold mt-2 cursor-pointer"><i class="fa-solid fa-plus mr-1"></i> Nạp thêm</button></div>
           </div>
         `;
       } else if (viewState.accTab === "ord") {
-        if (isUserSyncLoading && !userOrders.length) {
-          body.innerHTML = `<div class="rounded-xl border border-dashed border-custom p-6 text-center text-xs text-muted-custom"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Đang tải danh sách đơn mua...</div>`;
-        } else if (!userOrders.length) {
-          body.innerHTML = `<div class="rounded-xl border border-dashed border-custom p-6 text-center text-xs text-muted-custom">Bạn chưa có đơn hàng nào.</div>`;
-        } else {
-          body.innerHTML = `<div class="space-y-2.5">` + userOrders.map(order => {
-            const encodedId = jsStr(order.id);
-            return `
-              <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-custom surface-subtle p-4 text-xs">
-                <div class="space-y-1">
-                  <div><strong>#${escapeHtml(order.id)}</strong> · <strong>${escapeHtml(order.item?.code || "")}</strong> – ${escapeHtml(order.item?.name || "")}</div>
-                  <div class="text-muted-custom">${new Date(order.at || Date.now()).toLocaleString("vi-VN")} · Trạng thái: <strong>${escapeHtml(ORDER_STATUS_LABELS[order.status] || order.status)}</strong></div>
-                </div>
-                <div class="flex items-center gap-2">
-                  <span class="font-extrabold text-rose-600 tabular-nums">${formatVnd(order.total)}</span>
-                  <button type="button" onclick="showOrderDetail(${encodedId})" class="btn-primary-custom rounded-lg px-3 py-1.5 font-bold cursor-pointer">Xem chi tiết</button>
-                  ${["pending", "verifying"].includes(order.status) ? `<button type="button" onclick="userCancelOrder(${encodedId})" class="rounded-lg border border-rose-500/50 bg-rose-500/10 px-2.5 py-1.5 font-bold text-rose-500 cursor-pointer">Hủy</button>` : ""}
-                </div>
-              </div>
-            `;
-          }).join("") + `</div>`;
-        }
+        if (!storeData.orders.length) { body.innerHTML = `<div class="text-center py-6 text-xs text-muted-custom">Chưa có đơn hàng nào.</div>`; return; }
+        body.innerHTML = `<div class="space-y-2.5">` + storeData.orders.slice().sort((a, b) => (b.at || 0) - (a.at || 0)).map(o => {
+          const label = ORDER_STATUS_LABELS[o.status] || o.status;
+          const color = o.status === "done" ? "text-emerald-600" : o.status === "cancelled" ? "text-rose-600" : "text-amber-500";
+          return `<div class="rounded-xl border border-custom surface-subtle p-3 flex items-center justify-between gap-3 text-xs cursor-pointer hover:border-primary" onclick="showOrderDetail(${jsStr(o.id)})">
+            <div class="min-w-0"><div class="font-bold truncate">#${escapeHtml(o.item?.code || "")} · ${escapeHtml(o.item?.name || "")}</div><div class="text-muted-custom">${new Date(o.at || 0).toLocaleString("vi-VN")}</div></div>
+            <div class="text-right shrink-0"><div class="font-extrabold tabular-nums">${formatVnd(o.total)}</div><div class="${color} font-bold">${escapeHtml(label)}</div></div>
+          </div>`;
+        }).join("") + `</div>`;
       } else if (viewState.accTab === "top") {
-        if (isUserSyncLoading && !userTopups.length) {
-          body.innerHTML = `<div class="rounded-xl border border-dashed border-custom p-6 text-center text-xs text-muted-custom"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Đang tải lịch sử nạp tiền...</div>`;
-        } else if (!userTopups.length) {
-          body.innerHTML = `<div class="rounded-xl border border-dashed border-custom p-6 text-center text-xs text-muted-custom">Chưa có giao dịch nạp tiền nào.</div>`;
-        } else {
-          body.innerHTML = `<div class="space-y-2.5">` + userTopups.map(topup => `
-            <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-custom surface-subtle p-4 text-xs">
-              <div>
-                <strong>#${escapeHtml(topup.id)}</strong> · ${topup.method === "card" ? `Thẻ ${escapeHtml(topup.telco || "")}` : "VietQR"} · <span class="text-muted-custom">${new Date(topup.at || Date.now()).toLocaleString("vi-VN")}</span>
-                <div>Trạng thái: <strong>${escapeHtml(TOPUP_STATUS_LABELS[topup.status] || topup.status)}</strong></div>
-              </div>
-              <div class="flex items-center gap-2">
-                <span class="font-extrabold text-emerald-600 tabular-nums">+${formatVnd(topup.receiveAmount ?? topup.amount ?? 0)}</span>
-                ${topup.status === "pending" ? `<button type="button" onclick="showTopupQr(${jsStr(topup.id)})" class="rounded-lg border border-custom surface-card px-2.5 py-1 font-semibold cursor-pointer">Mã QR</button>` : ""}
-              </div>
-            </div>
-          `).join("") + `</div>`;
-        }
+        if (!storeData.topups.length) { body.innerHTML = `<div class="text-center py-6 text-xs text-muted-custom">Chưa có giao dịch nạp nào.</div>`; return; }
+        body.innerHTML = `<div class="space-y-2.5">` + storeData.topups.slice().sort((a, b) => (b.at || 0) - (a.at || 0)).map(t => {
+          const label = TOPUP_STATUS_LABELS[t.status] || t.status;
+          const color = t.status === "approved" ? "text-emerald-600" : t.status === "rejected" ? "text-rose-600" : "text-amber-500";
+          return `<div class="rounded-xl border border-custom surface-subtle p-3 flex items-center justify-between gap-3 text-xs cursor-pointer hover:border-primary" onclick="showTopupQr(${jsStr(t.id)})">
+            <div class="min-w-0"><div class="font-bold truncate">#${escapeHtml(t.id)} · ${t.method === "bank" ? "VietQR" : "Thẻ " + (t.telco || "")}</div><div class="text-muted-custom">${new Date(t.at || 0).toLocaleString("vi-VN")}</div></div>
+            <div class="text-right shrink-0"><div class="font-extrabold tabular-nums">${formatVnd(t.amount)}</div><div class="${color} font-bold">${escapeHtml(label)}</div></div>
+          </div>`;
+        }).join("") + `</div>`;
       } else if (viewState.accTab === "set") {
         body.innerHTML = `
-          <div class="grid gap-4 lg:grid-cols-2">
-            <form onsubmit="handleProfileUpdate(event)" class="rounded-xl border border-custom surface-subtle p-4 space-y-3">
-              <h3 class="text-sm font-bold">Cập nhật tên hiển thị</h3>
-              <div>
-                <label class="block text-xs font-semibold mb-1">Tên hiển thị</label>
-                <input name="name" type="text" required minlength="2" maxlength="40" value="${escapeHtml(user.name || "")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-sm" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold mb-1">Email</label>
-                <input type="text" disabled value="${escapeHtml(user.email || "")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-sm opacity-65" />
-              </div>
-              <button type="submit" class="btn-primary-custom rounded-xl px-4 py-2 text-xs font-bold cursor-pointer">Lưu tên hiển thị</button>
-            </form>
-            <form onsubmit="handlePasswordChange(event)" class="rounded-xl border border-custom surface-subtle p-4 space-y-3">
-              <h3 class="text-sm font-bold">Đổi mật khẩu</h3>
-              <div>
-                <label class="block text-xs font-semibold mb-1">Mật khẩu hiện tại</label>
-                <input name="oldPw" type="password" required class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-sm" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold mb-1">Mật khẩu mới (tối thiểu 8 ký tự)</label>
-                <input name="newPw" type="password" required minlength="8" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-sm" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold mb-1">Nhập lại mật khẩu mới</label>
-                <input name="newPw2" type="password" required minlength="8" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-sm" />
-              </div>
-              <button type="submit" class="btn-primary-custom rounded-xl px-4 py-2 text-xs font-bold cursor-pointer">Đổi mật khẩu</button>
-            </form>
-          </div>
+          <form onsubmit="handleUpdateProfile(event)" class="space-y-3 max-w-md">
+            <div><label class="block text-xs font-semibold mb-1">Tên hiển thị</label><input name="name" type="text" value="${escapeHtml(user.name || "")}" required minlength="2" maxlength="40" class="w-full rounded-xl border border-custom surface-subtle px-3.5 py-2.5 text-sm" /></div>
+            <button type="submit" class="btn-primary-custom rounded-xl px-4 py-2.5 text-xs font-bold cursor-pointer">Lưu thay đổi</button>
+          </form>
+          <form onsubmit="handleChangePassword(event)" class="space-y-3 max-w-md mt-6 pt-6 border-t border-custom">
+            <div><label class="block text-xs font-semibold mb-1">Mật khẩu hiện tại</label><input name="oldPassword" type="password" required class="w-full rounded-xl border border-custom surface-subtle px-3.5 py-2.5 text-sm" /></div>
+            <div><label class="block text-xs font-semibold mb-1">Mật khẩu mới</label><input name="newPassword" type="password" required minlength="8" class="w-full rounded-xl border border-custom surface-subtle px-3.5 py-2.5 text-sm" /></div>
+            <button type="submit" class="btn-primary-custom rounded-xl px-4 py-2.5 text-xs font-bold cursor-pointer">Đổi mật khẩu</button>
+          </form>
         `;
       }
     }
 
-    async function handleProfileUpdate(event) {
+    async function handleUpdateProfile(event) {
       event.preventDefault();
-      assertFirebaseReady();
       const user = getSignedInUser();
       if (!user) return;
       const name = String(new FormData(event.target).get("name") || "").trim();
-      if (name.length < 2) {
-        triggerShake(event.target.querySelector('[name="name"]'));
-        showStatusAlert("error", "Tên không hợp lệ", "Tên hiển thị tối thiểu 2 ký tự.");
-        return;
-      }
+      if (name.length < 2) { showStatusAlert("error", "Tên không hợp lệ", "Tên tối thiểu 2 ký tự."); return; }
       await runExclusive("update-profile", async () => {
         await window.FB.fns.updateDoc(window.FB.fns.doc(window.FB.db, "users", user.id), { name });
-        currentSessionUser = { ...currentSessionUser, name };
-        renderNavigationAndHeader();
-        renderAccountView();
-        showStatusAlert("success", "Cập nhật thành công", "Đã lưu tên hiển thị mới của bạn.");
-      });
+        showStatusAlert("success", "Cập nhật thành công", "Tên hiển thị đã được lưu.");
+      }, "Cập nhật thất bại");
     }
 
-    async function handlePasswordChange(event) {
+    async function handleChangePassword(event) {
       event.preventDefault();
-      assertFirebaseReady();
-      const formData = new FormData(event.target);
-      const oldPw = String(formData.get("oldPw") || "");
-      const newPw = String(formData.get("newPw") || "");
-      const newPw2 = String(formData.get("newPw2") || "");
-      if (newPw !== newPw2) {
-        triggerShake(event.target.querySelector('[name="newPw2"]'));
-        showStatusAlert("error", "Mật khẩu không khớp", "Mật khẩu nhập lại chưa trùng với mật khẩu mới.");
+      const user = window.FB.auth.currentUser;
+      if (!user) { showStatusAlert("error", "Chưa đăng nhập", "Vui lòng đăng nhập lại."); return; }
+      const fd = new FormData(event.target);
+      const oldPassword = String(fd.get("oldPassword") || "");
+      const newPassword = String(fd.get("newPassword") || "");
+      if (newPassword.length < 8) { showStatusAlert("error", "Mật khẩu yếu", "Mật khẩu mới tối thiểu 8 ký tự."); return; }
+      await runExclusive("change-pw", async () => {
+        try {
+          const cred = window.FB.fns.EmailAuthProvider.credential(user.email, oldPassword);
+          await window.FB.fns.reauthenticateWithCredential(user, cred);
+          await window.FB.fns.updatePassword(user, newPassword);
+          showStatusAlert("success", "Đổi mật khẩu thành công", "Hãy dùng mật khẩu mới cho lần đăng nhập sau.");
+          event.target.reset();
+        } catch (err) { throw new Error(mapFirebaseAuthError(err)); }
+      }, "Đổi mật khẩu thất bại");
+    }
+
+    /* ============ ADMIN PANEL (DÙNG TRỰC TIẾP FIREBASE) ============ */
+
+    function renderAdminView() {
+      if (!hasAdminAccess()) {
+        document.getElementById("adminWorkspaceBody").innerHTML = `<div class="text-center text-xs text-muted-custom py-6">Bạn không có quyền truy cập.</div>`;
         return;
       }
-      await runExclusive("change-pw", async () => {
-        const fbUser = window.FB.auth.currentUser;
-        if (!fbUser?.providerData?.some(info => info.providerId === "password")) {
-          throw new Error("Tài khoản đăng nhập bằng Google không có mật khẩu để đổi.");
-        }
-        const cred = window.FB.fns.EmailAuthProvider.credential(fbUser.email, oldPw);
-        await window.FB.fns.reauthenticateWithCredential(fbUser, cred);
-        await window.FB.fns.updatePassword(fbUser, newPw);
-        event.target.reset();
-        showStatusAlert("success", "Đổi mật khẩu thành công", "Mật khẩu mới đã được áp dụng.");
-      });
+      const tabs = [
+        { id: "dash", label: "Tổng quan" }, { id: "prod", label: "Sản phẩm" }, { id: "ord", label: "Đơn hàng" },
+        { id: "top", label: "Nạp tiền" }, { id: "user", label: "Thành viên" }, { id: "cfg", label: "Cấu hình" }
+      ];
+      document.getElementById("adminTabButtons").innerHTML = tabs.map(t => `<button type="button" onclick="switchAdminTab('${t.id}')" class="adm-tab-btn ${viewState.admTab === t.id ? "active" : ""}">${t.label}</button>`).join("");
+      const body = document.getElementById("adminWorkspaceBody");
+      if (viewState.admTab === "dash") renderAdminDash(body);
+      else if (viewState.admTab === "prod") renderAdminProducts(body);
+      else if (viewState.admTab === "ord") renderAdminOrders(body);
+      else if (viewState.admTab === "top") renderAdminTopups(body);
+      else if (viewState.admTab === "user") renderAdminUsers(body);
+      else if (viewState.admTab === "cfg") renderAdminConfig(body);
     }
 
-    function toggleSupportSubmenu() {
-      const list = document.getElementById("supportSubmenuList");
-      const arrow = document.getElementById("supportSubmenuArrow");
-      if (!list) return;
-      const willHide = !list.classList.contains("hidden");
-      list.classList.toggle("hidden", willHide);
-      if (arrow) arrow.classList.toggle("-rotate-90", willHide);
-    }
+    function switchAdminTab(tab) { viewState.admTab = tab; renderAdminView(); }
 
-    function toggleContactChannel(id) {
-      const panel = document.getElementById(id);
-      const icon = document.getElementById(id + "-arrow");
-      if (!panel) return;
-      const isOpen = !panel.classList.contains("hidden");
-      panel.classList.toggle("hidden", isOpen);
-      if (icon) icon.classList.toggle("rotate-180", !isOpen);
-    }
-
-    function renderContactView() {
-      const hotline = (storeData.cfg.hotline || "").trim();
-      const cleanHotline = hotline.replace(/[^\d+]/g, "");
-      const zaloHref = cleanHotline ? `https://zalo.me/${encodeURIComponent(cleanHotline)}` : "https://zalo.me";
-      document.getElementById("contactDetailBox").innerHTML = `
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
-          <div class="rounded-xl border border-custom surface-card overflow-hidden">
-            <button type="button" onclick="toggleContactChannel('support-tg-panel')" class="w-full flex items-center justify-between p-3.5 text-left font-bold cursor-pointer hover:bg-black/5">
-              <span class="flex items-center gap-2.5">
-                <img src="https://storage.perfectcdn.com/a5ajzq/1wdczrgflnq518rw.gif" alt="Telegram" class="h-5 w-5 rounded object-cover shrink-0" />
-                <span>Telegram</span>
-              </span>
-              <i id="support-tg-panel-arrow" class="fa-solid fa-chevron-down text-xs text-muted-custom transition-transform"></i>
-            </button>
-            <div id="support-tg-panel" class="border-t border-custom px-3.5 py-3 flex items-center justify-between gap-2 text-xs">
-              <span class="text-muted-custom">Hỗ trợ Telegram</span>
-              <a href="${escapeHtml(getTelegramHref())}" target="_blank" rel="noopener noreferrer" class="btn-primary-custom rounded-lg px-3 py-1.5 font-bold shrink-0">Mở →</a>
-            </div>
-          </div>
-
-          <div class="rounded-xl border border-custom surface-card overflow-hidden">
-            <button type="button" onclick="toggleContactChannel('support-zalo-panel')" class="w-full flex items-center justify-between p-3.5 text-left font-bold cursor-pointer hover:bg-black/5">
-              <span class="flex items-center gap-2.5">
-                <img src="https://randomsieure.com/mod/img/icon-chat-zalo.webp" alt="Zalo" class="h-5 w-5 rounded object-cover shrink-0" />
-                <span>Zalo</span>
-              </span>
-              <i id="support-zalo-panel-arrow" class="fa-solid fa-chevron-down text-xs text-muted-custom transition-transform"></i>
-            </button>
-            <div id="support-zalo-panel" class="border-t border-custom px-3.5 py-3 flex items-center justify-between gap-2 text-xs">
-              <span class="text-muted-custom truncate">Zalo: <strong>${escapeHtml(hotline || "Đang cập nhật")}</strong></span>
-              <a href="${escapeHtml(zaloHref)}" target="_blank" rel="noopener noreferrer" class="btn-primary-custom rounded-lg px-3 py-1.5 font-bold shrink-0">Mở →</a>
-            </div>
-          </div>
+    function renderAdminDash(body) {
+      const totalRevenue = storeData.orders.filter(o => o.status === "done").reduce((s, o) => s + Number(o.total || 0), 0);
+      const pendingOrders = storeData.orders.filter(o => ["pending", "verifying", "paid"].includes(o.status)).length;
+      const pendingTopups = storeData.topups.filter(t => ["pending", "verifying"].includes(t.status)).length;
+      body.innerHTML = `
+        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div class="rounded-xl border border-custom surface-subtle p-4"><div class="text-xs text-muted-custom">Doanh thu</div><div class="text-lg font-extrabold text-emerald-600 tabular-nums">${formatVnd(totalRevenue)}</div></div>
+          <div class="rounded-xl border border-custom surface-subtle p-4"><div class="text-xs text-muted-custom">Đơn chờ xử lý</div><div class="text-lg font-extrabold text-amber-500 tabular-nums">${pendingOrders}</div></div>
+          <div class="rounded-xl border border-custom surface-subtle p-4"><div class="text-xs text-muted-custom">Nạp chờ duyệt</div><div class="text-lg font-extrabold text-amber-500 tabular-nums">${pendingTopups}</div></div>
+          <div class="rounded-xl border border-custom surface-subtle p-4"><div class="text-xs text-muted-custom">Sản phẩm</div><div class="text-lg font-extrabold text-primary tabular-nums">${storeData.products.length}</div></div>
+        </div>
+        <div class="mt-4 grid gap-3 sm:grid-cols-2">
+          <div class="rounded-xl border border-custom surface-subtle p-4"><div class="text-xs text-muted-custom">Tổng thành viên</div><div class="text-lg font-extrabold tabular-nums">${storeData.users.length}</div></div>
+          <div class="rounded-xl border border-custom surface-subtle p-4"><div class="text-xs text-muted-custom">Tổng đơn hàng</div><div class="text-lg font-extrabold tabular-nums">${storeData.orders.length}</div></div>
         </div>
       `;
     }
 
-    function renderLeaderboardView() {
-      const box = document.getElementById("leaderboardList");
-      if (!box) return;
-      if (!hasAdminAccess()) {
-        box.innerHTML = `<div class="rounded-xl border border-dashed border-custom p-6 text-center text-xs text-muted-custom">Bảng xếp hạng toàn hệ thống sẽ sớm được cập nhật.</div>`;
-        return;
-      }
-      const topByOrders = new Map();
-      storeData.orders.filter(o => o.status === "done").forEach(o => {
-        const key = o.email || o.uid || "user";
-        const prev = topByOrders.get(key) || { label: maskEmail(o.email), total: 0, count: 0 };
-        prev.total += Number(o.total || 0);
-        prev.count += 1;
-        topByOrders.set(key, prev);
-      });
-      const entries = Array.from(topByOrders.values()).sort((a, b) => b.total - a.total);
-      if (!entries.length) {
-        box.innerHTML = `<div class="rounded-xl border border-dashed border-custom p-6 text-center text-xs text-muted-custom">Chưa có dữ liệu xếp hạng đua top.</div>`;
-        return;
-      }
-      box.innerHTML = entries.slice(0, 10).map((row, index) => `
-        <div class="flex items-center justify-between gap-3 rounded-xl border border-custom surface-subtle px-4 py-3 text-xs sm:text-sm">
-          <div class="flex items-center gap-3 min-w-0">
-            <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-custom surface-card font-extrabold">#${index + 1}</span>
-            <div class="truncate">
-              <div class="font-bold truncate">${escapeHtml(row.label)}</div>
-              <div class="text-xs text-muted-custom">${row.count} đơn hoàn tất</div>
-            </div>
-          </div>
-          <span class="font-extrabold text-primary tabular-nums">${formatVnd(row.total)}</span>
+    function renderAdminProducts(body) {
+      body.innerHTML = `
+        <div class="flex flex-wrap gap-2 mb-3">
+          <input id="admProdQ" type="text" value="${escapeHtml(viewState.admQ)}" placeholder="Tìm theo mã/tên..." oninput="viewState.admQ=this.value; renderAdminView();" class="rounded-xl border border-custom surface-subtle px-3 py-2 text-xs flex-1 min-w-[180px]" />
+          <button type="button" onclick="openProductEditor()" class="btn-primary-custom rounded-xl px-3 py-2 text-xs font-bold cursor-pointer"><i class="fa-solid fa-plus mr-1"></i> Thêm sản phẩm</button>
         </div>
-      `).join("");
-    }
-
-    function renderTutTrickView() {
-      const box = document.getElementById("tutTrickList");
-      if (!box) return;
-      const adminTutItems = getItemsForTab("tut-trick");
-      if (adminTutItems.length) {
-        box.innerHTML = renderTabProductCards(adminTutItems, "Chưa có bài Tut Trick nào.");
-        return;
-      }
-      const tricks = [
-        {
-          title: "Cách nạp tiền nhanh bằng VietQR",
-          desc: "Tạo mã QR theo số tiền cần nạp, quét ứng dụng ngân hàng đúng nội dung để cộng số dư nhanh."
-        },
-        {
-          title: "Cách nhận Key / Tài khoản sau khi mua",
-          desc: "Sau khi đơn hàng chuyển sang trạng thái Hoàn tất, vào mục Lịch sử và bấm Xem chi tiết để sao chép."
-        },
-        {
-          title: "Mẹo tìm nhanh sản phẩm & mã acc",
-          desc: "Dùng thanh tìm kiếm theo mã sản phẩm hoặc từ khóa, kết hợp bộ lọc danh mục và mức giá."
-        },
-        {
-          title: "Liên hệ hỗ trợ khi gặp sự cố",
-          desc: "Sử dụng nút Telegram hoặc Zalo ngoài trang chủ hoặc trong mục Hỗ trợ để được phản hồi nhanh."
-        }
-      ];
-      box.innerHTML = tricks.map((item, idx) => `
-        <div class="rounded-xl border border-custom surface-subtle p-4 space-y-1.5">
-          <div class="text-xs font-bold text-primary">TUT #0${idx + 1}</div>
-          <div class="text-sm font-bold">${escapeHtml(item.title)}</div>
-          <p class="text-xs text-muted-custom leading-relaxed">${escapeHtml(item.desc)}</p>
+        <div class="overflow-x-auto">
+          <table class="data-table">
+            <thead><tr><th>Mã</th><th>Tên</th><th>Danh mục</th><th>Giá</th><th>Kho</th><th></th></tr></thead>
+            <tbody>
+              ${storeData.products.filter(p => !viewState.admQ || `${p.code || ""} ${p.name || ""}`.toLowerCase().includes(viewState.admQ.toLowerCase())).map(p => `
+                <tr>
+                  <td class="font-mono text-[11px]">${escapeHtml(p.code || "")}</td>
+                  <td class="font-bold">${escapeHtml(p.name || "")}</td>
+                  <td>${escapeHtml(p.category || "")}</td>
+                  <td class="tabular-nums">${formatVnd(p.price)}</td>
+                  <td class="tabular-nums">${Number(p.stockCount || 0) - Number(p.reservedCount || 0)}</td>
+                  <td class="text-right whitespace-nowrap">
+                    <button type="button" onclick="openProductEditor(${jsStr(p.id)})" class="text-primary font-bold text-xs cursor-pointer">Sửa</button>
+                    <button type="button" onclick="deleteProduct(${jsStr(p.id)})" class="text-rose-500 font-bold text-xs ml-2 cursor-pointer">Xóa</button>
+                  </td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
         </div>
-      `).join("");
+      `;
     }
 
-    function renderAdminView() {
-      const active = document.activeElement;
-      const restore = active && active.id === "admSearchInput"
-        ? { start: active.selectionStart, end: active.selectionEnd }
-        : null;
-      renderAdminViewInner();
-      if (restore) {
-        const input = document.getElementById("admSearchInput");
-        if (input) {
-          input.focus();
-          try { input.setSelectionRange(restore.start, restore.end); } catch {}
-        }
-      }
-    }
-
-    function renderAdminViewInner() {
-      const workspace = document.getElementById("adminWorkspaceBody");
-      const tabsEl = document.getElementById("adminTabButtons");
-      if (!hasAdminAccess()) {
-        if (isProfileLoading || window.FB?.auth?.currentUser) {
-          workspace.innerHTML = `<div class="rounded-xl border border-dashed border-custom p-6 text-center text-xs text-muted-custom"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Đang kiểm tra quyền quản trị &amp; đồng bộ dữ liệu...</div>`;
-          return;
-        }
-        workspace.innerHTML = `<div class="rounded-xl border border-dashed border-custom p-6 text-center text-xs text-muted-custom">Tài khoản không có quyền quản trị.</div>`;
-        return;
-      }
-
-      const pendingOrderCount = storeData.orders.filter(o => ["pending", "verifying", "paid", "paid_unfulfilled", "refund_pending"].includes(o.status)).length;
-      const pendingTopupCount = storeData.topups.filter(t => ["pending", "verifying"].includes(t.status)).length;
-      const adminTabs = [
-        ["dash", "Tổng quan"],
-        ["prod", `Sản phẩm (${storeData.products.length})`],
-        ["cat", "Danh mục"],
-        ["ord", `Đơn hàng (${pendingOrderCount})`],
-        ["top", `Nạp tiền (${pendingTopupCount})`],
-        ["usr", `Thành viên (${storeData.users.length})`],
-        ["cfg", "Cấu hình"]
-      ];
-
-      tabsEl.innerHTML = adminTabs.map(([tabId, label]) => `
-        <button type="button" onclick="viewState.admTab=${jsStr(tabId)}; viewState.admQ=''; viewState.admSt=''; renderAdminView();" class="rounded-xl px-3 py-1.5 text-xs font-bold cursor-pointer ${viewState.admTab === tabId ? "btn-primary-custom" : "border border-custom surface-subtle hover:border-primary"}">${escapeHtml(label)}</button>
-      `).join("");
-
-      const searchTerm = viewState.admQ.trim().toLowerCase();
-
-      if (viewState.admTab === "dash") {
-        const completedOrders = storeData.orders.filter(o => o.status === "done");
-        const revenue = completedOrders.reduce((sum, o) => sum + Number(o.total || 0), 0);
-        const totalAvail = storeData.products.reduce((sum, p) => sum + getInventoryCounts(p).avail, 0);
-        const totalSold = storeData.products.reduce((sum, p) => sum + getInventoryCounts(p).sold, 0);
-        workspace.innerHTML = `
-          <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 mb-4">
-            <div class="rounded-xl border border-custom surface-subtle p-4"><div class="text-xs text-muted-custom">Doanh thu hoàn tất</div><div class="mt-1 text-lg font-extrabold text-emerald-600 tabular-nums">${formatVnd(revenue)}</div></div>
-            <div class="rounded-xl border border-custom surface-subtle p-4"><div class="text-xs text-muted-custom">Kho tồn / Đã bán</div><div class="mt-1 text-lg font-extrabold tabular-nums">${totalAvail} / ${totalSold}</div></div>
-            <div class="rounded-xl border border-custom surface-subtle p-4"><div class="text-xs text-muted-custom">Đơn cần xử lý</div><div class="mt-1 text-lg font-extrabold text-amber-500 tabular-nums">${pendingOrderCount}</div></div>
-            <div class="rounded-xl border border-custom surface-subtle p-4"><div class="text-xs text-muted-custom">Lệnh nạp chờ duyệt</div><div class="mt-1 text-lg font-extrabold text-primary tabular-nums">${pendingTopupCount}</div></div>
-          </div>
-          <div class="flex flex-wrap gap-2 mb-4">
-            <button type="button" onclick="exportAllBackup()" class="rounded-xl border border-custom surface-subtle px-3.5 py-2 text-xs font-bold hover:border-primary cursor-pointer"><i class="fa-solid fa-download mr-1"></i> Xuất sao lưu JSON</button>
-            <button type="button" onclick="triggerRestoreBackup()" class="rounded-xl border border-custom surface-subtle px-3.5 py-2 text-xs font-bold hover:border-primary cursor-pointer"><i class="fa-solid fa-upload mr-1"></i> Khôi phục JSON</button>
-            <input id="restoreBackupInput" type="file" accept="application/json,.json" class="hidden" onchange="handleRestoreFile(event)" />
-          </div>
-          <div class="rounded-xl border border-custom surface-subtle p-4 space-y-2">
-            <div class="text-xs font-bold uppercase text-muted-custom">Nhật ký quản trị gần đây</div>
-            ${storeData.adminLogs.slice(0, 10).map(log => `<div class="text-xs border-b border-custom/60 pb-1.5"><span class="text-muted-custom">[${new Date(log.at || Date.now()).toLocaleTimeString("vi-VN")}]</span> <strong>${escapeHtml(log.actor || "")}</strong>: ${escapeHtml(log.action || "")}</div>`).join("") || `<div class="text-xs text-muted-custom">Chưa có nhật ký.</div>`}
-          </div>
-        `;
-      } else if (viewState.admTab === "prod") {
-        const products = storeData.products.filter(p => !searchTerm || `${p.code || ""} ${p.name || ""} ${p.category || ""}`.toLowerCase().includes(searchTerm));
-        workspace.innerHTML = `
-          <div class="flex flex-wrap gap-2 mb-3">
-            <input id="admSearchInput" type="search" value="${escapeHtml(viewState.admQ)}" oninput="viewState.admQ=this.value; renderAdminView();" placeholder="Tìm mã, tên, danh mục..." class="flex-1 min-w-[200px] rounded-xl border border-custom surface-subtle px-3.5 py-2 text-xs" />
-            <button type="button" onclick="showAdmProdForm('')" class="btn-primary-custom rounded-xl px-4 py-2 text-xs font-bold cursor-pointer"><i class="fa-solid fa-plus mr-1"></i> Thêm sản phẩm</button>
-          </div>
-          <div class="space-y-2">
-            ${products.map(product => {
-              const stock = getInventoryCounts(product);
-              const encodedId = jsStr(product.id);
-              return `<div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-custom surface-subtle p-3.5 text-xs">
-                <div>
-                  <div><strong>#${escapeHtml(product.code)}</strong> – <strong>${escapeHtml(product.name)}</strong> ${product.hidden ? `<span class="text-rose-500 font-bold">[Đang ẩn]</span>` : ""}</div>
-                  <div class="text-muted-custom">${escapeHtml(product.category)} · Giá: <strong class="text-rose-600">${formatVnd(product.price)}</strong> · Còn: <strong class="text-emerald-600">${stock.avail}</strong> · Đã bán: ${stock.sold}</div>
-                </div>
-                <div class="flex flex-wrap gap-1.5">
-                  <button type="button" onclick="admToggleFeat(${encodedId})" class="rounded-lg border border-custom surface-card px-2.5 py-1 font-semibold cursor-pointer">${product.feat ? "★ Ghim" : "☆ Ghim"}</button>
-                  <button type="button" onclick="showAdmProdForm(${encodedId})" class="rounded-lg border border-custom surface-card px-2.5 py-1 font-semibold cursor-pointer">Sửa &amp; Kho</button>
-                  <button type="button" onclick="admToggleHide(${encodedId})" class="rounded-lg border border-custom surface-card px-2.5 py-1 font-semibold cursor-pointer">${product.hidden ? "Hiện" : "Ẩn"}</button>
-                  <button type="button" onclick="admDeleteProduct(${encodedId})" class="rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-1 font-bold text-rose-500 cursor-pointer">Xóa</button>
-                </div>
-              </div>`;
-            }).join("") || `<div class="text-xs text-muted-custom p-4">Không có sản phẩm phù hợp.</div>`}
-          </div>
-        `;
-      } else if (viewState.admTab === "cat") {
-        const categories = getConfiguredCategories();
-        workspace.innerHTML = `
-          <div class="flex gap-2 mb-4">
-            <input id="admNewCatInput" type="text" maxlength="40" placeholder="Tên danh mục mới..." class="flex-1 rounded-xl border border-custom surface-subtle px-3.5 py-2 text-xs" />
-            <button type="button" onclick="admAddCategory()" class="btn-primary-custom rounded-xl px-4 py-2 text-xs font-bold cursor-pointer">Thêm danh mục</button>
-          </div>
-          <div class="space-y-2">
-            ${categories.map((catName, idx) => {
-              const itemCount = storeData.products.filter(p => p.category === catName).length;
-              return `<div class="flex items-center justify-between rounded-xl border border-custom surface-subtle px-4 py-2.5 text-xs">
-                <span><strong>${escapeHtml(catName)}</strong> (${itemCount} sản phẩm)</span>
-                <button type="button" onclick="admDeleteCategory(${idx})" ${itemCount ? "disabled" : ""} class="rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-1 font-bold text-rose-500 disabled:opacity-40 cursor-pointer">Xóa</button>
-              </div>`;
-            }).join("")}
-          </div>
-        `;
-      } else if (viewState.admTab === "ord") {
-        const orders = storeData.orders
-          .filter(o => (!searchTerm || `${o.id} ${o.email || ""} ${o.item?.code || ""}`.toLowerCase().includes(searchTerm)) && (!viewState.admSt || o.status === viewState.admSt))
-          .sort((a, b) => Number(b.at || 0) - Number(a.at || 0));
-        workspace.innerHTML = `
-          <div class="flex flex-wrap gap-2 mb-3">
-            <input id="admSearchInput" type="search" value="${escapeHtml(viewState.admQ)}" oninput="viewState.admQ=this.value; renderAdminView();" placeholder="Tìm mã đơn, email, mã SP..." class="flex-1 min-w-[200px] rounded-xl border border-custom surface-subtle px-3.5 py-2 text-xs" />
-            <select onchange="viewState.admSt=this.value; renderAdminView();" class="rounded-xl border border-custom surface-subtle px-3 py-2 text-xs">
-              <option value="">Tất cả trạng thái</option>
-              ${Object.entries(ORDER_STATUS_LABELS).map(([key, label]) => `<option value="${escapeHtml(key)}" ${viewState.admSt === key ? "selected" : ""}>${escapeHtml(label)}</option>`).join("")}
-            </select>
-          </div>
-          <div class="space-y-2">
-            ${orders.map(order => {
-              const encodedId = jsStr(order.id);
-              return `
-                <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-custom surface-subtle p-3.5 text-xs">
-                  <div>
-                    <div><strong>#${escapeHtml(order.id)}</strong> · ${escapeHtml(order.email || "")} · <strong>${escapeHtml(order.item?.code || "")}</strong></div>
-                    <div class="text-muted-custom">${new Date(order.at || Date.now()).toLocaleString("vi-VN")} · Trạng thái: <strong>${escapeHtml(ORDER_STATUS_LABELS[order.status] || order.status)}</strong> · <strong class="text-rose-600">${formatVnd(order.total)}</strong></div>
-                  </div>
-                  <div class="flex flex-wrap gap-1.5">
-                    <button type="button" onclick="showOrderDetail(${encodedId})" class="rounded-lg border border-custom surface-card px-2.5 py-1 font-semibold cursor-pointer">Xem</button>
-                    ${["pending", "verifying"].includes(order.status) ? `<button type="button" onclick="admConfirmAndDeliver(${encodedId})" class="btn-primary-custom rounded-lg px-2.5 py-1 font-bold cursor-pointer">Duyệt &amp; giao</button>` : ""}
-                    ${["paid", "paid_unfulfilled"].includes(order.status) ? `<button type="button" onclick="admDeliverOrder(${encodedId})" class="btn-primary-custom rounded-lg px-2.5 py-1 font-bold cursor-pointer">Giao hàng</button>` : ""}
-                    ${order.status === "refund_pending" ? `<button type="button" onclick="admConfirmBankRefund(${encodedId})" class="rounded-lg bg-emerald-600 px-2.5 py-1 font-bold text-white cursor-pointer">Đã hoàn NH</button>` : ""}
-                    ${["pending", "verifying"].includes(order.status) ? `<button type="button" onclick="admCancelOrder(${encodedId}, false)" class="rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-1 font-bold text-rose-500 cursor-pointer">Hủy</button>` : ""}
-                    ${order.status === "done" && order.payMethod === "wallet" ? `<button type="button" onclick="admCancelOrder(${encodedId}, true)" class="rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-1 font-bold text-rose-500 cursor-pointer">Hoàn ví</button>` : ""}
-                  </div>
-                </div>
-              `;
-            }).join("") || `<div class="text-xs text-muted-custom p-4">Chưa có đơn hàng nào.</div>`}
-          </div>
-        `;
-      } else if (viewState.admTab === "top") {
-        const topups = storeData.topups
-          .filter(t => (!searchTerm || `${t.id} ${t.email || ""} ${t.memo || ""}`.toLowerCase().includes(searchTerm)) && (!viewState.admSt || t.status === viewState.admSt))
-          .sort((a, b) => Number(b.at || 0) - Number(a.at || 0));
-        workspace.innerHTML = `
-          <div class="flex flex-wrap gap-2 mb-3">
-            <input id="admSearchInput" type="search" value="${escapeHtml(viewState.admQ)}" oninput="viewState.admQ=this.value; renderAdminView();" placeholder="Tìm mã nạp, email, nội dung..." class="flex-1 min-w-[200px] rounded-xl border border-custom surface-subtle px-3.5 py-2 text-xs" />
-            <select onchange="viewState.admSt=this.value; renderAdminView();" class="rounded-xl border border-custom surface-subtle px-3 py-2 text-xs">
-              <option value="">Tất cả trạng thái</option>
-              ${Object.entries(TOPUP_STATUS_LABELS).map(([key, label]) => `<option value="${escapeHtml(key)}" ${viewState.admSt === key ? "selected" : ""}>${escapeHtml(label)}</option>`).join("")}
-            </select>
-          </div>
-          <div class="space-y-2">
-            ${topups.map(topup => {
-              const receivedAmount = Number(topup.receiveAmount ?? topup.amount ?? 0);
-              const encodedId = jsStr(topup.id);
-              return `<div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-custom surface-subtle p-3.5 text-xs">
-                <div>
-                  <div><strong>#${escapeHtml(topup.id)}</strong> · ${escapeHtml(topup.email || "")} · ${topup.method === "card" ? `Thẻ ${escapeHtml(topup.telco || "")}` : "VietQR"}</div>
-                  <div class="text-muted-custom">${new Date(topup.at || Date.now()).toLocaleString("vi-VN")} · Trạng thái: <strong>${escapeHtml(TOPUP_STATUS_LABELS[topup.status] || topup.status)}</strong> · Mệnh giá: <strong>${formatVnd(topup.amount)}</strong> (+${formatVnd(receivedAmount)})</div>
-                </div>
-                <div class="flex flex-wrap gap-1.5">
-                  ${["pending", "verifying"].includes(topup.status) && topup.method === "card" ? `
-                    <button type="button" onclick="showAdmCardDetails(${encodedId})" class="rounded-lg border border-custom surface-card px-2.5 py-1 font-semibold cursor-pointer">Xem thẻ</button>
-                    <button type="button" onclick="admApproveTopup(${encodedId})" class="rounded-lg bg-emerald-600 px-2.5 py-1 font-bold text-white cursor-pointer">Duyệt +${formatVnd(receivedAmount)}</button>
-                    <button type="button" onclick="admRejectTopup(${encodedId})" class="rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-1 font-bold text-rose-500 cursor-pointer">Từ chối</button>
-                  ` : `<span class="text-muted-custom">${escapeHtml(topup.adminNote || "")}</span>`}
-                </div>
-              </div>`;
-            }).join("") || `<div class="text-xs text-muted-custom p-4">Chưa có lệnh nạp nào.</div>`}
-          </div>
-        `;
-      } else if (viewState.admTab === "usr") {
-        const users = storeData.users.filter(u => !searchTerm || `${u.name || ""} ${u.email || ""}`.toLowerCase().includes(searchTerm));
-        workspace.innerHTML = `
-          <div class="mb-3">
-            <input id="admSearchInput" type="search" value="${escapeHtml(viewState.admQ)}" oninput="viewState.admQ=this.value; renderAdminView();" placeholder="Tìm tên hoặc email thành viên..." class="w-full rounded-xl border border-custom surface-subtle px-3.5 py-2 text-xs" />
-          </div>
-          <div class="space-y-2">
-            ${users.map(member => {
-              const encodedId = jsStr(member.id);
-              return `
-                <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-custom surface-subtle p-3.5 text-xs">
-                  <div>
-                    <div><strong>${escapeHtml(member.name || "")}</strong> (${escapeHtml(member.email || "")}) · <span class="font-bold text-primary">${escapeHtml((member.role || "user").toUpperCase())}</span> ${member.locked ? `<span class="text-rose-500 font-bold">[Đã khóa]</span>` : ""}</div>
-                    <div class="text-muted-custom">Số dư ví: <strong class="text-emerald-600">${formatVnd(member.balance || 0)}</strong></div>
-                  </div>
-                  <div class="flex flex-wrap gap-1.5">
-                    <button type="button" onclick="showAdmBalanceModal(${encodedId})" class="btn-primary-custom rounded-lg px-2.5 py-1 font-bold cursor-pointer">± Số dư</button>
-                    ${member.id !== getSignedInUser().id ? `
-                      <button type="button" onclick="admToggleRole(${encodedId})" class="rounded-lg border border-custom surface-card px-2.5 py-1 font-semibold cursor-pointer">${member.role === "admin" ? "Gỡ Admin" : "Cấp Admin"}</button>
-                      <button type="button" onclick="admToggleLock(${encodedId})" class="rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-1 font-bold text-rose-500 cursor-pointer">${member.locked ? "Mở khóa" : "Khóa"}</button>
-                    ` : ""}
-                  </div>
-                </div>
-              `;
-            }).join("")}
-          </div>
-        `;
-      } else if (viewState.admTab === "cfg") {
-        workspace.innerHTML = `
-          <div class="grid gap-4 lg:grid-cols-2">
-            <form onsubmit="handleSaveShopCfg(event)" class="rounded-xl border border-custom surface-subtle p-4 space-y-3 text-xs">
-              <h3 class="text-sm font-bold">Thông tin cửa hàng</h3>
-              <div><label class="block font-semibold mb-1">Tên shop</label><input name="shop" required value="${escapeHtml(storeData.cfg.shop || "")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-sm" /></div>
-              <div><label class="block font-semibold mb-1">Hotline</label><input name="hotline" value="${escapeHtml(storeData.cfg.hotline || "")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-sm" /></div>
-              <div><label class="block font-semibold mb-1">Link Telegram hỗ trợ</label><input name="telegram" placeholder="https://t.me/ten_ban" value="${escapeHtml(storeData.cfg.telegram || "")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-sm" /></div>
-              <div><label class="block font-semibold mb-1">Link Logo</label><input name="logo" value="${escapeHtml(storeData.cfg.logo || "")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-sm" /></div>
-              <div><label class="block font-semibold mb-1">Tiêu đề danh mục</label><input name="heroTitle" value="${escapeHtml(storeData.cfg.heroTitle || "")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-sm" /></div>
-              <div><label class="block font-semibold mb-1">Mô tả</label><input name="heroSub" value="${escapeHtml(storeData.cfg.heroSub || "")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-sm" /></div>
-              <div><label class="block font-semibold mb-1">Liên hệ hỗ trợ</label><textarea name="contact" rows="2" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-sm">${escapeHtml(storeData.cfg.contact || "")}</textarea></div>
-              <label class="flex items-center gap-2 font-semibold cursor-pointer"><input type="checkbox" name="maint" ${storeData.cfg.maint ? "checked" : ""} /> Bật chế độ bảo trì</label>
-              <button type="submit" class="btn-primary-custom rounded-xl px-4 py-2 text-xs font-bold cursor-pointer">Lưu cấu hình shop</button>
-            </form>
-            <form onsubmit="handleSavePaymentCfg(event)" class="rounded-xl border border-custom surface-subtle p-4 space-y-3 text-xs">
-              <h3 class="text-sm font-bold">Ngân hàng SePay VietQR &amp; Chiết khấu thẻ</h3>
-              <div><label class="block font-semibold mb-1">Mã ngân hàng (VietQR)</label><input name="bankId" required value="${escapeHtml(storeData.cfg.bankId || "")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-sm" /></div>
-              <div><label class="block font-semibold mb-1">Tên ngân hàng</label><input name="bankName" value="${escapeHtml(storeData.cfg.bankName || "")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-sm" /></div>
-              <div><label class="block font-semibold mb-1">Số tài khoản</label><input name="bankAcc" required value="${escapeHtml(storeData.cfg.bankAcc || "")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-sm" /></div>
-              <div><label class="block font-semibold mb-1">Chủ tài khoản</label><input name="bankOwner" value="${escapeHtml(storeData.cfg.bankOwner || "")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-sm" /></div>
-              <div><label class="block font-semibold mb-1">Tiền tố nội dung SePay</label><input name="sepayPrefix" value="${escapeHtml(storeData.cfg.sepayPrefix || "ARUS")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-sm" /></div>
-              <div><label class="block font-semibold mb-1">Phí gạch thẻ (%)</label><input name="cardDiscount" type="number" min="0" max="90" value="${getCardFeeRate()}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-sm" /></div>
-              <button type="submit" class="btn-primary-custom rounded-xl px-4 py-2 text-xs font-bold cursor-pointer">Lưu thanh toán</button>
-            </form>
-          </div>
-        `;
-      }
-    }
-
-    async function showAdmProdForm(productId) {
-      const isEdit = !!productId;
-      const product = isEdit ? storeData.products.find(item => item.id === productId) : null;
-      const categories = getConfiguredCategories();
-      let accountsText = "";
-      if (isEdit) {
-        try {
-          const data = await callStoreApi(`/api/admin/products/${encodeURIComponent(productId)}/secrets`);
-          accountsText = (data.accounts || []).map(acc => `${acc.accUser}|${acc.accPass}`).join("\n");
-        } catch (err) {
-          showStatusAlert("error", "Không tải được kho", err.message || "Không tải được danh sách acc trong kho.");
-          return;
-        }
-      }
-
+    function openProductEditor(id = "") {
+      const p = id ? storeData.products.find(x => x.id === id) : {};
+      if (!p) return;
+      const editing = !!id;
       openModalDialog(`
-        <div class="flex items-center justify-between">
-          <h3 class="text-base font-bold">${isEdit ? "Cập nhật sản phẩm & kho" : "Đăng sản phẩm mới"}</h3>
-          <button type="button" onclick="closeActionModal()" class="h-8 w-8 rounded-lg border border-custom flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
-        </div>
-        <form onsubmit="handleSaveProductForm(event, ${jsStr(productId || "")})" class="space-y-3 text-xs">
-          <div class="grid gap-2.5 sm:grid-cols-2">
-            <div><label class="block font-semibold mb-1">Mã SP / Acc</label><input name="code" required value="${escapeHtml(product?.code || "")}" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm" /></div>
-            <div><label class="block font-semibold mb-1">Danh mục</label><select name="category" required class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm">${categories.map(cat => `<option value="${escapeHtml(cat)}" ${product?.category === cat ? "selected" : ""}>${escapeHtml(cat)}</option>`).join("")}</select></div>
-            <div><label class="block font-semibold mb-1">Hiển thị tại Tab chuyên mục</label><select name="tabType" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm">
-              <option value="auto" ${(!product?.tabType || product?.tabType === "auto") ? "selected" : ""}>Tự động (theo giá/danh mục)</option>
-              <option value="free-services" ${product?.tabType === "free-services" ? "selected" : ""}>Tab Dịch vụ miễn phí</option>
-              <option value="acc-stock" ${product?.tabType === "acc-stock" ? "selected" : ""}>Tab Kho Acc</option>
-              <option value="apps-files" ${product?.tabType === "apps-files" ? "selected" : ""}>Tab Ứng dụng &amp; File</option>
-              <option value="tut-trick" ${product?.tabType === "tut-trick" ? "selected" : ""}>Tab Tut Trick</option>
-            </select></div>
-            <div><label class="block font-semibold mb-1">Link tải / Hướng dẫn nhanh (tùy chọn)</label><input name="downloadUrl" value="${escapeHtml(product?.downloadUrl || "")}" placeholder="https://..." class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm" /></div>
-            <div><label class="block font-semibold mb-1">Tên sản phẩm</label><input name="name" required value="${escapeHtml(product?.name || "")}" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm" /></div>
-            <div><label class="block font-semibold mb-1">Giá bán (VNĐ — nhập 0 nếu miễn phí)</label><input name="price" type="number" min="0" required value="${product?.price ?? 0}" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm" /></div>
-            <div><label class="block font-semibold mb-1">Giá gạch ngang</label><input name="old" type="number" min="0" value="${product?.old || ""}" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm" /></div>
-            <div><label class="block font-semibold mb-1">Link ảnh</label><input name="thumb" value="${escapeHtml((product?.imgs && product.imgs[0]) || "")}" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm" /></div>
+        <div class="flex items-center justify-between"><h3 class="text-base font-bold">${editing ? "Sửa" : "Thêm"} sản phẩm</h3><button type="button" onclick="closeActionModal()" class="h-8 w-8 rounded-lg border border-custom flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button></div>
+        <form onsubmit="saveProduct(event, ${jsStr(id)})" class="space-y-3">
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="block text-xs font-semibold mb-1">Mã</label><input name="code" value="${escapeHtml(p.code || "")}" required class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-xs" /></div>
+            <div><label class="block text-xs font-semibold mb-1">Danh mục</label><input name="category" value="${escapeHtml(p.category || "")}" required class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-xs" /></div>
           </div>
-          <div><label class="block font-semibold mb-1">Mô tả</label><textarea name="desc" rows="2" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm">${escapeHtml(product?.desc || "")}</textarea></div>
-          <div class="flex flex-wrap gap-4">
-            <label class="flex items-center gap-1.5 font-semibold cursor-pointer"><input type="checkbox" name="feat" ${product?.feat ? "checked" : ""} /> Ghim nổi bật</label>
-            <label class="flex items-center gap-1.5 font-semibold cursor-pointer"><input type="checkbox" name="vip" ${product?.vip ? "checked" : ""} /> Nhãn VIP</label>
-            <label class="flex items-center gap-1.5 font-semibold cursor-pointer"><input type="checkbox" name="hidden" ${product?.hidden ? "checked" : ""} /> Ẩn khỏi shop</label>
+          <div><label class="block text-xs font-semibold mb-1">Tên</label><input name="name" value="${escapeHtml(p.name || "")}" required class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-xs" /></div>
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="block text-xs font-semibold mb-1">Giá</label><input name="price" type="number" min="0" value="${p.price || 0}" required class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-xs" /></div>
+            <div><label class="block text-xs font-semibold mb-1">Tồn kho</label><input name="stockCount" type="number" min="0" value="${p.stockCount || 0}" required class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-xs" /></div>
           </div>
-          <div>
-            <label class="block font-semibold mb-1">Kho tài khoản / key (mỗi dòng: <code>tk|mk</code>, không cần ghi chú)</label>
-            <textarea name="accounts" rows="5" placeholder="dancay102222|!Quyet102.com" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-xs font-mono">${escapeHtml(accountsText)}</textarea>
+          <div><label class="block text-xs font-semibold mb-1">Ảnh (URL)</label><input name="imgs" value="${escapeHtml((p.imgs && p.imgs[0]) || "")}" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-xs" /></div>
+          <div><label class="block text-xs font-semibold mb-1">Mô tả</label><textarea name="desc" rows="3" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-xs">${escapeHtml(p.desc || "")}</textarea></div>
+          <div class="flex flex-wrap gap-3 text-xs">
+            <label class="flex items-center gap-1"><input type="checkbox" name="hidden" ${p.hidden ? "checked" : ""} /> Ẩn</label>
+            <label class="flex items-center gap-1"><input type="checkbox" name="feat" ${p.feat ? "checked" : ""} /> Nổi bật</label>
+            <label class="flex items-center gap-1"><input type="checkbox" name="vip" ${p.vip ? "checked" : ""} /> VIP</label>
           </div>
-          <div class="flex justify-end gap-2">
-            <button type="button" onclick="closeActionModal()" class="rounded-xl border border-custom surface-subtle px-4 py-2 font-semibold cursor-pointer">Hủy</button>
-            <button type="submit" class="btn-primary-custom rounded-xl px-5 py-2 font-bold cursor-pointer">Lưu sản phẩm</button>
-          </div>
+          <button type="submit" class="btn-primary-custom w-full rounded-xl py-2.5 text-sm font-bold cursor-pointer">Lưu sản phẩm</button>
         </form>
-      `, true);
+      `);
     }
 
-    async function handleSaveProductForm(event, productId) {
+    async function saveProduct(event, id) {
       event.preventDefault();
-      const formData = new FormData(event.target);
-      const accounts = String(formData.get("accounts") || "")
-        .split("\n")
-        .map(line => {
-          const trimmed = line.trim();
-          if (!trimmed) return "";
-          const parts = trimmed.split("|");
-          const accUser = (parts[0] || "").trim();
-          const accPass = (parts[1] || "").trim();
-          if (!accUser || !accPass) return "";
-          return `${accUser}|${accPass}`;
-        })
-        .filter(Boolean);
-      const body = {
-        code: String(formData.get("code") || "").trim(),
-        category: String(formData.get("category") || "").trim(),
-        tabType: String(formData.get("tabType") || "auto").trim(),
-        downloadUrl: String(formData.get("downloadUrl") || "").trim(),
-        name: String(formData.get("name") || "").trim(),
-        price: Number(formData.get("price")),
-        old: Number(formData.get("old") || 0),
-        desc: String(formData.get("desc") || "").trim(),
-        thumb: String(formData.get("thumb") || "").trim(),
-        feat: formData.get("feat") === "on",
-        vip: formData.get("vip") === "on",
-        hidden: formData.get("hidden") === "on",
-        accounts
+      const fd = new FormData(event.target);
+      const data = {
+        code: String(fd.get("code") || "").trim(),
+        name: String(fd.get("name") || "").trim(),
+        category: String(fd.get("category") || "").trim(),
+        price: Number(fd.get("price") || 0),
+        stockCount: Number(fd.get("stockCount") || 0),
+        imgs: fd.get("imgs") ? [String(fd.get("imgs")).trim()] : [],
+        desc: String(fd.get("desc") || "").trim(),
+        hidden: fd.get("hidden") === "on",
+        feat: fd.get("feat") === "on",
+        vip: fd.get("vip") === "on",
+        at: Date.now()
       };
-      await runExclusive("save-prod", async () => {
-        if (productId) {
-          await callStoreApi(`/api/admin/products/${encodeURIComponent(productId)}`, { method: "PUT", body });
+      await runExclusive("save-product", async () => {
+        assertFirebaseReady();
+        const db = window.FB.db;
+        if (id) {
+          await window.FB.fns.updateDoc(window.FB.fns.doc(db, "products", id), data);
         } else {
-          await callStoreApi("/api/admin/products", { method: "POST", body });
+          const newRef = window.FB.fns.doc(window.FB.fns.collection(db, "products"));
+          await window.FB.fns.setDoc(newRef, { ...data, soldCount: 0, reservedCount: 0, status: "active" });
         }
         closeActionModal();
-        showToast("Đã lưu sản phẩm");
-      });
+        showStatusAlert("success", "Đã lưu", "Sản phẩm đã được cập nhật.");
+      }, "Lưu sản phẩm thất bại");
     }
 
-    async function handleSaveShopCfg(event) {
-      event.preventDefault();
-      assertFirebaseReady();
-      const formData = new FormData(event.target);
-      const body = {
-        shop: String(formData.get("shop") || "").trim(),
-        hotline: String(formData.get("hotline") || "").trim(),
-        telegram: String(formData.get("telegram") || "").trim(),
-        logo: String(formData.get("logo") || "").trim(),
-        heroTitle: String(formData.get("heroTitle") || "").trim(),
-        heroSub: String(formData.get("heroSub") || "").trim(),
-        contact: String(formData.get("contact") || "").trim(),
-        maint: formData.get("maint") === "on"
-      };
-      await runExclusive("save-shop-cfg", async () => {
-        await window.FB.fns.setDoc(window.FB.fns.doc(window.FB.db, "config", "main"), body, { merge: true });
-        showToast("Đã lưu cấu hình cửa hàng");
-      });
-    }
-
-    async function handleSavePaymentCfg(event) {
-      event.preventDefault();
-      assertFirebaseReady();
-      const formData = new FormData(event.target);
-      const body = {
-        bankId: String(formData.get("bankId") || "").trim(),
-        bankName: String(formData.get("bankName") || "").trim(),
-        bankAcc: String(formData.get("bankAcc") || "").trim(),
-        bankOwner: String(formData.get("bankOwner") || "").trim(),
-        sepayPrefix: (String(formData.get("sepayPrefix") || "ARUS").replace(/[^A-Za-z0-9]/g, "").toUpperCase() || "ARUS"),
-        cardDiscount: Math.min(90, Math.max(0, Number(formData.get("cardDiscount") || 20)))
-      };
-      await runExclusive("save-pay-cfg", async () => {
-        await window.FB.fns.setDoc(window.FB.fns.doc(window.FB.db, "config", "main"), body, { merge: true });
-        showToast("Đã lưu cấu hình thanh toán");
-      });
-    }
-
-    async function admAddCategory() {
-      assertFirebaseReady();
-      const input = document.getElementById("admNewCatInput");
-      const name = (input?.value || "").trim();
-      if (!name) return showToast("Nhập tên danh mục", "error");
-      if (getConfiguredCategories().includes(name)) return showToast("Danh mục đã tồn tại", "error");
-      await runExclusive("add-cat", async () => {
-        const categories = [...getConfiguredCategories(), name];
-        await window.FB.fns.setDoc(window.FB.fns.doc(window.FB.db, "config", "main"), { categories }, { merge: true });
-        showToast("Đã thêm danh mục");
-      });
-    }
-
-    async function admDeleteCategory(index) {
-      assertFirebaseReady();
-      if (!confirm("Xóa danh mục này?")) return;
-      await runExclusive("del-cat", async () => {
-        const categories = getConfiguredCategories().filter((_, i) => i !== Number(index));
-        await window.FB.fns.setDoc(window.FB.fns.doc(window.FB.db, "config", "main"), { categories }, { merge: true });
-        showToast("Đã xóa danh mục");
-      });
-    }
-
-    async function admToggleFeat(productId) {
-      assertFirebaseReady();
-      const product = storeData.products.find(item => item.id === productId);
-      if (!product) return;
-      await runExclusive("feat-" + productId, async () => {
-        await window.FB.fns.updateDoc(window.FB.fns.doc(window.FB.db, "products", productId), { feat: !product.feat });
-        showToast("Đã cập nhật ghim sản phẩm");
-      });
-    }
-
-    async function admToggleHide(productId) {
-      assertFirebaseReady();
-      const product = storeData.products.find(item => item.id === productId);
-      if (!product) return;
-      await runExclusive("hide-" + productId, async () => {
-        await window.FB.fns.updateDoc(window.FB.fns.doc(window.FB.db, "products", productId), { hidden: !product.hidden });
-        showToast("Đã cập nhật trạng thái hiển thị");
-      });
-    }
-
-    async function admDeleteProduct(productId) {
-      assertFirebaseReady();
+    async function deleteProduct(id) {
       if (!confirm("Xóa sản phẩm này?")) return;
-      await runExclusive("del-prod-" + productId, async () => {
-        await window.FB.fns.deleteDoc(window.FB.fns.doc(window.FB.db, "products", productId));
-        showToast("Đã xóa sản phẩm");
-      });
+      await runExclusive("del-product", async () => {
+        await window.FB.fns.deleteDoc(window.FB.fns.doc(window.FB.db, "products", id));
+        showStatusAlert("success", "Đã xóa", "Sản phẩm đã bị xóa.");
+      }, "Xóa thất bại");
     }
 
-    async function admConfirmAndDeliver(orderId) {
-      await runExclusive("cd-" + orderId, async () => {
-        await callStoreApi(`/api/admin/orders/${encodeURIComponent(orderId)}/confirm-deliver`, { method: "POST", body: {} });
-        showToast("Đã duyệt đơn và giao hàng");
-      });
+    function renderAdminOrders(body) {
+      const rows = storeData.orders.slice().sort((a, b) => (b.at || 0) - (a.at || 0));
+      if (!rows.length) { body.innerHTML = `<div class="text-center text-xs text-muted-custom py-6">Chưa có đơn hàng.</div>`; return; }
+      body.innerHTML = `<div class="overflow-x-auto"><table class="data-table"><thead><tr><th>Mã</th><th>User</th><th>Sản phẩm</th><th>Tổng</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+        ${rows.map(o => `<tr>
+          <td class="font-mono text-[11px]">${escapeHtml(o.id)}</td>
+          <td class="text-[11px]">${escapeHtml(o.uid || "")}</td>
+          <td>${escapeHtml(o.item?.name || "")}</td>
+          <td class="tabular-nums">${formatVnd(o.total)}</td>
+          <td>${escapeHtml(ORDER_STATUS_LABELS[o.status] || o.status)}</td>
+          <td class="text-right whitespace-nowrap">
+            <button type="button" onclick="showOrderDetail(${jsStr(o.id)})" class="text-primary font-bold text-xs cursor-pointer">Xem</button>
+            ${o.status !== "done" && o.status !== "cancelled" ? `<button type="button" onclick="adminApproveOrder(${jsStr(o.id)})" class="text-emerald-600 font-bold text-xs ml-2 cursor-pointer">Duyệt</button>` : ""}
+          </td>
+        </tr>`).join("")}
+      </tbody></table></div>`;
     }
 
-    async function admDeliverOrder(orderId) {
-      await runExclusive("dlv-" + orderId, async () => {
-        await callStoreApi(`/api/admin/orders/${encodeURIComponent(orderId)}/deliver`, { method: "POST", body: {} });
-        showToast("Đã giao hàng cho đơn #" + orderId);
-      });
+    async function adminApproveOrder(id) {
+      await runExclusive("admin-approve-order-" + id, async () => {
+        await window.FB.fns.updateDoc(window.FB.fns.doc(window.FB.db, "orders", id), { status: "done", approvedAt: Date.now() });
+        showStatusAlert("success", "Đã duyệt", "Đơn hàng đã chuyển sang Hoàn tất.");
+      }, "Duyệt đơn thất bại");
     }
 
-    async function admCancelOrder(orderId, refund) {
-      if (refund && !confirm("Hoàn tiền cho khách hàng?")) return;
-      await runExclusive("cno-" + orderId, async () => {
-        await callStoreApi(`/api/admin/orders/${encodeURIComponent(orderId)}/cancel`, { method: "POST", body: { refund } });
-        showToast(refund ? "Đã xử lý hoàn tiền" : "Đã hủy đơn hàng", "success");
-      });
+    function renderAdminTopups(body) {
+      const rows = storeData.topups.slice().sort((a, b) => (b.at || 0) - (a.at || 0));
+      if (!rows.length) { body.innerHTML = `<div class="text-center text-xs text-muted-custom py-6">Chưa có giao dịch nạp.</div>`; return; }
+      body.innerHTML = `<div class="overflow-x-auto"><table class="data-table"><thead><tr><th>Mã</th><th>User</th><th>Loại</th><th>Số tiền</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+        ${rows.map(t => `<tr>
+          <td class="font-mono text-[11px]">${escapeHtml(t.id)}</td>
+          <td class="text-[11px]">${escapeHtml(t.uid || "")}</td>
+          <td>${t.method === "bank" ? "VietQR" : "Thẻ " + (t.telco || "")}</td>
+          <td class="tabular-nums">${formatVnd(t.amount)}</td>
+          <td>${escapeHtml(TOPUP_STATUS_LABELS[t.status] || t.status)}</td>
+          <td class="text-right whitespace-nowrap">
+            ${t.status === "pending" || t.status === "verifying" ? `<button type="button" onclick="adminApproveTopup(${jsStr(t.id)})" class="text-emerald-600 font-bold text-xs cursor-pointer">Duyệt</button><button type="button" onclick="adminRejectTopup(${jsStr(t.id)})" class="text-rose-500 font-bold text-xs ml-2 cursor-pointer">Từ chối</button>` : ""}
+          </td>
+        </tr>`).join("")}
+      </tbody></table></div>`;
     }
 
-    async function admConfirmBankRefund(orderId) {
-      const referenceCode = prompt("Nhập mã tham chiếu chuyển khoản hoàn tiền:");
-      if (!referenceCode) return;
-      await runExclusive("cbr-" + orderId, async () => {
-        await callStoreApi(`/api/admin/orders/${encodeURIComponent(orderId)}/confirm-refund`, { method: "POST", body: { ref: referenceCode } });
-        showToast("Đã xác nhận hoàn tiền ngân hàng");
-      });
+    async function adminApproveTopup(id) {
+      await runExclusive("admin-approve-topup-" + id, async () => {
+        const t = storeData.topups.find(x => x.id === id);
+        if (!t) throw new Error("Không tìm thấy giao dịch.");
+        const credit = Number(t.credit || t.amount || 0);
+        const db = window.FB.db;
+        await window.FB.fns.updateDoc(window.FB.fns.doc(db, "topups", id), { status: "approved", approvedAt: Date.now() });
+        if (t.uid) {
+          const u = storeData.users.find(x => x.id === t.uid);
+          if (u) await window.FB.fns.updateDoc(window.FB.fns.doc(db, "users", u.id), { balance: Number(u.balance || 0) + credit, totalTopup: Number(u.totalTopup || 0) + credit });
+        }
+        showStatusAlert("success", "Đã duyệt", "Đã cộng " + formatVnd(credit) + " vào ví thành viên.");
+      }, "Duyệt nạp thất bại");
     }
 
-    function showAdmCardDetails(topupId) {
-      const topup = storeData.topups.find(item => item.id === topupId);
-      if (!topup) return;
-      openModalDialog(`
-        <div class="flex items-center justify-between">
-          <h3 class="text-base font-bold">Chi tiết thẻ cào #${escapeHtml(topup.id)}</h3>
-          <button type="button" onclick="closeActionModal()" class="h-8 w-8 rounded-lg border border-custom flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
-        </div>
-        <div class="rounded-xl border border-custom surface-subtle p-3.5 space-y-1.5 text-xs">
-          <div>Người gửi: <strong>${escapeHtml(topup.userName || "")}</strong> (${escapeHtml(topup.email || "")})</div>
-          <div>Loại thẻ: <strong>${escapeHtml(topup.telco || "")}</strong> · Mệnh giá: <strong>${formatVnd(topup.amount)}</strong></div>
-          <div>Seri: <code class="font-mono font-bold">${escapeHtml(topup.serial || "")}</code></div>
-          <div>Mã thẻ: <code class="font-mono font-bold">${escapeHtml(topup.pin || "")}</code></div>
-        </div>
-      `);
+    async function adminRejectTopup(id) {
+      if (!confirm("Từ chối giao dịch nạp này?")) return;
+      await runExclusive("admin-reject-topup-" + id, async () => {
+        await window.FB.fns.updateDoc(window.FB.fns.doc(window.FB.db, "topups", id), { status: "rejected", rejectedAt: Date.now() });
+        showStatusAlert("success", "Đã từ chối", "Giao dịch nạp đã bị từ chối.");
+      }, "Từ chối thất bại");
     }
 
-    async function admApproveTopup(topupId) {
-      await runExclusive("appt-" + topupId, async () => {
-        await callStoreApi(`/api/admin/topups/${encodeURIComponent(topupId)}/approve`, { method: "POST", body: {} });
-        showToast("Đã duyệt thẻ và cộng số dư", "success");
-      });
+    function renderAdminUsers(body) {
+      const rows = storeData.users.slice().sort((a, b) => Number(b.balance || 0) - Number(a.balance || 0));
+      if (!rows.length) { body.innerHTML = `<div class="text-center text-xs text-muted-custom py-6">Chưa có thành viên.</div>`; return; }
+      body.innerHTML = `<div class="overflow-x-auto"><table class="data-table"><thead><tr><th>Tên</th><th>Email</th><th>Số dư</th><th>Vai trò</th><th></th></tr></thead><tbody>
+        ${rows.map(u => `<tr>
+          <td class="font-bold">${escapeHtml(u.name || "")}</td>
+          <td class="text-[11px]">${escapeHtml(u.email || "")}</td>
+          <td class="tabular-nums">${formatVnd(u.balance || 0)}</td>
+          <td>${u.admin ? "Admin" : "User"}</td>
+          <td class="text-right"><button type="button" onclick="adminAdjustBalance(${jsStr(u.id)})" class="text-primary font-bold text-xs cursor-pointer">Cộng/trừ</button></td>
+        </tr>`).join("")}
+      </tbody></table></div>`;
     }
 
-    async function admRejectTopup(topupId) {
-      const reason = prompt("Lý do từ chối thẻ:", "Thẻ sai mã hoặc đã sử dụng");
-      if (reason === null) return;
-      await runExclusive("rejt-" + topupId, async () => {
-        await callStoreApi(`/api/admin/topups/${encodeURIComponent(topupId)}/reject`, { method: "POST", body: { note: reason } });
-        showToast("Đã từ chối lệnh nạp", "success");
-      });
+    async function adminAdjustBalance(uid) {
+      const amt = prompt("Nhập số tiền cần cộng (dương) hoặc trừ (âm):");
+      if (amt === null) return;
+      const delta = Number(amt);
+      if (!Number.isFinite(delta)) { showStatusAlert("error", "Số tiền không hợp lệ", "Vui lòng nhập số."); return; }
+      await runExclusive("adj-balance", async () => {
+        const u = storeData.users.find(x => x.id === uid);
+        if (!u) throw new Error("Không tìm thấy thành viên.");
+        await window.FB.fns.updateDoc(window.FB.fns.doc(window.FB.db, "users", uid), { balance: Math.max(0, Number(u.balance || 0) + delta) });
+        showStatusAlert("success", "Đã cập nhật", `Đã ${delta >= 0 ? "cộng" : "trừ"} ${formatVnd(Math.abs(delta))} cho thành viên.`);
+      }, "Điều chỉnh thất bại");
     }
 
-    function showAdmBalanceModal(targetUserId) {
-      const member = storeData.users.find(item => item.id === targetUserId);
-      if (!member) return;
-      openModalDialog(`
-        <div class="flex items-center justify-between">
-          <h3 class="text-base font-bold">Điều chỉnh số dư: ${escapeHtml(member.name || member.email)}</h3>
-          <button type="button" onclick="closeActionModal()" class="h-8 w-8 rounded-lg border border-custom flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
-        </div>
-        <form onsubmit="handleAdmBalanceSubmit(event, ${jsStr(targetUserId)})" class="space-y-3 text-xs">
-          <div><label class="block font-semibold mb-1">Số tiền điều chỉnh (nhập số âm để trừ)</label><input name="delta" type="number" step="1000" required placeholder="Ví dụ: 50000 hoặc -20000" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm" /></div>
-          <div><label class="block font-semibold mb-1">Lý do</label><input name="reason" value="Admin điều chỉnh số dư" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm" /></div>
-          <button type="submit" class="btn-primary-custom w-full rounded-xl py-2.5 text-sm font-bold cursor-pointer">Xác nhận</button>
+    function renderAdminConfig(body) {
+      const c = storeData.cfg;
+      body.innerHTML = `
+        <form onsubmit="saveConfig(event)" class="grid gap-3 sm:grid-cols-2">
+          <div><label class="block text-xs font-semibold mb-1">Tên shop</label><input name="shop" value="${escapeHtml(c.shop || "")}" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-xs" /></div>
+          <div><label class="block text-xs font-semibold mb-1">Hotline</label><input name="hotline" value="${escapeHtml(c.hotline || "")}" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-xs" /></div>
+          <div><label class="block text-xs font-semibold mb-1">Logo URL</label><input name="logo" value="${escapeHtml(c.logo || "")}" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-xs" /></div>
+          <div><label class="block text-xs font-semibold mb-1">Kênh hỗ trợ</label><input name="contact" value="${escapeHtml(c.contact || "")}" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-xs" /></div>
+          <div><label class="block text-xs font-semibold mb-1">Telegram (URL)</label><input name="telegram" value="${escapeHtml(c.telegram || "")}" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-xs" /></div>
+          <div><label class="block text-xs font-semibold mb-1">Ngân hàng (ID)</label><input name="bankId" value="${escapeHtml(c.bankId || "")}" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-xs" /></div>
+          <div><label class="block text-xs font-semibold mb-1">Tên NH</label><input name="bankName" value="${escapeHtml(c.bankName || "")}" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-xs" /></div>
+          <div><label class="block text-xs font-semibold mb-1">Số TK</label><input name="bankAcc" value="${escapeHtml(c.bankAcc || "")}" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-xs" /></div>
+          <div><label class="block text-xs font-semibold mb-1">Chủ TK</label><input name="bankOwner" value="${escapeHtml(c.bankOwner || "")}" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-xs" /></div>
+          <div><label class="block text-xs font-semibold mb-1">Prefix SePay</label><input name="sepayPrefix" value="${escapeHtml(c.sepayPrefix || "")}" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-xs" /></div>
+          <div><label class="block text-xs font-semibold mb-1">Chiết khấu thẻ (%)</label><input name="cardDiscount" type="number" min="0" max="90" value="${Number(c.cardDiscount || 0)}" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-xs" /></div>
+          <div class="sm:col-span-2"><label class="flex items-center gap-2 text-xs"><input type="checkbox" name="maint" ${c.maint ? "checked" : ""} /> Bảo trì</label></div>
+          <div class="sm:col-span-2"><button type="submit" class="btn-primary-custom rounded-xl px-4 py-2.5 text-xs font-bold cursor-pointer">Lưu cấu hình</button></div>
         </form>
-      `);
+      `;
     }
 
-    async function handleAdmBalanceSubmit(event, targetUserId) {
+    async function saveConfig(event) {
       event.preventDefault();
-      assertFirebaseReady();
-      const formData = new FormData(event.target);
-      const delta = Number(formData.get("delta"));
-      const reason = String(formData.get("reason") || "").trim() || "Admin điều chỉnh số dư";
-      if (!Number.isFinite(delta) || delta === 0) {
-        triggerShake(event.target.querySelector('[name="delta"]'));
-        return showToast("Số tiền điều chỉnh không hợp lệ", "error");
-      }
-      await runExclusive("bal-" + targetUserId, async () => {
-        await callStoreApi(`/api/admin/users/${encodeURIComponent(targetUserId)}/balance`, { method: "POST", body: { delta, reason } });
-        closeActionModal();
-        showToast("Đã cập nhật số dư");
-      });
-    }
-
-    async function admToggleRole(targetUserId) {
-      assertFirebaseReady();
-      const member = storeData.users.find(item => item.id === targetUserId);
-      if (!member) return;
-      const nextRole = member.role === "admin" ? "user" : "admin";
-      if (!confirm(`Đổi quyền của ${member.email} thành ${nextRole}?`)) return;
-      await runExclusive("role-" + targetUserId, async () => {
-        await window.FB.fns.updateDoc(window.FB.fns.doc(window.FB.db, "users", targetUserId), { role: nextRole, admin: nextRole === "admin" });
-        showToast("Đã cập nhật quyền thành viên");
-      });
-    }
-
-    async function admToggleLock(targetUserId) {
-      assertFirebaseReady();
-      const member = storeData.users.find(item => item.id === targetUserId);
-      if (!member) return;
-      await runExclusive("lock-" + targetUserId, async () => {
-        await window.FB.fns.updateDoc(window.FB.fns.doc(window.FB.db, "users", targetUserId), { locked: !member.locked });
-        showToast("Đã cập nhật trạng thái khóa tài khoản");
-      });
-    }
-
-    function exportAllBackup() {
-      const backupPayload = {
-        products: storeData.products,
-        orders: storeData.orders,
-        topups: storeData.topups,
-        users: storeData.users,
-        cfg: storeData.cfg,
-        exportedAt: Date.now()
+      const fd = new FormData(event.target);
+      const data = {
+        shop: String(fd.get("shop") || "").trim(),
+        hotline: String(fd.get("hotline") || "").trim(),
+        logo: String(fd.get("logo") || "").trim(),
+        contact: String(fd.get("contact") || "").trim(),
+        telegram: String(fd.get("telegram") || "").trim(),
+        bankId: String(fd.get("bankId") || "").trim(),
+        bankName: String(fd.get("bankName") || "").trim(),
+        bankAcc: String(fd.get("bankAcc") || "").trim(),
+        bankOwner: String(fd.get("bankOwner") || "").trim(),
+        sepayPrefix: String(fd.get("sepayPrefix") || "").trim(),
+        cardDiscount: Number(fd.get("cardDiscount") || 20),
+        maint: fd.get("maint") === "on"
       };
-      const blob = new Blob([JSON.stringify(backupPayload, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `arus-backup-${new Date().toISOString().slice(0, 10)}.json`;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      showToast("Đã xuất file sao lưu JSON");
-    }
-
-    function triggerRestoreBackup() {
-      document.getElementById("restoreBackupInput")?.click();
-    }
-
-    async function handleRestoreFile(event) {
-      const file = event.target.files?.[0];
-      if (!file) return;
-      try {
-        const parsed = JSON.parse(await file.text());
-        if (!confirm("Khôi phục sẽ ghi đè dữ liệu trùng ID. Tiếp tục?")) return;
-        await callStoreApi("/api/admin/restore", { method: "POST", body: parsed });
-        showToast("Đã khôi phục dữ liệu thành công");
-      } catch (err) {
-        showToast("File sao lưu không hợp lệ: " + err.message, "error");
-      }
-      event.target.value = "";
-    }
-
-    async function copyText(text) {
-      const value = String(text ?? "");
-      let ok = false;
-      try {
-        if (navigator.clipboard?.writeText) {
-          await navigator.clipboard.writeText(value);
-          ok = true;
-        }
-      } catch {}
-      if (!ok) {
-        try {
-          const ta = document.createElement("textarea");
-          ta.value = value;
-          ta.setAttribute("readonly", "");
-          ta.style.cssText = "position:fixed;top:-1000px;opacity:0;";
-          document.body.appendChild(ta);
-          ta.select();
-          ok = document.execCommand("copy");
-          ta.remove();
-        } catch {}
-      }
-      if (ok) showStatusAlert("success", "Đã sao chép", "Nội dung đã được lưu vào bộ nhớ tạm.", 1800);
-      else showStatusAlert("error", "Không thể sao chép", "Trình duyệt chặn sao chép, vui lòng sao chép thủ công.");
-    }
-
-    function getItemsForTab(tabKey) {
-      const visible = storeData.products.filter(p => !p.hidden);
-      const explicit = visible.filter(p => p.tabType === tabKey);
-      if (explicit.length) return explicit;
-
-      if (tabKey === "free-services") {
-        return visible.filter(p => (!p.tabType || p.tabType === "auto") && Number(p.price || 0) === 0);
-      }
-      if (tabKey === "apps-files") {
-        return visible.filter(p => (!p.tabType || p.tabType === "auto") && /(file|app|ứng dụng|tool|công cụ|mod|apk|zip|exe|script|bot)/i.test(`${p.category || ""} ${p.name || ""} ${p.desc || ""}`));
-      }
-      if (tabKey === "tut-trick") {
-        return visible.filter(p => (!p.tabType || p.tabType === "auto") && /(tut|trick|hướng dẫn|thủ thuật|tip|guide)/i.test(`${p.category || ""} ${p.name || ""} ${p.desc || ""}`));
-      }
-      if (tabKey === "acc-stock") {
-        return visible.filter(p => (!p.tabType || p.tabType === "auto") && Number(p.price || 0) > 0 && !/(file|app|ứng dụng|tool|công cụ|mod|apk|zip|exe|script|bot|tut|trick|hướng dẫn|thủ thuật)/i.test(`${p.category || ""} ${p.name || ""}`));
-      }
-      return visible;
-    }
-
-    function renderTabProductCards(items, emptyText) {
-      if (!items.length) {
-        return `<div class="col-span-full rounded-xl border border-dashed border-custom p-6 text-center text-xs text-muted-custom">${escapeHtml(emptyText)}</div>`;
-      }
-      return items.map(item => {
-        const stock = getInventoryCounts(item);
-        const isFree = Number(item.price || 0) === 0;
-        const canAction = isFree ? Boolean(item.downloadUrl) || stock.avail > 0 : stock.avail > 0;
-        const thumbUrl = safeUrl((item.imgs && item.imgs[0]) || storeData.cfg.logo, DEFAULT_CONFIG.logo);
-        const safeDl = safeUrl(item.downloadUrl, "");
-        const encodedId = jsStr(item.id);
-        const actionBtn = isFree && safeDl
-          ? `<a href="${escapeHtml(safeDl)}" target="_blank" rel="noopener noreferrer" class="btn-primary-custom rounded-lg px-2.5 py-1 font-bold inline-block">Tải / Nhận</a>`
-          : `<button type="button" onclick="showCheckout(${encodedId})" ${canAction ? "" : "disabled"} class="btn-primary-custom rounded-lg px-2.5 py-1 font-bold cursor-pointer">${canAction ? (isFree ? "Nhận ngay" : "Mua ngay") : "Hết"}</button>`;
-
-        return `
-          <div class="rounded-2xl border border-custom surface-subtle p-3.5 flex flex-col gap-2.5">
-            <div class="flex items-center gap-3">
-              <img src="${escapeHtml(thumbUrl)}" alt="${escapeHtml(item.name)}" class="h-12 w-12 rounded-xl object-cover border border-custom shrink-0" />
-              <div class="min-w-0 flex-1">
-                <div class="text-sm font-bold truncate">${escapeHtml(item.name)}</div>
-                <div class="text-[11px] text-muted-custom truncate">#${escapeHtml(item.code || "")} · ${escapeHtml(item.category || "")}</div>
-              </div>
-            </div>
-            ${item.desc ? `<p class="text-xs text-muted-custom line-clamp-2">${escapeHtml(item.desc)}</p>` : ""}
-            <div class="mt-auto pt-2 flex items-center justify-between border-t border-custom/60 text-xs">
-              <span class="font-extrabold ${isFree ? "text-emerald-600" : "text-rose-600"} tabular-nums">${isFree ? "Miễn phí" : formatVnd(item.price)}</span>
-              <div class="flex items-center gap-2">
-                <button type="button" onclick="showProductDetail(${encodedId})" class="rounded-lg border border-custom surface-card px-2.5 py-1 font-semibold cursor-pointer">Chi tiết</button>
-                ${actionBtn}
-              </div>
-            </div>
-          </div>
-        `;
-      }).join("");
-    }
-
-    function renderFreeServicesView() {
-      const box = document.getElementById("freeServicesGrid");
-      if (!box) return;
-      box.innerHTML = renderTabProductCards(
-        getItemsForTab("free-services"),
-        "Hiện chưa có dịch vụ miễn phí nào được đăng hoặc gắn vào tab này."
-      );
-    }
-
-    function renderAppsFilesView() {
-      const box = document.getElementById("appsFilesGrid");
-      if (!box) return;
-      box.innerHTML = renderTabProductCards(
-        getItemsForTab("apps-files"),
-        "Chưa có ứng dụng hoặc file nào trên hệ thống."
-      );
-    }
-
-    function renderAccStockView() {
-      const grid = document.getElementById("accStockGrid");
-      if (!grid) return;
-      const list = getItemsForTab("acc-stock");
-      if (!list.length) {
-        grid.innerHTML = `<div class="col-span-full rounded-xl border border-dashed border-custom p-6 text-center text-xs text-muted-custom">Kho acc hiện chưa có sản phẩm.</div>`;
-        return;
-      }
-      grid.innerHTML = list.map(product => {
-        const stock = getInventoryCounts(product);
-        const isFree = Number(product.price || 0) === 0;
-        const inStock = stock.avail > 0;
-        const thumbUrl = safeUrl((product.imgs && product.imgs[0]) || storeData.cfg.logo, DEFAULT_CONFIG.logo);
-        const encodedId = jsStr(product.id);
-        return `
-          <div class="flex h-full flex-col gap-2.5 rounded-2xl border border-custom surface-subtle p-2.5">
-            <div onclick="showProductDetail(${encodedId})" class="relative aspect-video w-full overflow-hidden rounded-xl border border-custom/60 surface-card cursor-pointer">
-              <img src="${escapeHtml(thumbUrl)}" alt="${escapeHtml(product.name)}" loading="lazy" class="h-full w-full object-cover" />
-              <span class="absolute top-2 left-2 rounded-md ${inStock ? "bg-emerald-600" : "bg-rose-600"} px-2 py-0.5 text-[10px] font-bold text-white">${inStock ? `Còn ${stock.avail} acc` : "Hết acc"}</span>
-            </div>
-            <div class="flex flex-1 flex-col gap-1 px-0.5">
-              <h3 onclick="showProductDetail(${encodedId})" class="line-clamp-2 text-xs sm:text-sm font-bold cursor-pointer hover:text-primary">${escapeHtml(product.name)}</h3>
-              <div class="mt-auto flex items-center justify-between pt-1.5 text-xs">
-                <span class="font-extrabold ${isFree ? "text-emerald-600" : "text-rose-600"} tabular-nums">${isFree ? "Miễn phí" : formatVnd(product.price)}</span>
-                <button type="button" onclick="showCheckout(${encodedId})" ${inStock ? "" : "disabled"} class="font-bold text-primary hover:underline disabled:opacity-45 cursor-pointer">${inStock ? (isFree ? "Nhận acc" : "Mua acc") : "Hết"}</button>
-              </div>
-            </div>
-          </div>
-        `;
-      }).join("");
-    }
-
-    function scheduleRender() {
-      clearTimeout(renderDebounceTimer);
-      renderDebounceTimer = setTimeout(() => {
+      await runExclusive("save-config", async () => {
+        await window.FB.fns.setDoc(window.FB.fns.doc(window.FB.db, "config", "main"), data, { merge: true });
+        storeData.cfg = { ...storeData.cfg, ...data };
         applyShellSettings();
-        renderBanners();
-        if (viewState.activeTab === "home") renderCatalog();
-        if (viewState.activeTab === "topup") renderTopupView();
-        if (viewState.activeTab === "free-services") renderFreeServicesView();
-        if (viewState.activeTab === "apps-files") renderAppsFilesView();
-        if (viewState.activeTab === "acc-stock") renderAccStockView();
-        if (viewState.activeTab === "leaderboard") renderLeaderboardView();
-        if (viewState.activeTab === "tut-trick") renderTutTrickView();
-        if (viewState.activeTab === "account") {
-          if (isEditingIn("accountTabBody")) renderSkippedWhileEditing = true;
-          else renderAccountView();
-        }
-        if (viewState.activeTab === "contact") renderContactView();
-        if (viewState.activeTab === "admin") {
-          if (isEditingIn("adminWorkspaceBody")) renderSkippedWhileEditing = true;
-          else renderAdminView();
-        }
-      }, 70);
+        showStatusAlert("success", "Đã lưu cấu hình", "Cấu hình cửa hàng đã được cập nhật.");
+      }, "Lưu cấu hình thất bại");
+    }
+
+    /* ============ UTILITIES ============ */
+    function copyText(text) {
+      const raw = String(text ?? "");
+      if (!raw) return;
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(raw).then(() => showStatusAlert("success", "Đã sao chép", "Nội dung đã được copy vào clipboard.")).catch(() => fallbackCopy(raw));
+      } else fallbackCopy(raw);
+    }
+    function fallbackCopy(text) {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta);
+        showStatusAlert("success", "Đã sao chép", "Nội dung đã được copy vào clipboard.");
+      } catch { showStatusAlert("error", "Copy thất bại", "Trình duyệt không cho phép truy cập clipboard."); }
+    }
+    function toggleSupportSubmenu() {
+      const list = document.getElementById("supportSubmenuList");
+      const arrow = document.getElementById("supportSubmenuArrow");
+      if (!list || !arrow) return;
+      const isHidden = list.classList.toggle("hidden");
+      arrow.style.transform = isHidden ? "" : "rotate(180deg)";
+    }
+
+    /* ============ FIREBASE LISTENERS ============ */
+    function clearUserSubscriptions() {
+      while (userSubscriptions.length) { try { userSubscriptions.pop()(); } catch {} }
     }
 
     function subscribePublicData() {
       if (!window.FB?.ready) return;
-      while (publicSubscriptions.length) {
-        try { publicSubscriptions.pop()(); } catch {}
-      }
-      const { db, fns } = window.FB;
-      publicSubscriptions.push(fns.onSnapshot(fns.collection(db, "products"), snap => {
-        storeData.products = snap.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() }));
-        scheduleRender();
-      }, err => console.error("Products snapshot:", err)));
-
-      publicSubscriptions.push(fns.onSnapshot(fns.doc(db, "config", "main"), docSnap => {
-        if (docSnap.exists()) {
-          storeData.cfg = { ...DEFAULT_CONFIG, ...docSnap.data() };
-          scheduleRender();
-        }
-      }, err => console.error("Config snapshot:", err)));
+      const { doc, getDoc, collection, onSnapshot } = window.FB.fns;
+      const db = window.FB.db;
+      getDoc(doc(db, "config", "main")).then(snap => {
+        if (snap.exists()) { storeData.cfg = { ...DEFAULT_CONFIG, ...snap.data() }; applyShellSettings(); renderCatalog(); }
+      }).catch(() => {});
+      const unsubProducts = onSnapshot(collection(db, "products"), snap => {
+        storeData.products = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        if (viewState.activeTab === "home") renderCatalog();
+        if (viewState.activeTab === "free-services") renderFreeServicesView();
+        if (viewState.activeTab === "apps-files") renderAppsFilesView();
+        if (viewState.activeTab === "acc-stock") renderAccStockView();
+      });
+      publicSubscriptions.push(unsubProducts);
     }
 
-    function subscribeUserData(userId, isAdminUser) {
-      const nextKey = userId ? `${userId}:${isAdminUser ? "admin" : "user"}` : "";
-      if (nextKey && nextKey === subscribedUserScopeKey && userSubscriptions.length) {
-        return;
-      }
-
-      while (userSubscriptions.length) {
-        try { userSubscriptions.pop()(); } catch {}
-      }
-      subscribedUserScopeKey = nextKey;
-      storeData.orders = [];
-      storeData.topups = [];
-      storeData.users = [];
-      storeData.adminLogs = [];
-
-      if (!userId || !window.FB?.ready) {
-        isUserSyncLoading = false;
-        scheduleRender();
-        return;
-      }
-
-      isUserSyncLoading = true;
-      const { db, fns } = window.FB;
-      const expectedStreams = isAdminUser ? 4 : 2;
-      let loadedStreams = 0;
-      const markStreamSynced = () => {
-        loadedStreams += 1;
-        if (loadedStreams >= expectedStreams) {
-          isUserSyncLoading = false;
-        }
-        scheduleRender();
-      };
-
-      let initialTopupSnapshotDone = false;
-      const knownTopupStatuses = new Map();
-      const handleTopupUpdates = (docs) => {
-        docs.forEach(docSnap => {
-          const d = docSnap.data();
-          if (d.uid !== userId) return;
-          const prevStatus = knownTopupStatuses.get(docSnap.id);
-          if (initialTopupSnapshotDone && prevStatus && prevStatus !== d.status) {
-            if (d.status === "approved") {
-              const amt = Number(d.receiveAmount ?? d.amount ?? 0);
-              showStatusAlert("success", "Nạp tiền tự động thành công", `Hệ thống đã cộng +${formatVnd(amt)} vào ví của bạn!`);
-            } else if (d.status === "rejected") {
-              showStatusAlert("error", "Nạp tiền thất bại", d.adminNote || "Thẻ cào không hợp lệ hoặc giao dịch bị từ chối.");
-            }
-          }
-          knownTopupStatuses.set(docSnap.id, d.status);
+    function subscribeUserData(uid) {
+      if (!window.FB?.ready || !uid) return;
+      clearUserSubscriptions();
+      const { doc, collection, query, where, onSnapshot } = window.FB.fns;
+      const db = window.FB.db;
+      const isAdmin = hasAdminAccess();
+      const unsubUser = onSnapshot(doc(db, "users", uid), snap => {
+        if (snap.exists()) currentSessionUser = { id: uid, ...snap.data() };
+        applyShellSettings();
+        if (viewState.activeTab === "account") renderAccountView();
+        if (viewState.activeTab === "topup") renderTopupView();
+      });
+      userSubscriptions.push(unsubUser);
+      
+      const ordersQ = isAdmin ? collection(db, "orders") : query(collection(db, "orders"), where("uid", "==", uid));
+      const unsubOrders = onSnapshot(ordersQ, snap => {
+        storeData.orders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        document.getElementById("accOrdCount").textContent = storeData.orders.length;
+        if (viewState.activeTab === "account") renderAccountView();
+        if (viewState.activeTab === "admin") renderAdminView();
+      });
+      userSubscriptions.push(unsubOrders);
+      
+      const topupsQ = isAdmin ? collection(db, "topups") : query(collection(db, "topups"), where("uid", "==", uid));
+      const unsubTopups = onSnapshot(topupsQ, snap => {
+        storeData.topups = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        document.getElementById("accTopCount").textContent = storeData.topups.length;
+        if (viewState.activeTab === "topup") renderTopupView();
+        if (viewState.activeTab === "account") renderAccountView();
+        if (viewState.activeTab === "admin") renderAdminView();
+      });
+      userSubscriptions.push(unsubTopups);
+      
+      if (isAdmin) {
+        const unsubUsers = onSnapshot(collection(db, "users"), snap => {
+          storeData.users = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          if (viewState.activeTab === "admin") renderAdminView();
+          if (viewState.activeTab === "leaderboard") renderLeaderboardView();
         });
-        initialTopupSnapshotDone = true;
-      };
-
-      if (isAdminUser) {
-        userSubscriptions.push(fns.onSnapshot(fns.collection(db, "orders"), snap => {
-          storeData.orders = snap.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() }));
-          markStreamSynced();
-        }, err => { console.error("Admin orders snapshot:", err); markStreamSynced(); }));
-        userSubscriptions.push(fns.onSnapshot(fns.collection(db, "topups"), snap => {
-          handleTopupUpdates(snap.docs);
-          storeData.topups = snap.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() }));
-          markStreamSynced();
-        }, err => { console.error("Admin topups snapshot:", err); markStreamSynced(); }));
-        userSubscriptions.push(fns.onSnapshot(fns.collection(db, "users"), snap => {
-          storeData.users = snap.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() }));
-          markStreamSynced();
-        }, err => { console.error("Admin users snapshot:", err); markStreamSynced(); }));
-        userSubscriptions.push(fns.onSnapshot(fns.collection(db, "adminLogs"), snap => {
-          storeData.adminLogs = snap.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() }))
-            .sort((a, b) => Number(b.at || 0) - Number(a.at || 0)).slice(0, 100);
-          markStreamSynced();
-        }, err => { console.error("Admin logs snapshot:", err); markStreamSynced(); }));
-      } else {
-        userSubscriptions.push(fns.onSnapshot(fns.query(fns.collection(db, "orders"), fns.where("uid", "==", userId)), snap => {
-          storeData.orders = snap.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() }));
-          markStreamSynced();
-        }, err => { console.error("User orders snapshot:", err); markStreamSynced(); }));
-
-        userSubscriptions.push(fns.onSnapshot(fns.query(fns.collection(db, "topups"), fns.where("uid", "==", userId)), snap => {
-          handleTopupUpdates(snap.docs);
-          storeData.topups = snap.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() }));
-          markStreamSynced();
-        }, err => { console.error("User topups snapshot:", err); markStreamSynced(); }));
+        userSubscriptions.push(unsubUsers);
       }
     }
 
-    let unsubscribeProfileDoc = null;
-    function handleAuthStateChange(fbUser) {
-      if (unsubscribeProfileDoc) {
-        try { unsubscribeProfileDoc(); } catch {}
-        unsubscribeProfileDoc = null;
-      }
-      if (!fbUser || !window.FB?.ready) {
-        isProfileLoading = false;
-        isUserSyncLoading = false;
-        currentSessionUser = null;
-        subscribedUserScopeKey = "";
-        subscribeUserData(null, false);
-        scheduleRender();
-        return;
-      }
-      isProfileLoading = true;
-      isUserSyncLoading = true;
-      scheduleRender();
-
-      let firstProfileLoad = true;
-      unsubscribeProfileDoc = window.FB.fns.onSnapshot(
-        window.FB.fns.doc(window.FB.db, "users", fbUser.uid),
-        docSnap => {
-          isProfileLoading = false;
-          const prevBalance = Number(currentSessionUser?.balance || 0);
-          currentSessionUser = docSnap.exists()
-            ? { id: fbUser.uid, ...docSnap.data() }
-            : { id: fbUser.uid, email: fbUser.email, name: fbUser.displayName || fbUser.email, balance: 0, role: "user", admin: false, joined: Date.now() };
-
-          const newBalance = Number(currentSessionUser.balance || 0);
-          if (!firstProfileLoad && newBalance > prevBalance) {
-            const diff = newBalance - prevBalance;
-            showStatusAlert("success", "Số dư ví đã cập nhật", `Tài khoản vừa được cộng +${formatVnd(diff)}.`);
-          }
-
-          firstProfileLoad = false;
-          const isAdminUser = currentSessionUser.admin === true || currentSessionUser.role === "admin";
-          subscribeUserData(fbUser.uid, isAdminUser);
-          scheduleRender();
-        },
-        err => {
-          console.error("Auth profile error:", err);
-          isProfileLoading = false;
-          isUserSyncLoading = false;
-          currentSessionUser = null;
-          subscribedUserScopeKey = "";
-          subscribeUserData(null, false);
-          scheduleRender();
-        }
-      );
-    }
-
-    let appInitialized = false;
-    function initializeAppListeners() {
-      if (!window.FB?.ready || appInitialized) return;
-      appInitialized = true;
+    /* ============ BOOT ============ */
+    function boot() {
+      applyShellSettings();
+      renderBanners();
+      renderCatalog();
+      if (!window.FB?.ready) { showStatusAlert("error", "Lỗi kết nối", "Không thể kết nối Firebase. Vui lòng tải lại trang."); return; }
       subscribePublicData();
-      window.FB.fns.onAuthStateChanged(window.FB.auth, handleAuthStateChange);
-      scheduleRender();
+      window.FB.fns.onAuthStateChanged(window.FB.auth, (fbUser) => {
+        if (fbUser) {
+          window.FB.fns.getDoc(window.FB.fns.doc(window.FB.db, "users", fbUser.uid)).then(snap => {
+            currentSessionUser = snap.exists() ? { id: fbUser.uid, ...snap.data() } : { id: fbUser.uid, name: fbUser.displayName || fbUser.email, email: fbUser.email, balance: 0 };
+            applyShellSettings();
+            subscribeUserData(fbUser.uid);
+            if (viewState.activeTab === "home") renderCatalog();
+          });
+        } else {
+          currentSessionUser = null;
+          clearUserSubscriptions();
+          storeData.orders = []; storeData.topups = []; storeData.users = [];
+          applyShellSettings();
+          if (viewState.activeTab === "account" || viewState.activeTab === "admin") setActiveTab("home");
+          else if (viewState.activeTab === "home") renderCatalog();
+        }
+      });
     }
 
-    applyShellSettings();
-    renderBanners();
-    renderCatalog();
-    window.addEventListener("fb-ready", initializeAppListeners);
-
-    document.addEventListener("keydown", event => {
-      if (event.key !== "Escape") return;
-      const modal = document.getElementById("actionModal");
-      if (modal && !modal.classList.contains("hidden")) {
-        closeActionModal();
-        return;
-      }
-      const drawer = document.getElementById("mobileDrawer");
-      if (drawer && !drawer.classList.contains("hidden")) toggleMobileDrawer(false);
-    });
-
-    document.addEventListener("focusout", () => {
-      if (!renderSkippedWhileEditing) return;
-      setTimeout(() => {
-        if (renderSkippedWhileEditing && !isEditingIn("adminWorkspaceBody") && !isEditingIn("accountTabBody")) {
-          renderSkippedWhileEditing = false;
-          scheduleRender();
-        }
-      }, 150);
-    });
-
-    window.addEventListener("unhandledrejection", event => {
-      if (!event.reason) return;
-      console.error(event.reason);
-      showStatusAlert("error", "Đã xảy ra lỗi", event.reason.message || "Đã có lỗi xảy ra, vui lòng thử lại.");
-      event.preventDefault();
-    });
-
-    document.addEventListener("error", event => {
-      const el = event.target;
-      if (el && el.tagName === "IMG" && !el.dataset.fallbackApplied) {
-        el.dataset.fallbackApplied = "1";
-        el.src = DEFAULT_CONFIG.logo;
-      }
-    }, true);
-
-    setTimeout(() => {
-      if (!window.FB?.ready) {
-        firebaseLoadFailed = true;
-        renderCatalog();
-      }
-    }, 8000);
-    if (window.FB?.ready) initializeAppListeners();
-    setInterval(() => {
-      if (viewState.activeTab === "home") nextBanner();
-    }, 5500);
+    window.addEventListener("fb-ready", () => { try { boot(); } catch (e) { console.error(e); } });
+    if (window.FB?.ready) setTimeout(boot, 0);
+    else document.addEventListener("DOMContentLoaded", () => { if (window.FB?.ready) boot(); });
   </script>
 </body>
 </html>
