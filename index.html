@@ -237,35 +237,31 @@
 
     <!-- View: Storefront Home -->
     <div id="view-home" class="space-y-6">
-      <!-- Khung bộ lọc & ví nhanh -->
+      <!-- Khung bộ lọc -->
       <div class="rounded-2xl border border-custom surface-subtle p-3 sm:p-4">
-        <div class="grid gap-4 lg:grid-cols-12 items-stretch">
-          <section id="filterBarCard" class="lg:col-span-12 surface-card rounded-2xl border p-4 sm:p-5 flex items-center">
-            <div class="grid w-full grid-cols-4 gap-1.5 sm:gap-2.5">
-              <select id="filterCategorySelect" onchange="handleCategorySelect(this.value)" class="w-full min-w-0 rounded-xl border border-custom surface-subtle px-1.5 sm:px-3 py-2.5 text-[11px] sm:text-xs font-semibold truncate focus:border-primary focus:outline-none">
-                <option value="">Danh mục</option>
-              </select>
-              <select id="filterPriceSelect" onchange="handlePriceSelect(this.value)" class="w-full min-w-0 rounded-xl border border-custom surface-subtle px-1.5 sm:px-3 py-2.5 text-[11px] sm:text-xs font-semibold truncate focus:border-primary focus:outline-none">
-                <option value="">Mức giá</option>
-                <option value="0-50000">Dưới 50.000 ₫</option>
-                <option value="50000-200000">50.000 ₫ – 200.000 ₫</option>
-                <option value="200000-1000000">200.000 ₫ – 1.000.000 ₫</option>
-                <option value="1000000-999999999">Trên 1.000.000 ₫</option>
-              </select>
-              <select id="filterSortSelect" onchange="handleSortSelect(this.value)" class="w-full min-w-0 rounded-xl border border-custom surface-subtle px-1.5 sm:px-3 py-2.5 text-[11px] sm:text-xs font-semibold truncate focus:border-primary focus:outline-none">
-                <option value="new">Nổi bật &amp; mới</option>
-                <option value="asc">Giá thấp → cao</option>
-                <option value="desc">Giá cao → thấp</option>
-              </select>
-              <button type="button" onclick="resetFilters()" id="resetFilterBtn" disabled class="w-full min-w-0 inline-flex items-center justify-center gap-1.5 rounded-xl border border-custom surface-subtle px-2.5 sm:px-3 py-2 sm:py-2.5 text-xs font-semibold hover:border-primary disabled:opacity-45 cursor-pointer whitespace-nowrap">
-                <i class="fa-solid fa-rotate-left shrink-0"></i>
-                <span class="truncate">Đặt lại</span>
-              </button>
-            </div>
-          </section>
-
-          <aside id="userQuickCard" class="hidden lg:col-span-4 surface-card rounded-2xl border p-4 sm:p-5 flex-col justify-between gap-3.5"></aside>
-        </div>
+        <section id="filterBarCard" class="surface-card rounded-2xl border p-4 sm:p-5 flex items-center">
+          <div class="grid w-full grid-cols-4 gap-1.5 sm:gap-2.5">
+            <select id="filterCategorySelect" onchange="handleCategorySelect(this.value)" class="w-full min-w-0 rounded-xl border border-custom surface-subtle px-1.5 sm:px-3 py-2.5 text-[11px] sm:text-xs font-semibold truncate focus:border-primary focus:outline-none">
+              <option value="">Danh mục</option>
+            </select>
+            <select id="filterPriceSelect" onchange="handlePriceSelect(this.value)" class="w-full min-w-0 rounded-xl border border-custom surface-subtle px-1.5 sm:px-3 py-2.5 text-[11px] sm:text-xs font-semibold truncate focus:border-primary focus:outline-none">
+              <option value="">Mức giá</option>
+              <option value="0-50000">Dưới 50.000 ₫</option>
+              <option value="50000-200000">50.000 ₫ – 200.000 ₫</option>
+              <option value="200000-1000000">200.000 ₫ – 1.000.000 ₫</option>
+              <option value="1000000-999999999">Trên 1.000.000 ₫</option>
+            </select>
+            <select id="filterSortSelect" onchange="handleSortSelect(this.value)" class="w-full min-w-0 rounded-xl border border-custom surface-subtle px-1.5 sm:px-3 py-2.5 text-[11px] sm:text-xs font-semibold truncate focus:border-primary focus:outline-none">
+              <option value="new">Nổi bật &amp; mới</option>
+              <option value="asc">Giá thấp → cao</option>
+              <option value="desc">Giá cao → thấp</option>
+            </select>
+            <button type="button" onclick="resetFilters()" id="resetFilterBtn" disabled class="w-full min-w-0 inline-flex items-center justify-center gap-1.5 rounded-xl border border-custom surface-subtle px-2.5 sm:px-3 py-2 sm:py-2.5 text-xs font-semibold hover:border-primary disabled:opacity-45 cursor-pointer whitespace-nowrap">
+              <i class="fa-solid fa-rotate-left shrink-0"></i>
+              <span class="truncate">Đặt lại</span>
+            </button>
+          </div>
+        </section>
       </div>
 
       <!-- Khung kho sản phẩm -->
@@ -1380,6 +1376,7 @@
       const drawerLogoutWrap = document.getElementById("drawerLogoutWrap");
       if (drawerLogoutWrap) drawerLogoutWrap.classList.add("hidden");
 
+      // XÓA CÁC NÚT THAO TÁC NHANH Ở HEADER (Chỉ giữ lại thông tin user)
       const actionsEl = document.getElementById("headerUserActions");
       if (!user) {
         actionsEl.innerHTML = `
@@ -1388,10 +1385,10 @@
         `;
       } else {
         actionsEl.innerHTML = `
-          <button type="button" onclick="setActiveTab('topup')" class="flex items-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 dark:border-sky-800 dark:bg-sky-950/50 px-3 py-2 text-xs font-bold text-primary tabular-nums cursor-pointer"><i class="fa-solid fa-wallet"></i><span>${formatVnd(user.balance || 0)}</span></button>
-          <button type="button" onclick="setActiveTab('account')" class="rounded-xl border border-custom surface-subtle px-3 py-2 text-xs font-semibold hover:border-primary cursor-pointer"><i class="fa-solid fa-user mr-1"></i> ${escapeHtml((user.name || "").slice(0, 14))}</button>
-          ${admin ? `<button type="button" onclick="setActiveTab('admin')" class="btn-primary-custom rounded-xl px-3 py-2 text-xs font-bold cursor-pointer"><i class="fa-solid fa-shield-halved mr-1"></i> Admin${pendingBadgeCount ? ` (${pendingBadgeCount})` : ""}</button>` : ""}
-          <button type="button" onclick="logoutUser()" title="Đăng xuất tài khoản" class="btn-logout-pill px-3 py-2 text-xs cursor-pointer"><i class="fa-solid fa-right-from-bracket"></i><span>Đăng xuất</span></button>
+          <button type="button" onclick="setActiveTab('account')" class="flex items-center gap-1.5 rounded-xl border border-custom surface-subtle px-3 py-2 text-xs font-semibold hover:border-primary cursor-pointer">
+            <i class="fa-solid fa-user mr-1"></i> ${escapeHtml((user.name || "").slice(0, 14))}
+            <span class="text-primary font-bold ml-1 tabular-nums">(${formatVnd(user.balance || 0)})</span>
+          </button>
         `;
       }
     }
@@ -1488,57 +1485,8 @@
       renderCatalog();
     }
 
-    function renderUserQuickCard() {
-      const box = document.getElementById("userQuickCard");
-      const filterCard = document.getElementById("filterBarCard");
-      if (!box) return;
-      const user = getSignedInUser();
-      if (!user) {
-        viewState.onlyFavorites = false;
-        if (filterCard) {
-          filterCard.classList.remove("lg:col-span-8");
-          filterCard.classList.add("lg:col-span-12");
-        }
-        box.classList.add("hidden");
-        box.classList.remove("flex");
-        box.innerHTML = "";
-        return;
-      }
-
-      if (filterCard) {
-        filterCard.classList.remove("lg:col-span-12");
-        filterCard.classList.add("lg:col-span-8");
-      }
-      box.classList.remove("hidden");
-      box.classList.add("flex");
-
-      box.innerHTML = `
-        <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2.5 min-w-0">
-            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-primary font-bold">
-              <i class="fa-solid fa-user-check text-sm"></i>
-            </span>
-            <div class="min-w-0">
-              <div class="text-xs font-bold truncate">${escapeHtml(user.name || "Thành viên")}</div>
-              <div class="text-[11px] text-emerald-600 font-extrabold tabular-nums truncate">Ví: ${formatVnd(user.balance || 0)}</div>
-            </div>
-          </div>
-          <button type="button" onclick="toggleOnlyFavorites()" id="favFilterBtn" class="shrink-0 inline-flex items-center gap-1.5 rounded-xl border border-custom surface-subtle px-3 py-1.5 text-xs font-semibold hover:border-primary cursor-pointer ${viewState.onlyFavorites ? "border-primary text-primary" : ""}">
-            <i class="${viewState.onlyFavorites ? "fa-solid" : "fa-regular"} fa-heart text-rose-500"></i>
-            <span>Yêu thích (${favoriteProductIds.length})</span>
-          </button>
-        </div>
-        <div class="grid grid-cols-3 gap-2 pt-1">
-          <button type="button" onclick="setActiveTab('topup')" class="btn-primary-custom rounded-xl py-2 text-xs font-bold cursor-pointer"><i class="fa-solid fa-wallet mr-1"></i> Nạp ví</button>
-          <button type="button" onclick="setActiveTab('account')" class="rounded-xl border border-custom surface-subtle py-2 text-xs font-bold hover:border-primary cursor-pointer"><i class="fa-solid fa-user mr-1"></i> Hồ sơ</button>
-          <button type="button" onclick="logoutUser()" class="btn-logout-pill justify-center py-2 text-xs cursor-pointer"><i class="fa-solid fa-right-from-bracket"></i> Đăng xuất</button>
-        </div>
-      `;
-    }
-
     function renderCatalog() {
       const categories = getConfiguredCategories();
-      renderUserQuickCard();
       document.getElementById("resetFilterBtn").disabled = !isAnyFilterApplied();
 
       const catSelect = document.getElementById("filterCategorySelect");
@@ -2223,7 +2171,7 @@
       }, "Đổi mật khẩu thất bại");
     }
 
-    /* ============ ADMIN PANEL ============ */
+    /* ============ ADMIN PANEL (CÓ CÁC MỤC CHI TIẾT DỊCH VỤ) ============ */
 
     function renderAdminView() {
       if (!hasAdminAccess()) {
@@ -2302,34 +2250,47 @@
       const accountsStr = Array.isArray(p.accountsList) ? p.accountsList.join('\n') : '';
 
       openModalDialog(`
-        <div class="flex items-center justify-between"><h3 class="text-base font-bold">${editing ? "Sửa" : "Thêm"} sản phẩm</h3><button type="button" onclick="closeActionModal()" class="h-8 w-8 rounded-lg border border-custom flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button></div>
-        <form onsubmit="saveProduct(event, ${jsStr(id)})" class="space-y-3">
-          <div class="grid grid-cols-2 gap-2">
-            <div><label class="block text-xs font-semibold mb-1">Mã</label><input name="code" value="${escapeHtml(p.code || "")}" required class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-xs" /></div>
-            <div><label class="block text-xs font-semibold mb-1">Danh mục</label><input name="category" value="${escapeHtml(p.category || "")}" required class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-xs" /></div>
-          </div>
-          <div><label class="block text-xs font-semibold mb-1">Tên</label><input name="name" value="${escapeHtml(p.name || "")}" required class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-xs" /></div>
-          <div class="grid grid-cols-2 gap-2">
-            <div><label class="block text-xs font-semibold mb-1">Giá</label><input name="price" type="number" min="0" value="${p.price || 0}" required class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-xs" /></div>
-            <div><label class="block text-xs font-semibold mb-1">Tồn kho (Tự động tính theo số dòng acc)</label><input name="stockCount" type="number" min="0" value="${p.stockCount || 0}" readonly class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-xs bg-gray-100 dark:bg-gray-800 cursor-not-allowed" /></div>
-          </div>
-          <div><label class="block text-xs font-semibold mb-1">Ảnh (URL)</label><input name="imgs" value="${escapeHtml((p.imgs && p.imgs[0]) || "")}" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-xs" /></div>
-          <div><label class="block text-xs font-semibold mb-1">Mô tả</label><textarea name="desc" rows="2" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-xs">${escapeHtml(p.desc || "")}</textarea></div>
+        <div class="flex items-center justify-between"><h3 class="text-base font-bold">${editing ? "Sửa" : "Thêm"} sản phẩm & Cấu hình Dịch vụ</h3><button type="button" onclick="closeActionModal()" class="h-8 w-8 rounded-lg border border-custom flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button></div>
+        <form onsubmit="saveProduct(event, ${jsStr(id)})" class="space-y-4">
           
-          <!-- PHẦN THÊM MỚI: NHẬP KHO ACC -->
-          <div>
-            <label class="block text-xs font-semibold mb-1 text-primary">Kho tài khoản / key (Mỗi dòng 1 acc, VD: user|pass)</label>
-            <textarea name="accounts" rows="4" placeholder="user1|pass1&#10;user2|pass2" class="w-full rounded-xl border border-primary/50 surface-subtle px-3 py-2 text-xs font-mono">${escapeHtml(accountsStr)}</textarea>
+          <!-- PHẦN 1: THÔNG TIN CƠ BẢN -->
+          <div class="border border-custom rounded-xl p-3 space-y-2">
+            <h4 class="text-xs font-bold text-primary uppercase border-b border-custom pb-1 mb-2">Thông tin cơ bản</h4>
+            <div class="grid grid-cols-2 gap-2">
+              <div><label class="block text-xs font-semibold mb-1">Mã dịch vụ</label><input name="code" value="${escapeHtml(p.code || "")}" required class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-xs" /></div>
+              <div><label class="block text-xs font-semibold mb-1">Danh mục</label><input name="category" value="${escapeHtml(p.category || "")}" required class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-xs" /></div>
+            </div>
+            <div><label class="block text-xs font-semibold mb-1">Tên dịch vụ</label><input name="name" value="${escapeHtml(p.name || "")}" required class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-xs" /></div>
+            <div class="grid grid-cols-2 gap-2">
+              <div><label class="block text-xs font-semibold mb-1">Giá bán</label><input name="price" type="number" min="0" value="${p.price || 0}" required class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-xs" /></div>
+              <div><label class="block text-xs font-semibold mb-1">Tồn kho (Tự động)</label><input name="stockCount" type="number" min="0" value="${p.stockCount || 0}" readonly class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-xs bg-gray-100 dark:bg-gray-800 cursor-not-allowed" /></div>
+            </div>
+            <div><label class="block text-xs font-semibold mb-1">Ảnh (URL)</label><input name="imgs" value="${escapeHtml((p.imgs && p.imgs[0]) || "")}" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-xs" /></div>
+            <div><label class="block text-xs font-semibold mb-1">Mô tả ngắn</label><textarea name="desc" rows="2" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-xs">${escapeHtml(p.desc || "")}</textarea></div>
           </div>
 
-          <div class="flex flex-wrap gap-3 text-xs">
-            <label class="flex items-center gap-1"><input type="checkbox" name="hidden" ${p.hidden ? "checked" : ""} /> Ẩn</label>
-            <label class="flex items-center gap-1"><input type="checkbox" name="feat" ${p.feat ? "checked" : ""} /> Nổi bật</label>
-            <label class="flex items-center gap-1"><input type="checkbox" name="vip" ${p.vip ? "checked" : ""} /> VIP</label>
+          <!-- PHẦN 2: CẤU HÌNH KHO (CHỈ DÀNH CHO DỊCH VỤ ACC/KEY) -->
+          <div class="border border-primary/30 rounded-xl p-3 space-y-2 bg-sky-50/30 dark:bg-sky-950/20">
+            <h4 class="text-xs font-bold text-primary uppercase border-b border-primary/20 pb-1 mb-2">Cấu hình Kho Tài khoản / Key</h4>
+            <div>
+              <label class="block text-xs font-semibold mb-1 text-primary">Mỗi dòng 1 acc (VD: user|pass)</label>
+              <textarea name="accounts" rows="4" placeholder="user1|pass1&#10;user2|pass2" class="w-full rounded-xl border border-primary/50 surface-subtle px-3 py-2 text-xs font-mono">${escapeHtml(accountsStr)}</textarea>
+            </div>
           </div>
-          <button type="submit" class="btn-primary-custom w-full rounded-xl py-2.5 text-sm font-bold cursor-pointer">Lưu sản phẩm</button>
+
+          <!-- PHẦN 3: TRẠNG THÁI -->
+          <div class="border border-custom rounded-xl p-3 space-y-2">
+            <h4 class="text-xs font-bold text-primary uppercase border-b border-custom pb-1 mb-2">Trạng thái hiển thị</h4>
+            <div class="flex flex-wrap gap-4 text-xs">
+              <label class="flex items-center gap-1"><input type="checkbox" name="hidden" ${p.hidden ? "checked" : ""} /> Ẩn sản phẩm</label>
+              <label class="flex items-center gap-1"><input type="checkbox" name="feat" ${p.feat ? "checked" : ""} /> Nổi bật (Ghim lên đầu)</label>
+              <label class="flex items-center gap-1"><input type="checkbox" name="vip" ${p.vip ? "checked" : ""} /> Gắn tag VIP</label>
+            </div>
+          </div>
+
+          <button type="submit" class="btn-primary-custom w-full rounded-xl py-3 text-sm font-bold cursor-pointer"><i class="fa-solid fa-floppy-disk mr-1.5"></i> Lưu tất cả thay đổi</button>
         </form>
-      `);
+      `, true);
     }
 
     async function saveProduct(event, id) {
