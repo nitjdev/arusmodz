@@ -1156,6 +1156,7 @@
       if (nextTab === "topup") setActiveTab("topup");
       else if (nextTab === "history") { viewState.accTab = "ord"; setActiveTab("account"); }
       else if (nextTab === "account") setActiveTab("account");
+      else setActiveTab("home");
     }
 
     function mapFirebaseAuthError(err) {
@@ -1827,18 +1828,15 @@
           </div>
           <div class="grid grid-cols-2 gap-2">
             <div><label class="block text-xs font-semibold mb-1">Giá</label><input name="price" type="number" min="0" required value="${Number(p?.price || 0)}" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm" /></div>
-            <div><label class="block text-xs font-semibold mb-1">Kho (-1 = ∞)</label><input name="stockCount" type="number" value="${Number(p?.stockCount ?? 0)}" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm" /></div>
+            <div><label class="block text-xs font-semibold mb-1">Kho (-1 = ∞, tự động nếu có danh sách acc)</label><input name="stockCount" type="number" value="${Number(p?.stockCount ?? 0)}" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm" /></div>
           </div>
           <div><label class="block text-xs font-semibold mb-1">Ảnh URL (mỗi dòng 1 ảnh)</label><textarea name="imgs" rows="2" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm">${escapeHtml((p?.imgs || []).join("\n"))}</textarea></div>
           <div><label class="block text-xs font-semibold mb-1">Mô tả</label><textarea name="desc" rows="3" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm">${escapeHtml(p?.desc || "")}</textarea></div>
           <div class="rounded-xl border border-dashed border-custom p-3 space-y-2">
-            <div class="text-xs font-bold text-primary"><i class="fa-solid fa-key mr-1"></i> Tài khoản / Mật khẩu Acc Game (tùy chọn)</div>
-            <p class="text-[11px] text-muted-custom -mt-1">Điền sẵn nếu đây là 1 acc cụ thể (Kho Acc). Khi duyệt đơn mua sản phẩm này, thông tin bên dưới sẽ tự điền sẵn để bạn xác nhận giao cho khách.</p>
-            <div class="grid grid-cols-2 gap-2">
-              <div><label class="block text-xs font-semibold mb-1">Tài khoản (TK)</label><input name="accUser" type="text" value="${escapeHtml(p?.accUser || "")}" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm" /></div>
-              <div><label class="block text-xs font-semibold mb-1">Mật khẩu (MK)</label><input name="accPass" type="text" value="${escapeHtml(p?.accPass || "")}" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm" /></div>
-            </div>
-            <div><label class="block text-xs font-semibold mb-1">Ghi chú acc</label><input name="accNote" type="text" value="${escapeHtml(p?.accNote || "")}" placeholder="VD: Rank Kim Cương, Full tướng..." class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm" /></div>
+            <div class="text-xs font-bold text-primary"><i class="fa-solid fa-key mr-1"></i> Danh sách tài khoản (Kho Acc) - tùy chọn</div>
+            <p class="text-[11px] text-muted-custom -mt-1">Mỗi dòng là 1 tài khoản, định dạng <b>tài_khoản|mật_khẩu</b>. Số dòng nhập = số lượng tồn kho. Khi có đơn được duyệt, hệ thống tự lấy ra tài khoản đầu danh sách để điền sẵn và tự xóa khỏi kho sau khi xác nhận giao.</p>
+            <textarea name="accList" rows="5" placeholder="user1@gmail.com|matkhau1&#10;user2@gmail.com|matkhau2&#10;user3@gmail.com|matkhau3" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm font-mono">${escapeHtml((p?.accList || []).map(a => `${a.user}|${a.pass}`).join("\n"))}</textarea>
+            <div><label class="block text-xs font-semibold mb-1">Ghi chú acc (áp dụng chung)</label><input name="accNote" type="text" value="${escapeHtml(p?.accNote || "")}" placeholder="VD: Rank Kim Cương, Full tướng..." class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm" /></div>
           </div>
           <div class="flex gap-3 text-xs">
             <label class="flex items-center gap-1.5"><input type="checkbox" name="feat" ${p?.feat ? "checked" : ""} /> Nổi bật</label>
@@ -1853,23 +1851,27 @@
     async function handleAdminSaveProduct(e, id) {
       e.preventDefault();
       const fd = new FormData(e.target);
+      const accList = String(fd.get("accList") || "").split("\n").map(s => s.trim()).filter(Boolean).map(line => {
+        const idx = line.indexOf("|");
+        return idx === -1 ? { user: line, pass: "" } : { user: line.slice(0, idx).trim(), pass: line.slice(idx + 1).trim() };
+      });
       const data = {
         name: String(fd.get("name") || "").trim(),
         code: String(fd.get("code") || "").trim(),
         category: String(fd.get("category") || "").trim(),
         price: Number(fd.get("price") || 0),
-        stockCount: Number(fd.get("stockCount") || 0),
+        stockCount: accList.length ? accList.length : Number(fd.get("stockCount") || 0),
         imgs: String(fd.get("imgs") || "").split("\n").map(s => s.trim()).filter(Boolean),
         desc: String(fd.get("desc") || "").trim(),
-        accUser: String(fd.get("accUser") || "").trim(),
-        accPass: String(fd.get("accPass") || "").trim(),
+        accList,
         accNote: String(fd.get("accNote") || "").trim(),
         feat: fd.get("feat") === "on",
         vip: fd.get("vip") === "on",
         hidden: fd.get("hidden") === "on",
         at: Date.now()
       };
-      if (data.stockCount === -1) data.unlimitedStock = true;
+      if (!accList.length && data.stockCount === -1) data.unlimitedStock = true;
+      else data.unlimitedStock = false;
       await runExclusive("save-product", async () => {
         const col = window.FB.fns.collection(window.FB.db, "products");
         if (id) await window.FB.fns.updateDoc(window.FB.fns.doc(col, id), data);
@@ -1923,12 +1925,15 @@
     function adminApproveOrder(id) {
       const o = storeData.orders.find(x => x.id === id);
       const p = o?.productId ? storeData.products.find(x => x.id === o.productId) : null;
+      const nextAcc = p?.accList && p.accList.length ? p.accList[0] : null;
+      const prefillUser = nextAcc?.user || "";
+      const prefillPass = nextAcc?.pass || "";
       openModalDialog(`
         <h3 class="text-base font-bold">Duyệt đơn #${escapeHtml(id)}</h3>
-        ${p?.accUser || p?.accPass ? `<p class="text-[11px] text-emerald-600 font-semibold"><i class="fa-solid fa-circle-check mr-1"></i>Đã tự điền tài khoản có sẵn của sản phẩm này, kiểm tra lại trước khi xác nhận.</p>` : ""}
+        ${nextAcc ? `<p class="text-[11px] text-emerald-600 font-semibold"><i class="fa-solid fa-circle-check mr-1"></i>Đã tự điền tài khoản đầu tiên trong kho (còn ${p.accList.length} acc), kiểm tra lại trước khi xác nhận.</p>` : ""}
         <form onsubmit="adminApproveOrderSubmit(event, ${jsStr(id)})" class="space-y-3">
-          <div><label class="block text-xs font-semibold mb-1">Tài khoản (TK)</label><input name="accUser" required value="${escapeHtml(p?.accUser || "")}" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm" /></div>
-          <div><label class="block text-xs font-semibold mb-1">Mật khẩu (MK)</label><input name="accPass" required value="${escapeHtml(p?.accPass || "")}" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm" /></div>
+          <div><label class="block text-xs font-semibold mb-1">Tài khoản (TK)</label><input name="accUser" required value="${escapeHtml(prefillUser)}" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm" /></div>
+          <div><label class="block text-xs font-semibold mb-1">Mật khẩu (MK)</label><input name="accPass" required value="${escapeHtml(prefillPass)}" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm" /></div>
           <div><label class="block text-xs font-semibold mb-1">Ghi chú</label><textarea name="accNote" rows="2" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm">${escapeHtml(p?.accNote || "")}</textarea></div>
           <button type="submit" class="btn-primary-custom w-full rounded-xl py-2.5 text-sm font-bold cursor-pointer">Xác nhận duyệt</button>
         </form>
@@ -1940,10 +1945,18 @@
       const fd = new FormData(e.target);
       const secret = { accUser: String(fd.get("accUser") || "").trim(), accPass: String(fd.get("accPass") || "").trim(), accNote: String(fd.get("accNote") || "").trim() };
       const o = storeData.orders.find(x => x.id === id);
+      const p = o?.productId ? storeData.products.find(x => x.id === o.productId) : null;
       await runExclusive("approve-order", async () => {
         await window.FB.fns.updateDoc(window.FB.fns.doc(window.FB.db, "orders", id), { status: "done", secret, completedAt: Date.now() });
         if (o?.productId) {
-          await window.FB.fns.updateDoc(window.FB.fns.doc(window.FB.db, "products", o.productId), { soldCount: window.FB.fns.increment(1) }).catch(() => {});
+          const updates = { soldCount: window.FB.fns.increment(1) };
+          if (p?.accList?.length) {
+            const idx = p.accList.findIndex(a => a.user === secret.accUser && a.pass === secret.accPass);
+            const remaining = p.accList.filter((_, i) => i !== (idx === -1 ? 0 : idx));
+            updates.accList = remaining;
+            updates.stockCount = remaining.length;
+          }
+          await window.FB.fns.updateDoc(window.FB.fns.doc(window.FB.db, "products", o.productId), updates).catch(() => {});
         }
         showStatusAlert("success", "Đã duyệt đơn", `Đơn #${id} hoàn tất.`);
         closeActionModal();
