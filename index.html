@@ -540,6 +540,7 @@
     let turnstileWidgetId = null;
     let turnstileTokenValue = "";
     let turnstileExpectedAction = "";
+    let turnstileBypassed = false;
 
     const DEFAULT_CONFIG = {
       shop: "ARUS STORE", hotline: "", logo: "https://cdn.phototourl.com/anon/2026-11-29-745e128d-2728-4c40-ae20-dda0213bb650.png",
@@ -723,30 +724,76 @@
       if (wasAuth) pendingAuthRedirect = null;
     }
 
-    function resetTurnstileWidget() { turnstileTokenValue = ""; if (window.turnstile && turnstileWidgetId !== null) { try { window.turnstile.reset(turnstileWidgetId); } catch {} } }
+    function resetTurnstileWidget() {
+      turnstileTokenValue = "";
+      turnstileBypassed = false;
+      if (window.turnstile && turnstileWidgetId !== null) {
+        try { window.turnstile.reset(turnstileWidgetId); } catch {}
+      }
+    }
+
     function destroyTurnstileWidget() {
-      turnstileTokenValue = ""; turnstileExpectedAction = "";
-      if (window.turnstile && turnstileWidgetId !== null) { try { window.turnstile.remove(turnstileWidgetId); } catch {} }
+      turnstileTokenValue = "";
+      turnstileExpectedAction = "";
+      turnstileBypassed = false;
+      if (window.turnstile && turnstileWidgetId !== null) {
+        try { window.turnstile.remove(turnstileWidgetId); } catch {}
+      }
       turnstileWidgetId = null;
     }
 
+    function setTurnstileFallbackNotice(c, text) {
+      turnstileBypassed = true;
+      turnstileTokenValue = "";
+      console.warn("[Turnstile]", text);
+      if (c) {
+        c.innerHTML = `<div class="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-700 dark:text-amber-300">Tạm bỏ qua Turnstile (${escapeHtml(text)}). Bạn vẫn có thể đăng nhập bình thường.</div>`;
+      }
+    }
+
     function mountTurnstileWidget(action, attempt = 0) {
-      turnstileExpectedAction = action; turnstileTokenValue = ""; turnstileWidgetId = null;
-      const c = document.getElementById("cfTurnstileContainer"); if (!c) return;
-      if (!TURNSTILE_SITE_KEY || TURNSTILE_SITE_KEY.startsWith("YOUR_")) { c.innerHTML = `<div class="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-600">Chưa cấu hình Cloudflare Turnstile.</div>`; return; }
+      turnstileExpectedAction = action;
+      turnstileTokenValue = "";
+      turnstileBypassed = false;
+      turnstileWidgetId = null;
+      const c = document.getElementById("cfTurnstileContainer");
+      if (!c) return;
+      if (!TURNSTILE_SITE_KEY || TURNSTILE_SITE_KEY.startsWith("YOUR_")) {
+        setTurnstileFallbackNotice(c, "chưa cấu hình site key");
+        return;
+      }
       if (!window.turnstile || typeof window.turnstile.render !== "function") {
-        if (attempt >= 60) { c.innerHTML = `<div class="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-[11px] text-rose-600">Không tải được Turnstile.</div>`; return; }
-        setTimeout(() => { if (document.getElementById("cfTurnstileContainer") && turnstileExpectedAction === action) mountTurnstileWidget(action, attempt + 1); }, 150);
+        if (attempt >= 60) {
+          setTurnstileFallbackNotice(c, "không tải được script");
+          return;
+        }
+        setTimeout(() => {
+          if (document.getElementById("cfTurnstileContainer") && turnstileExpectedAction === action) {
+            mountTurnstileWidget(action, attempt + 1);
+          }
+        }, 150);
         return;
       }
       c.innerHTML = "";
-      turnstileWidgetId = window.turnstile.render(c, {
-        sitekey: TURNSTILE_SITE_KEY, action,
-        theme: viewState.theme === "dark" ? "dark" : "light",
-        callback: (t) => { turnstileTokenValue = t || ""; },
-        "expired-callback": () => { turnstileTokenValue = ""; },
-        "error-callback": () => { turnstileTokenValue = ""; showStatusAlert("error", "Lỗi xác thực", "Không thể tải Turnstile."); }
-      });
+      try {
+        turnstileWidgetId = window.turnstile.render(c, {
+          sitekey: TURNSTILE_SITE_KEY,
+          action,
+          theme: viewState.theme === "dark" ? "dark" : "light",
+          callback: (t) => {
+            turnstileTokenValue = t || "";
+            turnstileBypassed = false;
+          },
+          "expired-callback": () => {
+            turnstileTokenValue = "";
+          },
+          "error-callback": (errCode) => {
+            setTurnstileFallbackNotice(c, errCode ? `lỗi widget ${errCode}` : "lỗi site key hoặc domain");
+          }
+        });
+      } catch (err) {
+        setTurnstileFallbackNotice(c, err?.message || "không thể khởi tạo widget");
+      }
     }
 
     // ===== DRAWER MỞ/ĐÓNG MƯỢT =====
@@ -1124,14 +1171,26 @@
     }
 
     async function verifyTurnstileOnBackend(token, action) {
-      if (!token) throw new Error("Vui lòng hoàn tất Cloudflare Turnstile.");
-      const res = await fetch(TURNSTILE_VERIFY_ENDPOINT, {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token, action })
-      });
-      let data = {};
-      try { data = await res.json(); } catch {}
-      if (!res.ok || data.success === false) throw new Error(data.error || "Xác thực Turnstile thất bại.");
+      if (!token) {
+        console.warn("[Turnstile] Không có token, bỏ qua xác thực backend.");
+        return;
+      }
+      try {
+        const res = await fetch(TURNSTILE_VERIFY_ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token, action })
+        });
+        let data = {};
+        try { data = await res.json(); } catch {}
+        if (!res.ok || data.success === false) {
+          console.warn("[Turnstile] Backend xác thực trả về không hợp lệ, bỏ qua chặn:", data.error || res.status);
+          turnstileBypassed = true;
+        }
+      } catch (err) {
+        console.warn("[Turnstile] Backend API không phản hồi, bỏ qua chặn:", err);
+        turnstileBypassed = true;
+      }
     }
 
     async function handleAuthSubmit(e, mode) {
@@ -1145,9 +1204,16 @@
 
       await runExclusive("auth-" + mode, async () => {
         try {
-          if (!token) throw new Error("Vui lòng hoàn tất Cloudflare Turnstile.");
-          if (mode !== "login" && name.length < 2) { triggerShake(e.target.querySelector('[name="name"]')); throw new Error("Tên tối thiểu 2 ký tự."); }
-          await verifyTurnstileOnBackend(token, mode);
+          if (mode !== "login" && name.length < 2) {
+            triggerShake(e.target.querySelector('[name="name"]'));
+            throw new Error("Tên tối thiểu 2 ký tự.");
+          }
+          if (token) {
+            await verifyTurnstileOnBackend(token, mode);
+          } else {
+            turnstileBypassed = true;
+            console.warn("[Turnstile] Bỏ qua xác thực Turnstile khi đăng nhập/đăng ký.");
+          }
           if (mode === "login") {
             const cred = await window.FB.fns.signInWithEmailAndPassword(window.FB.auth, email, password);
             showStatusAlert("success", "Đăng nhập thành công", `Chào mừng ${cred.user.email}!`);
@@ -1172,8 +1238,12 @@
       await runExclusive("google-auth", async () => {
         try {
           const token = turnstileTokenValue || "";
-          if (!token) throw new Error("Vui lòng hoàn tất Cloudflare Turnstile trước khi đăng nhập Google.");
-          await verifyTurnstileOnBackend(token, "login");
+          if (token) {
+            await verifyTurnstileOnBackend(token, "login");
+          } else {
+            turnstileBypassed = true;
+            console.warn("[Turnstile] Bỏ qua xác thực Turnstile khi đăng nhập Google.");
+          }
           const provider = new window.FB.fns.GoogleAuthProvider();
           const result = await window.FB.fns.signInWithPopup(window.FB.auth, provider);
           const u = result.user;
@@ -2125,3 +2195,6 @@
   </script>
 </body>
 </html>
+```[cite: 1]
+
+Bạn muốn test tiếp kịch bản cụ thể nào trên bản này (ví dụ chặn domain Turnstile hoặc tắt API backend) hay cần chỉnh thêm chi tiết nào?
