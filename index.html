@@ -746,6 +746,9 @@
     let themeTransitionTimer = null;
     let renderSkippedWhileEditing = false;
     let firebaseLoadFailed = false;
+    // Prevent duplicate Firebase listeners when both readiness signals fire.
+    let bootStarted = false;
+    let authStateRevision = 0;
 
     function readStoredTheme() {
       try {
@@ -778,7 +781,10 @@
     function safeUrl(url, fallback = "") {
       const raw = String(url || "").trim();
       if (!raw) return fallback;
-      if (/^(https?:\/\/|data:image\/)/i.test(raw)) return raw;
+      try {
+        const parsed = new URL(raw, window.location.href);
+        if (parsed.protocol === "https:" || parsed.protocol === "http:") return parsed.href;
+      } catch {}
       return fallback;
     }
 
@@ -888,6 +894,14 @@
     function hasAdminAccess() {
       const user = getSignedInUser();
       return !!(user && (user.admin === true || user.role === "admin"));
+    }
+
+    // Client-side guard prevents accidental invocation from a non-admin UI.
+    // It is NOT a security boundary: enforce every privileged operation in backend/Firestore Rules.
+    function requireAdminUi() {
+      if (hasAdminAccess()) return true;
+      showStatusAlert("error", "Không có quyền", "Bạn cần đăng nhập bằng tài khoản quản trị để thực hiện thao tác này.");
+      return false;
     }
 
     function getConfiguredCategories() {
@@ -2295,6 +2309,7 @@
 
     async function saveProduct(event, id) {
       event.preventDefault();
+      if (!requireAdminUi()) return;
       const fd = new FormData(event.target);
       
       // Xử lý chuỗi tài khoản thành mảng
@@ -2302,14 +2317,38 @@
       const accountsList = rawAccounts.split('\n').map(s => s.trim()).filter(Boolean);
       const autoStockCount = accountsList.length; // Tự động đếm số lượng acc
 
+      const code = String(fd.get("code") || "").trim();
+      const name = String(fd.get("name") || "").trim();
+      const category = String(fd.get("category") || "").trim();
+      const rawPrice = String(fd.get("price") ?? "").trim();
+      const price = rawPrice === "" ? NaN : Number(rawPrice);
+      const imageUrl = String(fd.get("imgs") || "").trim();
+
+      if (!code || !name || !category) {
+        showStatusAlert("error", "Thiếu thông tin", "Vui lòng nhập mã, tên và danh mục sản phẩm.");
+        return;
+      }
+      if (!Number.isFinite(price) || price < 0 || !Number.isSafeInteger(price)) {
+        showStatusAlert("error", "Giá không hợp lệ", "Giá phải là số nguyên không âm (VND).");
+        return;
+      }
+      if (imageUrl && !safeUrl(imageUrl, "")) {
+        showStatusAlert("error", "Ảnh không hợp lệ", "Đường dẫn ảnh phải bắt đầu bằng http:// hoặc https://.");
+        return;
+      }
+      if (accountsList.length > 10000) {
+        showStatusAlert("error", "Kho quá lớn", "Vui lòng chia kho thành các lần nhập nhỏ hơn (tối đa 10.000 dòng/lần).");
+        return;
+      }
+
       const data = {
-        code: String(fd.get("code") || "").trim(),
-        name: String(fd.get("name") || "").trim(),
-        category: String(fd.get("category") || "").trim(),
-        price: Number(fd.get("price") || 0),
-        stockCount: autoStockCount, // Ghi đè số lượng bằng số dòng acc
-        accountsList: accountsList,  // Lưu mảng acc vào Firebase
-        imgs: fd.get("imgs") ? [String(fd.get("imgs")).trim()] : [],
+        code,
+        name,
+        category,
+        price,
+        stockCount: autoStockCount,
+        accountsList,
+        imgs: imageUrl ? [safeUrl(imageUrl)] : [],
         desc: String(fd.get("desc") || "").trim(),
         hidden: fd.get("hidden") === "on",
         feat: fd.get("feat") === "on",
@@ -2332,6 +2371,7 @@
     }
 
     async function deleteProduct(id) {
+      if (!requireAdminUi()) return;
       if (!confirm("Xóa sản phẩm này?")) return;
       await runExclusive("del-product", async () => {
         await window.FB.fns.deleteDoc(window.FB.fns.doc(window.FB.db, "products", id));
@@ -2358,6 +2398,7 @@
     }
 
     async function adminApproveOrder(id) {
+      if (!requireAdminUi()) return;
       await runExclusive("admin-approve-order-" + id, async () => {
         await window.FB.fns.updateDoc(window.FB.fns.doc(window.FB.db, "orders", id), { status: "done", approvedAt: Date.now() });
         showStatusAlert("success", "Đã duyệt", "Đơn hàng đã chuyển sang Hoàn tất.");
@@ -2382,6 +2423,7 @@
     }
 
     async function adminApproveTopup(id) {
+      if (!requireAdminUi()) return;
       await runExclusive("admin-approve-topup-" + id, async () => {
         const t = storeData.topups.find(x => x.id === id);
         if (!t) throw new Error("Không tìm thấy giao dịch.");
@@ -2397,6 +2439,7 @@
     }
 
     async function adminRejectTopup(id) {
+      if (!requireAdminUi()) return;
       if (!confirm("Từ chối giao dịch nạp này?")) return;
       await runExclusive("admin-reject-topup-" + id, async () => {
         await window.FB.fns.updateDoc(window.FB.fns.doc(window.FB.db, "topups", id), { status: "rejected", rejectedAt: Date.now() });
@@ -2419,6 +2462,7 @@
     }
 
     async function adminAdjustBalance(uid) {
+      if (!requireAdminUi()) return;
       const amt = prompt("Nhập số tiền cần cộng (dương) hoặc trừ (âm):");
       if (amt === null) return;
       const delta = Number(amt);
@@ -2454,6 +2498,7 @@
 
     async function saveConfig(event) {
       event.preventDefault();
+      if (!requireAdminUi()) return;
       const fd = new FormData(event.target);
       const data = {
         shop: String(fd.get("shop") || "").trim(),
@@ -2512,13 +2557,21 @@
       const db = window.FB.db;
       getDoc(doc(db, "config", "main")).then(snap => {
         if (snap.exists()) { storeData.cfg = { ...DEFAULT_CONFIG, ...snap.data() }; applyShellSettings(); renderCatalog(); }
-      }).catch(() => {});
+      }).catch((err) => {
+        console.error("Không tải được cấu hình cửa hàng:", err);
+        showStatusAlert("error", "Không tải được cấu hình", "Một số thiết lập cửa hàng có thể chưa hiển thị.");
+      });
       const unsubProducts = onSnapshot(collection(db, "products"), snap => {
         storeData.products = snap.docs.map(d => ({ id: d.id, ...d.data() }));
         if (viewState.activeTab === "home") renderCatalog();
         if (viewState.activeTab === "free-services") renderFreeServicesView();
         if (viewState.activeTab === "apps-files") renderAppsFilesView();
         if (viewState.activeTab === "acc-stock") renderAccStockView();
+      }, (err) => {
+        console.error("Không tải được danh sách sản phẩm:", err);
+        firebaseLoadFailed = true;
+        if (viewState.activeTab === "home") renderCatalog();
+        showStatusAlert("error", "Không tải được sản phẩm", "Kiểm tra quyền đọc Firestore và kết nối mạng.");
       });
       publicSubscriptions.push(unsubProducts);
     }
@@ -2530,10 +2583,15 @@
       const db = window.FB.db;
       const isAdmin = hasAdminAccess();
       const unsubUser = onSnapshot(doc(db, "users", uid), snap => {
-        if (snap.exists()) currentSessionUser = { id: uid, ...snap.data() };
+        currentSessionUser = snap.exists() ? { id: uid, ...snap.data() } : null;
         applyShellSettings();
         if (viewState.activeTab === "account") renderAccountView();
         if (viewState.activeTab === "topup") renderTopupView();
+      }, (err) => {
+        console.error("Không đồng bộ được hồ sơ người dùng:", err);
+        currentSessionUser = null;
+        applyShellSettings();
+        showStatusAlert("error", "Lỗi đồng bộ tài khoản", "Không thể tải hồ sơ hoặc bạn chưa được cấp quyền truy cập.");
       });
       userSubscriptions.push(unsubUser);
       
@@ -2543,6 +2601,9 @@
         document.getElementById("accOrdCount").textContent = storeData.orders.length;
         if (viewState.activeTab === "account") renderAccountView();
         if (viewState.activeTab === "admin") renderAdminView();
+      }, (err) => {
+        console.error("Không đồng bộ được đơn hàng:", err);
+        showStatusAlert("error", "Không tải được đơn hàng", "Kiểm tra quyền truy cập collection orders trong Firestore Rules.");
       });
       userSubscriptions.push(unsubOrders);
       
@@ -2553,6 +2614,9 @@
         if (viewState.activeTab === "topup") renderTopupView();
         if (viewState.activeTab === "account") renderAccountView();
         if (viewState.activeTab === "admin") renderAdminView();
+      }, (err) => {
+        console.error("Không đồng bộ được giao dịch nạp tiền:", err);
+        showStatusAlert("error", "Không tải được giao dịch nạp tiền", "Kiểm tra quyền truy cập collection topups trong Firestore Rules.");
       });
       userSubscriptions.push(unsubTopups);
       
@@ -2561,6 +2625,9 @@
           storeData.users = snap.docs.map(d => ({ id: d.id, ...d.data() }));
           if (viewState.activeTab === "admin") renderAdminView();
           if (viewState.activeTab === "leaderboard") renderLeaderboardView();
+        }, (err) => {
+          console.error("Không đồng bộ được danh sách người dùng:", err);
+          showStatusAlert("error", "Không tải được danh sách người dùng", "Kiểm tra quyền quản trị trong Firestore Rules.");
         });
         userSubscriptions.push(unsubUsers);
       }
@@ -2568,18 +2635,32 @@
 
     /* ============ BOOT ============ */
     function boot() {
+      if (!window.FB?.ready || bootStarted) return;
+      bootStarted = true;
       applyShellSettings();
       renderBanners();
       renderCatalog();
-      if (!window.FB?.ready) { showStatusAlert("error", "Lỗi kết nối", "Không thể kết nối Firebase. Vui lòng tải lại trang."); return; }
       subscribePublicData();
       window.FB.fns.onAuthStateChanged(window.FB.auth, (fbUser) => {
+        const revision = ++authStateRevision;
         if (fbUser) {
+          currentSessionUser = null;
+          clearUserSubscriptions();
+          applyShellSettings();
           window.FB.fns.getDoc(window.FB.fns.doc(window.FB.db, "users", fbUser.uid)).then(snap => {
+            // Ignore a late profile response after a newer sign-in/sign-out event.
+            if (revision !== authStateRevision || window.FB.auth.currentUser?.uid !== fbUser.uid) return;
             currentSessionUser = snap.exists() ? { id: fbUser.uid, ...snap.data() } : { id: fbUser.uid, name: fbUser.displayName || fbUser.email, email: fbUser.email, balance: 0 };
             applyShellSettings();
             subscribeUserData(fbUser.uid);
             if (viewState.activeTab === "home") renderCatalog();
+          }).catch((err) => {
+            if (revision !== authStateRevision) return;
+            console.error("Không tải được hồ sơ đăng nhập:", err);
+            currentSessionUser = null;
+            clearUserSubscriptions();
+            applyShellSettings();
+            showStatusAlert("error", "Không tải được tài khoản", "Vui lòng đăng xuất và đăng nhập lại.");
           });
         } else {
           currentSessionUser = null;
