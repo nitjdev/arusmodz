@@ -35,13 +35,28 @@
     .border-custom\/60{border-color:color-mix(in srgb,var(--border) 60%,transparent)}
     .border-custom\/70{border-color:color-mix(in srgb,var(--border) 70%,transparent)}
 
-    /* ==== Chuyển tab mượt hơn ==== */
+    /* ==== Chuyển tab mượt ==== */
     @keyframes tabEnterSmooth{
       0%{opacity:0;transform:translateY(8px) scale(.992)}
       60%{opacity:1}
       100%{opacity:1;transform:translateY(0) scale(1)}
     }
     .tab-view-enter{animation:tabEnterSmooth .34s cubic-bezier(.22,1,.36,1) both;will-change:opacity,transform}
+
+    /* ==== Drawer mở/đóng mượt ==== */
+    #mobileDrawer{transition:opacity .18s ease}
+    .drawer-backdrop{
+      opacity:0;
+      transition:opacity .3s cubic-bezier(.22,1,.36,1);
+      will-change:opacity;
+    }
+    .drawer-backdrop.drawer-open{opacity:1}
+    .drawer-panel{
+      transform:translate3d(-100%,0,0);
+      transition:transform .34s cubic-bezier(.22,1,.36,1);
+      will-change:transform;
+    }
+    .drawer-panel.drawer-open{transform:translate3d(0,0,0)}
 
     button,a[href],[role="button"]{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
     button:active:not(:disabled),[role="button"]:active{transform:scale(.975);transition:transform .12s cubic-bezier(.22,1,.36,1)}
@@ -60,7 +75,6 @@
     .status-toast.error .toast-icon-wrap{background:rgba(239,68,68,.14);color:#dc2626}
     html[data-theme="dark"] .status-toast.error .toast-icon-wrap{color:#f87171}
 
-    /* ==== Toast X/V chân thật hơn ==== */
     .toast-svg{width:20px;height:20px;animation:toastIconPop .42s cubic-bezier(.34,1.56,.64,1) both;transform-origin:center}
     @keyframes toastIconPop{
       0%{transform:scale(.35);opacity:0}
@@ -112,21 +126,17 @@
   <header class="sticky top-0 z-40 w-full border-b border-custom surface-card shadow-sm">
     <!-- Mobile Header -->
     <div class="relative mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 lg:hidden">
+      <div class="relative z-10 flex items-center gap-1.5">
+        <button type="button" onclick="toggleMobileDrawer(true)" aria-label="Mở menu" class="flex h-10 w-10 items-center justify-center rounded-xl border border-custom surface-subtle cursor-pointer">
+          <i class="fa-solid fa-bars text-base"></i>
+        </button>
+      </div>
       <a href="#top" onclick="setActiveTab('home')" class="pointer-events-none absolute inset-0 flex items-center justify-center">
         <div class="pointer-events-auto flex items-center gap-2 font-extrabold tracking-tight text-base sm:text-lg min-w-0 max-w-[60%]">
           <img id="mobileBrandLogo" src="https://cdn.phototourl.com/anon/2026-11-29-745e128d-2728-4c40-ae20-dda0213bb650.png" alt="Logo" class="h-8 w-8 rounded-xl object-cover border border-custom shrink-0" />
           <span id="mobileBrandName" class="truncate">ARUS STORE</span>
         </div>
       </a>
-      <div class="relative z-10 flex items-center gap-1.5">
-        <button type="button" onclick="toggleMobileDrawer(true)" aria-label="Mở menu" class="flex h-10 w-10 items-center justify-center rounded-xl border border-custom surface-subtle cursor-pointer">
-          <i class="fa-solid fa-bars text-base"></i>
-        </button>
-        <button id="mobileWalletBtn" type="button" onclick="handleTopupNav()" aria-label="Ví" class="hidden h-10 items-center justify-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-2.5 text-emerald-600 dark:text-emerald-400 cursor-pointer">
-          <i class="fa-solid fa-wallet text-sm"></i>
-          <span id="mobileWalletBalance" class="text-[11px] font-bold tabular-nums">0 ₫</span>
-        </button>
-      </div>
       <div class="relative z-10 flex items-center gap-1.5">
         <button id="mobileHeaderLogoutBtn" type="button" onclick="logoutUser()" aria-label="Đăng xuất" class="hidden h-10 w-10 items-center justify-center rounded-xl border border-rose-500/40 bg-rose-500/10 text-rose-500 cursor-pointer">
           <i class="fa-solid fa-right-from-bracket text-sm"></i>
@@ -232,7 +242,6 @@
       </section>
     </div>
 
-    <!-- View: Topup -->
     <section id="view-topup" class="hidden space-y-6">
       <div class="surface-card rounded-2xl border p-5 sm:p-6 space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-4 border-b border-custom pb-4">
@@ -256,7 +265,6 @@
         </div>
 
         <div id="topupContentBox" class="space-y-6">
-          <!-- Stats: luôn 1 hàng ngang 4 cột -->
           <div class="grid grid-cols-4 gap-1.5 sm:gap-3">
             <div class="rounded-xl border border-custom surface-subtle p-2 sm:p-4">
               <div class="text-[10px] sm:text-xs text-muted-custom leading-tight">Tổng nạp thành công</div>
@@ -276,7 +284,6 @@
             </div>
           </div>
 
-          <!-- 2 nút nạp hàng ngang -->
           <div class="grid grid-cols-2 gap-2.5">
             <button type="button" onclick="showTopupModal('bank')" class="btn-primary-custom rounded-xl px-3 py-2.5 text-xs sm:text-sm font-bold cursor-pointer">
               <i class="fa-solid fa-bolt mr-1.5"></i> SePay (VietQR)
@@ -287,7 +294,6 @@
           </div>
 
           <div id="sepayAutoPanel" class="rounded-2xl border border-sky-500/30 bg-sky-500/5 p-4 sm:p-5 space-y-4"></div>
-          <!-- Đã xóa "Giao dịch nạp gần đây" — chuyển sang tab Lịch sử -->
         </div>
       </div>
     </section>
@@ -357,18 +363,20 @@
       </div>
     </section>
 
+    <!-- View: Account -->
     <section id="view-account" class="hidden space-y-6">
-      <div class="surface-card rounded-2xl border p-5 sm:p-6 space-y-5">
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-custom pb-4">
+      <div class="surface-card rounded-2xl border p-4 sm:p-6 space-y-5">
+        <div class="space-y-3 border-b border-custom pb-4">
           <div>
-            <h2 class="text-lg font-bold">Tài khoản &amp; Lịch sử giao dịch</h2>
+            <h2 class="text-base sm:text-lg font-bold">Tài khoản &amp; Lịch sử giao dịch</h2>
             <p class="text-xs sm:text-sm text-muted-custom">Quản lý số dư, xem tài khoản/key đã mua, lịch sử nạp tiền.</p>
           </div>
-          <div class="flex flex-wrap gap-1.5">
-            <button type="button" onclick="switchAccTab('ov')" data-acctab="ov" class="acc-tab-btn rounded-xl px-3 py-2 text-xs font-bold cursor-pointer">Tổng quan</button>
-            <button type="button" onclick="switchAccTab('ord')" data-acctab="ord" class="acc-tab-btn rounded-xl px-3 py-2 text-xs font-bold cursor-pointer">Đơn mua (<span id="accOrdCount">0</span>)</button>
-            <button type="button" onclick="switchAccTab('top')" data-acctab="top" class="acc-tab-btn rounded-xl px-3 py-2 text-xs font-bold cursor-pointer">Lịch sử nạp (<span id="accTopCount">0</span>)</button>
-            <button type="button" onclick="switchAccTab('set')" data-acctab="set" class="acc-tab-btn rounded-xl px-3 py-2 text-xs font-bold cursor-pointer">Đổi thông tin</button>
+          <!-- 4 tab xếp hàng ngang -->
+          <div class="grid grid-cols-4 gap-1 sm:gap-1.5">
+            <button type="button" onclick="switchAccTab('ov')" data-acctab="ov" class="acc-tab-btn rounded-lg sm:rounded-xl px-1 sm:px-3 py-2 text-[10px] sm:text-xs font-bold cursor-pointer text-center whitespace-nowrap">Tổng quan</button>
+            <button type="button" onclick="switchAccTab('ord')" data-acctab="ord" class="acc-tab-btn rounded-lg sm:rounded-xl px-1 sm:px-3 py-2 text-[10px] sm:text-xs font-bold cursor-pointer text-center whitespace-nowrap">Đơn mua<span class="hidden sm:inline"> (<span id="accOrdCount">0</span>)</span></button>
+            <button type="button" onclick="switchAccTab('top')" data-acctab="top" class="acc-tab-btn rounded-lg sm:rounded-xl px-1 sm:px-3 py-2 text-[10px] sm:text-xs font-bold cursor-pointer text-center whitespace-nowrap">Lịch sử nạp<span class="hidden sm:inline"> (<span id="accTopCount">0</span>)</span></button>
+            <button type="button" onclick="switchAccTab('set')" data-acctab="set" class="acc-tab-btn rounded-lg sm:rounded-xl px-1 sm:px-3 py-2 text-[10px] sm:text-xs font-bold cursor-pointer text-center whitespace-nowrap">Đổi thông tin</button>
           </div>
         </div>
         <div id="accountTabBody"></div>
@@ -447,9 +455,10 @@
     </div>
   </nav>
 
+  <!-- Mobile Drawer (có animation mở/đóng) -->
   <div id="mobileDrawer" class="fixed inset-0 z-50 hidden">
-    <div onclick="toggleMobileDrawer(false)" class="fixed inset-0 bg-black/50"></div>
-    <aside class="relative z-10 h-full w-72 max-w-[82vw] surface-card border-r border-custom p-5 flex flex-col justify-between overflow-y-auto">
+    <div onclick="toggleMobileDrawer(false)" class="drawer-backdrop fixed inset-0 bg-black/50"></div>
+    <aside class="drawer-panel relative z-10 h-full w-72 max-w-[82vw] surface-card border-r border-custom p-5 flex flex-col justify-between overflow-y-auto">
       <div class="space-y-5">
         <div class="flex items-center justify-between">
           <span class="font-extrabold text-base">ARUS STORE</span>
@@ -584,6 +593,7 @@
     let themeTransitionTimer = null;
     let firebaseLoadFailed = false;
     let listenersSetup = false;
+    let drawerCloseTimer = null;
 
     function readStoredTheme() {
       try { return localStorage.getItem("theme") === "dark" ? "dark" : "light"; } catch { return "light"; }
@@ -739,7 +749,30 @@
       });
     }
 
-    function toggleMobileDrawer(open) { document.getElementById("mobileDrawer").classList.toggle("hidden", !open); }
+    // ===== DRAWER MỞ/ĐÓNG MƯỢT =====
+    function toggleMobileDrawer(open) {
+      const drawer = document.getElementById("mobileDrawer");
+      const backdrop = drawer.querySelector(".drawer-backdrop");
+      const panel = drawer.querySelector(".drawer-panel");
+      if (!drawer || !backdrop || !panel) return;
+      clearTimeout(drawerCloseTimer);
+
+      if (open) {
+        drawer.classList.remove("hidden");
+        void drawer.offsetWidth; // force reflow để transition chạy
+        backdrop.classList.add("drawer-open");
+        panel.classList.add("drawer-open");
+        document.body.style.overflow = "hidden";
+      } else {
+        backdrop.classList.remove("drawer-open");
+        panel.classList.remove("drawer-open");
+        document.body.style.overflow = "";
+        drawerCloseTimer = setTimeout(() => {
+          if (!panel.classList.contains("drawer-open")) drawer.classList.add("hidden");
+        }, 360);
+      }
+    }
+
     function toggleSupportSubmenu(btn) {
       const list = document.getElementById("supportSubmenuList");
       const arrow = document.getElementById("supportSubmenuArrow");
@@ -929,20 +962,6 @@
 
       const logoutBtn = document.getElementById("mobileHeaderLogoutBtn");
       if (logoutBtn) { logoutBtn.classList.toggle("hidden", !user); logoutBtn.classList.toggle("flex", !!user); }
-
-      // Wallet button mobile
-      const walletBtn = document.getElementById("mobileWalletBtn");
-      const walletBal = document.getElementById("mobileWalletBalance");
-      if (walletBtn && walletBal) {
-        if (user) {
-          walletBtn.classList.remove("hidden");
-          walletBtn.classList.add("flex");
-          walletBal.textContent = formatVnd(user.balance || 0);
-        } else {
-          walletBtn.classList.add("hidden");
-          walletBtn.classList.remove("flex");
-        }
-      }
 
       const actions = document.getElementById("headerUserActions");
       if (!user) {
@@ -1539,17 +1558,19 @@
 
       const myOrders = storeData.orders.filter(o => o.uid === u.id);
       const myTopups = storeData.topups.filter(t => t.uid === u.id);
-      document.getElementById("accOrdCount").textContent = myOrders.length;
-      document.getElementById("accTopCount").textContent = myTopups.length;
+      const ordCountEl = document.getElementById("accOrdCount");
+      const topCountEl = document.getElementById("accTopCount");
+      if (ordCountEl) ordCountEl.textContent = myOrders.length;
+      if (topCountEl) topCountEl.textContent = myTopups.length;
 
       document.querySelectorAll("[data-acctab]").forEach(b => b.classList.toggle("active", b.getAttribute("data-acctab") === viewState.accTab));
 
       if (viewState.accTab === "ov") {
         body.innerHTML = `
-          <div class="grid gap-3 sm:grid-cols-3">
-            <div class="rounded-xl border border-custom surface-subtle p-4"><div class="text-xs text-muted-custom">Số dư ví</div><div class="mt-1 text-lg font-extrabold text-emerald-600 tabular-nums">${formatVnd(u.balance || 0)}</div></div>
-            <div class="rounded-xl border border-custom surface-subtle p-4"><div class="text-xs text-muted-custom">Đơn đã mua</div><div class="mt-1 text-lg font-extrabold text-primary tabular-nums">${myOrders.length}</div></div>
-            <div class="rounded-xl border border-custom surface-subtle p-4"><div class="text-xs text-muted-custom">Lần nạp tiền</div><div class="mt-1 text-lg font-extrabold text-primary tabular-nums">${myTopups.filter(t => t.status === "approved").length}</div></div>
+          <div class="grid gap-3 grid-cols-3">
+            <div class="rounded-xl border border-custom surface-subtle p-3 sm:p-4"><div class="text-[10px] sm:text-xs text-muted-custom">Số dư ví</div><div class="mt-1 text-sm sm:text-lg font-extrabold text-emerald-600 tabular-nums truncate">${formatVnd(u.balance || 0)}</div></div>
+            <div class="rounded-xl border border-custom surface-subtle p-3 sm:p-4"><div class="text-[10px] sm:text-xs text-muted-custom">Đơn đã mua</div><div class="mt-1 text-sm sm:text-lg font-extrabold text-primary tabular-nums">${myOrders.length}</div></div>
+            <div class="rounded-xl border border-custom surface-subtle p-3 sm:p-4"><div class="text-[10px] sm:text-xs text-muted-custom">Lần nạp tiền</div><div class="mt-1 text-sm sm:text-lg font-extrabold text-primary tabular-nums">${myTopups.filter(t => t.status === "approved").length}</div></div>
           </div>
           <div class="mt-4 rounded-xl border border-custom surface-subtle p-4 space-y-1.5 text-xs">
             <div><span class="text-muted-custom">Họ tên:</span> <strong>${escapeHtml(u.name || "")}</strong></div>
@@ -1572,7 +1593,6 @@
             <div class="mt-2 flex justify-end"><button type="button" onclick="showOrderDetail(${jsStr(o.id)})" class="rounded-lg border border-custom surface-card px-3 py-1.5 text-xs font-bold hover:border-primary cursor-pointer">Xem chi tiết</button></div>
           </div>`).join("")}</div>` : `<div class="rounded-xl border border-dashed border-custom p-6 text-center text-xs text-muted-custom">Bạn chưa có đơn mua nào.</div>`;
       } else if (viewState.accTab === "top") {
-        // Tab Lịch sử nạp — gộp cả "Giao dịch gần đây" từ trang Nạp tiền
         body.innerHTML = myTopups.length ? `<div class="space-y-2">${myTopups.sort((a,b) => (b.at||0)-(a.at||0)).map(t => {
           const label = TOPUP_STATUS_LABELS[t.status] || t.status;
           const color = t.status === "approved" ? "text-emerald-600" : (t.status === "rejected" || t.status === "cancelled") ? "text-rose-500" : "text-amber-500";
@@ -1715,7 +1735,7 @@
           </div>
           <div class="grid grid-cols-2 gap-2">
             <div><label class="block text-xs font-semibold mb-1">Giá</label><input name="price" type="number" min="0" required value="${Number(p?.price || 0)}" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm" /></div>
-            <div><label class="block text-xs font-semibold mb-1">Kho (-1 = không giới hạn)</label><input name="stockCount" type="number" value="${Number(p?.stockCount ?? 0)}" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm" /></div>
+            <div><label class="block text-xs font-semibold mb-1">Kho (-1 = ∞)</label><input name="stockCount" type="number" value="${Number(p?.stockCount ?? 0)}" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm" /></div>
           </div>
           <div><label class="block text-xs font-semibold mb-1">Ảnh URL (mỗi dòng 1 ảnh)</label><textarea name="imgs" rows="2" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm">${escapeHtml((p?.imgs || []).join("\n"))}</textarea></div>
           <div><label class="block text-xs font-semibold mb-1">Mô tả</label><textarea name="desc" rows="3" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm">${escapeHtml(p?.desc || "")}</textarea></div>
