@@ -1811,8 +1811,16 @@
       </div>`;
     }
 
-    function showAdminProductForm(id) {
+    async function showAdminProductForm(id) {
       const p = id ? storeData.products.find(x => x.id === id) : null;
+      // accList KHÔNG còn nằm trong document "products" (đã tách sang
+      // productStock để tránh lộ công khai) -> phải xin từ backend qua API
+      // admin có xác thực, không đọc thẳng Firestore nữa.
+      let accounts = [];
+      if (id) {
+        try { accounts = (await callStoreApi(`/api/admin/products/${encodeURIComponent(id)}/stock`)).accounts || []; }
+        catch { showToast("Không tải được kho tài khoản, vui lòng thử lại.", "error"); }
+      }
       const cats = getConfiguredCategories();
       const idVal = p?.id || "";
       openModalDialog(`
@@ -1835,7 +1843,8 @@
           <div class="rounded-xl border border-dashed border-custom p-3 space-y-2">
             <div class="text-xs font-bold text-primary"><i class="fa-solid fa-key mr-1"></i> Danh sách tài khoản (Kho Acc) - tùy chọn</div>
             <p class="text-[11px] text-muted-custom -mt-1">Mỗi dòng là 1 tài khoản, định dạng <b>tài_khoản|mật_khẩu</b>. Số dòng nhập = số lượng tồn kho. Khi có đơn được duyệt, hệ thống tự lấy ra tài khoản đầu danh sách để điền sẵn và tự xóa khỏi kho sau khi xác nhận giao.</p>
-            <textarea name="accList" rows="5" placeholder="user1@gmail.com|matkhau1&#10;user2@gmail.com|matkhau2&#10;user3@gmail.com|matkhau3" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm font-mono">${escapeHtml((p?.accList || []).map(a => `${a.user}|${a.pass}`).join("\n"))}</textarea>
+            <textarea name="accList" rows="5" placeholder="user1@gmail.com|matkhau1&#10;user2@gmail.com|matkhau2&#10;user3@gmail.com|matkhau3" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm font-mono">${escapeHtml(accounts.map(a => `${a.user}|${a.pass}`).join("\n"))}</textarea>
+            <p class="text-[10px] text-muted-custom">Danh sách này đã tải sẵn từ kho hiện tại — mỗi lần Lưu sẽ ghi đè toàn bộ kho bằng nội dung trong ô này.</p>
             <div><label class="block text-xs font-semibold mb-1">Ghi chú acc (áp dụng chung)</label><input name="accNote" type="text" value="${escapeHtml(p?.accNote || "")}" placeholder="VD: Rank Kim Cương, Full tướng..." class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm" /></div>
           </div>
           <div class="flex gap-3 text-xs">
@@ -1851,31 +1860,27 @@
     async function handleAdminSaveProduct(e, id) {
       e.preventDefault();
       const fd = new FormData(e.target);
-      const accList = String(fd.get("accList") || "").split("\n").map(s => s.trim()).filter(Boolean).map(line => {
-        const idx = line.indexOf("|");
-        return idx === -1 ? { user: line, pass: "" } : { user: line.slice(0, idx).trim(), pass: line.slice(idx + 1).trim() };
-      });
-      const data = {
+      const stockCountRaw = Number(fd.get("stockCount") || 0);
+      const body = {
+        id: id || undefined,
         name: String(fd.get("name") || "").trim(),
         code: String(fd.get("code") || "").trim(),
         category: String(fd.get("category") || "").trim(),
         price: Number(fd.get("price") || 0),
-        stockCount: accList.length ? accList.length : Number(fd.get("stockCount") || 0),
         imgs: String(fd.get("imgs") || "").split("\n").map(s => s.trim()).filter(Boolean),
         desc: String(fd.get("desc") || "").trim(),
-        accList,
+        accListText: String(fd.get("accList") || ""),
         accNote: String(fd.get("accNote") || "").trim(),
         feat: fd.get("feat") === "on",
         vip: fd.get("vip") === "on",
         hidden: fd.get("hidden") === "on",
-        at: Date.now()
+        unlimitedStock: stockCountRaw === -1,
+        stockCount: stockCountRaw
       };
-      if (!accList.length && data.stockCount === -1) data.unlimitedStock = true;
-      else data.unlimitedStock = false;
+      // Việc tạo/sửa sản phẩm (bao gồm cả kho tài khoản) giờ đi qua backend
+      // có xác thực admin thật (custom claim), không ghi thẳng Firestore nữa.
       await runExclusive("save-product", async () => {
-        const col = window.FB.fns.collection(window.FB.db, "products");
-        if (id) await window.FB.fns.updateDoc(window.FB.fns.doc(col, id), data);
-        else await window.FB.fns.setDoc(window.FB.fns.doc(col), { ...data, soldCount: 0, reservedCount: 0 });
+        await callStoreApi("/api/admin/products", { method: "POST", body });
         showStatusAlert("success", "Đã lưu", "Sản phẩm đã cập nhật.");
         closeActionModal();
       }, "Lưu sản phẩm thất bại");
@@ -1884,14 +1889,14 @@
     async function toggleProductHidden(id) {
       const p = storeData.products.find(x => x.id === id); if (!p) return;
       await runExclusive("toggle-product", async () => {
-        await window.FB.fns.updateDoc(window.FB.fns.doc(window.FB.db, "products", id), { hidden: !p.hidden });
+        await callStoreApi(`/api/admin/products/${encodeURIComponent(id)}/visibility`, { method: "PATCH", body: { hidden: !p.hidden } });
       }, "Cập nhật thất bại");
     }
 
     async function deleteProduct(id) {
       if (!confirm("Xóa sản phẩm này?")) return;
       await runExclusive("delete-product", async () => {
-        await window.FB.fns.deleteDoc(window.FB.fns.doc(window.FB.db, "products", id));
+        await callStoreApi(`/api/admin/products/${encodeURIComponent(id)}`, { method: "DELETE" });
         showStatusAlert("success", "Đã xóa", "Sản phẩm đã xóa.");
       }, "Xóa thất bại");
     }
@@ -1922,18 +1927,26 @@
       </div>`;
     }
 
-    function adminApproveOrder(id) {
+    async function adminApproveOrder(id) {
       const o = storeData.orders.find(x => x.id === id);
       const p = o?.productId ? storeData.products.find(x => x.id === o.productId) : null;
-      const nextAcc = p?.accList && p.accList.length ? p.accList[0] : null;
-      const prefillUser = nextAcc?.user || "";
-      const prefillPass = nextAcc?.pass || "";
+      // Lấy kho hiện tại từ backend (accList không còn nằm trong document
+      // products nữa). Admin CHỌN đúng 1 account theo id — không còn gõ tay
+      // / so khớp text, nên không thể xóa nhầm account khác trong kho.
+      let accounts = [];
+      if (o?.productId) {
+        try { accounts = (await callStoreApi(`/api/admin/products/${encodeURIComponent(o.productId)}/stock`)).accounts || []; }
+        catch { showToast("Không tải được kho tài khoản.", "error"); }
+      }
       openModalDialog(`
         <h3 class="text-base font-bold">Duyệt đơn #${escapeHtml(id)}</h3>
-        ${nextAcc ? `<p class="text-[11px] text-emerald-600 font-semibold"><i class="fa-solid fa-circle-check mr-1"></i>Đã tự điền tài khoản đầu tiên trong kho (còn ${p.accList.length} acc), kiểm tra lại trước khi xác nhận.</p>` : ""}
         <form onsubmit="adminApproveOrderSubmit(event, ${jsStr(id)})" class="space-y-3">
-          <div><label class="block text-xs font-semibold mb-1">Tài khoản (TK)</label><input name="accUser" required value="${escapeHtml(prefillUser)}" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm" /></div>
-          <div><label class="block text-xs font-semibold mb-1">Mật khẩu (MK)</label><input name="accPass" required value="${escapeHtml(prefillPass)}" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm" /></div>
+          ${accounts.length ? `
+            <div><label class="block text-xs font-semibold mb-1">Chọn tài khoản sẽ giao (còn ${accounts.length} acc trong kho)</label>
+              <select name="accountId" required class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm font-mono">
+                ${accounts.map(a => `<option value="${escapeHtml(a.id)}">${escapeHtml(a.user)} | ${escapeHtml(a.pass)}</option>`).join("")}
+              </select>
+            </div>` : `<p class="text-[11px] text-amber-600">Sản phẩm này không có kho acc tự động — đơn sẽ được đánh dấu hoàn tất không kèm thông tin đăng nhập.</p>`}
           <div><label class="block text-xs font-semibold mb-1">Ghi chú</label><textarea name="accNote" rows="2" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm">${escapeHtml(p?.accNote || "")}</textarea></div>
           <button type="submit" class="btn-primary-custom w-full rounded-xl py-2.5 text-sm font-bold cursor-pointer">Xác nhận duyệt</button>
         </form>
@@ -1943,21 +1956,9 @@
     async function adminApproveOrderSubmit(e, id) {
       e.preventDefault();
       const fd = new FormData(e.target);
-      const secret = { accUser: String(fd.get("accUser") || "").trim(), accPass: String(fd.get("accPass") || "").trim(), accNote: String(fd.get("accNote") || "").trim() };
-      const o = storeData.orders.find(x => x.id === id);
-      const p = o?.productId ? storeData.products.find(x => x.id === o.productId) : null;
+      const body = { accountId: String(fd.get("accountId") || "").trim() || undefined, accNote: String(fd.get("accNote") || "").trim() };
       await runExclusive("approve-order", async () => {
-        await window.FB.fns.updateDoc(window.FB.fns.doc(window.FB.db, "orders", id), { status: "done", secret, completedAt: Date.now() });
-        if (o?.productId) {
-          const updates = { soldCount: window.FB.fns.increment(1) };
-          if (p?.accList?.length) {
-            const idx = p.accList.findIndex(a => a.user === secret.accUser && a.pass === secret.accPass);
-            const remaining = p.accList.filter((_, i) => i !== (idx === -1 ? 0 : idx));
-            updates.accList = remaining;
-            updates.stockCount = remaining.length;
-          }
-          await window.FB.fns.updateDoc(window.FB.fns.doc(window.FB.db, "products", o.productId), updates).catch(() => {});
-        }
+        await callStoreApi(`/api/admin/orders/${encodeURIComponent(id)}/approve`, { method: "POST", body });
         showStatusAlert("success", "Đã duyệt đơn", `Đơn #${id} hoàn tất.`);
         closeActionModal();
       }, "Duyệt thất bại");
@@ -1966,7 +1967,7 @@
     async function adminCancelOrder(id) {
       if (!confirm("Hủy đơn này?")) return;
       await runExclusive("admin-cancel", async () => {
-        await window.FB.fns.updateDoc(window.FB.fns.doc(window.FB.db, "orders", id), { status: "cancelled", cancelledAt: Date.now() });
+        await callStoreApi(`/api/admin/orders/${encodeURIComponent(id)}/cancel`, { method: "POST", body: {} });
         showStatusAlert("success", "Đã hủy đơn", `Đơn #${id}`);
       }, "Hủy thất bại");
     }
@@ -2003,17 +2004,17 @@
       const t = storeData.topups.find(x => x.id === id); if (!t) return;
       if (!confirm(`Duyệt nạp ${formatVnd(t.amount)} cho user?`)) return;
       await runExclusive("approve-topup", async () => {
-        const credit = t.method === "card" ? calculateCardCredit(t.amount) : Number(t.amount);
-        await window.FB.fns.updateDoc(window.FB.fns.doc(window.FB.db, "topups", id), { status: "approved", approvedAt: Date.now(), credit });
-        await window.FB.fns.updateDoc(window.FB.fns.doc(window.FB.db, "users", t.uid), { balance: window.FB.fns.increment(credit) });
-        showStatusAlert("success", "Đã duyệt", `Cộng ${formatVnd(credit)} vào ví.`);
+        // Việc cộng tiền vào ví giờ chạy trong 1 transaction ở backend —
+        // client không còn tự tính/tự ghi balance nữa.
+        await callStoreApi(`/api/admin/topups/${encodeURIComponent(id)}/approve`, { method: "POST", body: {} });
+        showStatusAlert("success", "Đã duyệt", "Đã cộng tiền vào ví người dùng.");
       }, "Duyệt thất bại");
     }
 
     async function adminRejectTopup(id) {
       if (!confirm("Từ chối lệnh nạp này?")) return;
       await runExclusive("reject-topup", async () => {
-        await window.FB.fns.updateDoc(window.FB.fns.doc(window.FB.db, "topups", id), { status: "rejected", rejectedAt: Date.now() });
+        await callStoreApi(`/api/admin/topups/${encodeURIComponent(id)}/reject`, { method: "POST", body: {} });
         showStatusAlert("success", "Đã từ chối", "Lệnh nạp bị từ chối.");
       }, "Từ chối thất bại");
     }
@@ -2054,7 +2055,7 @@
       e.preventDefault();
       const balance = Number(new FormData(e.target).get("balance") || 0);
       await runExclusive("save-balance", async () => {
-        await window.FB.fns.updateDoc(window.FB.fns.doc(window.FB.db, "users", uid), { balance });
+        await callStoreApi(`/api/admin/users/${encodeURIComponent(uid)}/balance`, { method: "POST", body: { balance } });
         showStatusAlert("success", "Đã cập nhật", `Số dư mới: ${formatVnd(balance)}.`);
         closeActionModal();
       }, "Cập nhật thất bại");
@@ -2109,7 +2110,7 @@
         sepayAutoEnabled: fd.get("sepayAutoEnabled") === "on"
       };
       await runExclusive("save-config", async () => {
-        await window.FB.fns.setDoc(window.FB.fns.doc(window.FB.db, "config", "main"), data, { merge: true });
+        await callStoreApi("/api/admin/config", { method: "POST", body: data });
         showStatusAlert("success", "Đã lưu", "Cấu hình đã cập nhật.");
         applyShopInfo();
       }, "Lưu cấu hình thất bại");
