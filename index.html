@@ -262,7 +262,7 @@
     .line-clamp-2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   </style>
 </head>
-<body class="min-h-dvh flex flex-col text-sm antialiased">
+<body id="top" class="min-h-dvh flex flex-col text-sm antialiased">
 
   <header class="sticky top-0 z-40 w-full border-b border-custom surface-card">
     <!-- Mobile Header -->
@@ -378,7 +378,7 @@
     </aside>
 
     <!-- Main Workspace Canvas -->
-    <main id="top" class="w-full min-w-0 flex-1">
+    <main class="w-full min-w-0 flex-1">
       <div id="maintenanceBanner" class="hidden mb-4 rounded-2xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs sm:text-sm font-semibold text-rose-600 dark:text-rose-300">
         <i class="fa-solid fa-triangle-exclamation mr-1.5"></i> Shop đang bảo trì: Tạm ngưng nhận đơn hàng và nạp tiền mới.
       </div>
@@ -600,7 +600,7 @@
           <div class="flex flex-wrap items-center justify-between gap-3 border-b border-custom pb-3">
             <div>
               <h2 class="text-lg font-bold">Quản trị cửa hàng</h2>
-              <p class="text-xs text-muted-custom">Quản lý kho sản phẩm, danh mục, đơn hàng, nạp tiền, thành viên và cấu hình</p>
+              <p class="text-xs text-muted-custom">Quản lý kho sản phẩm, đơn hàng, nạp tiền, thành viên và cấu hình</p>
             </div>
             <div class="flex flex-wrap gap-1.5" id="adminTabButtons"></div>
           </div>
@@ -647,14 +647,14 @@
     </div>
   </nav>
 
-  <!-- Mobile Drawer (có animation mở/đóng) -->
+  <!-- Mobile Drawer -->
   <div id="mobileDrawer" class="fixed inset-0 z-50 hidden">
     <div onclick="toggleMobileDrawer(false)" class="drawer-backdrop fixed inset-0 bg-black/50"></div>
     <aside class="drawer-panel relative z-10 h-full w-72 max-w-[82vw] surface-card border-r border-custom p-5 flex flex-col justify-between overflow-y-auto">
       <div class="space-y-5">
         <div class="flex items-center justify-between">
           <span class="font-extrabold text-base">ARUS STORE</span>
-          <button type="button" onclick="toggleMobileDrawer(false)" class="h-8 w-8 rounded-lg border border-custom flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+          <button type="button" onclick="toggleMobileDrawer(false)" aria-label="Đóng menu" class="h-8 w-8 rounded-lg border border-custom flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <div id="drawerAccountPanel" class="hidden rounded-2xl border border-custom surface-subtle p-3 space-y-2"></div>
         <div id="drawerNavList" class="flex flex-col gap-1.5"></div>
@@ -770,11 +770,11 @@
       { title: "Kiểm tra đơn hàng đã mua", desc: "Vào Lịch sử > Đơn mua. Đơn Hoàn tất có thể xem thông tin tài khoản/key ngay." }
     ];
 
-    const storeData = { products: [], orders: [], topups: [], users: [], adminLogs: [], cfg: { ...DEFAULT_CONFIG } };
+    const storeData = { products: [], orders: [], topups: [], users: [], cfg: { ...DEFAULT_CONFIG } };
     const viewState = {
       theme: readStoredTheme(), sidebarCollapsed: readStoredSidebarState(),
       activeTab: "home", accTab: "ov", admTab: "dash",
-      admQ: "", admSt: "", page: 1, cat: "", priceRange: "", q: "", sort: "new",
+      page: 1, cat: "", priceRange: "", q: "", sort: "new",
       bannerIndex: 0
     };
 
@@ -1033,7 +1033,7 @@
       }
     }
 
-    function toggleSupportSubmenu(btn) {
+    function toggleSupportSubmenu() {
       const list = document.getElementById("supportSubmenuList");
       const arrow = document.getElementById("supportSubmenuArrow");
       if (!list) return;
@@ -1140,13 +1140,13 @@
     }
     function handleAuthOrWalletClick() {
       if (!getSignedInUser()) { pendingAuthRedirect = "account"; openAuthModal("login"); }
-      else setActiveTab("account");
+      else { viewState.accTab = "ov"; setActiveTab("account"); }
     }
 
     function renderNavigationAndHeader() {
       const user = getSignedInUser();
       const admin = hasAdminAccess();
-      const badge = admin ? storeData.orders.filter(o => ["pending","verifying"].includes(o.status)).length + storeData.topups.filter(t => ["pending","verifying"].includes(t.status)).length : 0;
+      const badge = admin ? storeData.orders.filter(o => ["pending","verifying","paid_unfulfilled"].includes(o.status)).length + storeData.topups.filter(t => ["pending","verifying"].includes(t.status)).length : 0;
 
       const navItems = [
         { id: "home", label: "Trang chủ", icon: "fa-house", onClick: "setActiveTab('home')" },
@@ -1211,7 +1211,7 @@
         </div>
         <div class="grid grid-cols-2 gap-2">
           <button type="button" onclick="toggleMobileDrawer(false); handleTopupNav();" class="btn-primary-custom rounded-xl px-2 py-2.5 text-xs font-bold cursor-pointer"><i class="fa-solid fa-wallet mr-1"></i> Nạp ví</button>
-          <button type="button" onclick="toggleMobileDrawer(false); setActiveTab('account');" class="rounded-xl border border-custom surface-card px-2 py-2.5 text-xs font-bold cursor-pointer"><i class="fa-solid fa-user mr-1"></i> Hồ sơ</button>
+          <button type="button" onclick="toggleMobileDrawer(false); viewState.accTab='ov'; setActiveTab('account');" class="rounded-xl border border-custom surface-card px-2 py-2.5 text-xs font-bold cursor-pointer"><i class="fa-solid fa-user mr-1"></i> Hồ sơ</button>
           ${admin ? `<button type="button" onclick="toggleMobileDrawer(false); setActiveTab('admin');" class="col-span-2 rounded-xl border border-custom surface-card px-2 py-2.5 text-xs font-bold cursor-pointer"><i class="fa-solid fa-shield-halved mr-1 text-primary"></i> Trang quản trị</button>` : ""}
         </div>
         <button type="button" onclick="toggleMobileDrawer(false); logoutUser();" class="btn-logout-pill w-full justify-center py-2.5 text-xs cursor-pointer"><i class="fa-solid fa-right-from-bracket"></i> Đăng xuất</button>
@@ -1235,11 +1235,12 @@
         <div class="rounded-xl border border-custom surface-subtle p-2 space-y-1">
           <div class="flex items-center justify-between px-1.5 py-1">
             <button type="button" onclick="setActiveTab('contact'); toggleMobileDrawer(false);" class="flex items-center gap-2 text-sm font-bold text-left cursor-pointer ${viewState.activeTab === "contact" ? "text-primary" : ""}"><i class="fa-solid fa-headset w-4"></i><span>Hỗ trợ</span></button>
-            <button type="button" onclick="toggleSupportSubmenu(this)" aria-label="Mục con" class="flex h-6 w-6 items-center justify-center rounded-md hover:bg-black/5 cursor-pointer"><i id="supportSubmenuArrow" class="fa-solid fa-chevron-down text-xs text-muted-custom transition-transform"></i></button>
+            <button type="button" onclick="toggleSupportSubmenu()" aria-label="Mục con" class="flex h-6 w-6 items-center justify-center rounded-md hover:bg-black/5 cursor-pointer"><i id="supportSubmenuArrow" class="fa-solid fa-chevron-down text-xs text-muted-custom transition-transform"></i></button>
           </div>
           <div id="supportSubmenuList" class="grid grid-cols-2 gap-1.5 pt-0.5 hidden">
             ${tgHref ? `<a href="${escapeHtml(tgHref)}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between rounded-lg border border-custom surface-card px-2.5 py-2 text-xs font-semibold hover:border-primary"><span class="flex items-center gap-1.5 truncate"><img src="https://storage.perfectcdn.com/a5ajzq/1wdczrgflnq518rw.gif" alt="Telegram" class="h-4 w-4 rounded object-cover shrink-0" /><span class="truncate">Telegram</span></span><i class="fa-solid fa-chevron-right text-[10px] text-muted-custom shrink-0"></i></a>` : ""}
             ${zaloHref ? `<a href="${escapeHtml(zaloHref)}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between rounded-lg border border-custom surface-card px-2.5 py-2 text-xs font-semibold hover:border-primary"><span class="flex items-center gap-1.5 truncate"><img src="https://randomsieure.com/mod/img/icon-chat-zalo.webp" alt="Zalo" class="h-4 w-4 rounded object-cover shrink-0" /><span class="truncate">Zalo</span></span><i class="fa-solid fa-chevron-right text-[10px] text-muted-custom shrink-0"></i></a>` : ""}
+            ${!tgHref && !zaloHref ? `<div class="col-span-2 px-2 py-1 text-[11px] text-muted-custom">Chưa cấu hình kênh liên kết.</div>` : ""}
           </div>
         </div>
         ${admin ? `<button type="button" onclick="setActiveTab('admin'); toggleMobileDrawer(false);" class="flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-bold text-left cursor-pointer ${viewState.activeTab === "admin" ? "text-primary font-bold" : "hover:bg-black/5"}"><i class="fa-solid fa-shield-halved w-4"></i><span>Quản trị${badge ? ` (${badge})` : ""}</span></button>` : ""}
@@ -1265,7 +1266,7 @@
           <button type="button" onclick="openAuthModal('signup')" class="btn-primary-custom rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer">Đăng ký</button>`;
       } else {
         actions.innerHTML = `
-          <button type="button" onclick="setActiveTab('account')" class="flex items-center gap-1.5 rounded-xl border border-custom surface-subtle px-3 py-2 text-xs font-semibold hover:border-primary cursor-pointer"><i class="fa-solid fa-user mr-1"></i> ${escapeHtml((user.name || "").slice(0, 14))}<span class="text-primary font-bold ml-1 tabular-nums">(${formatVnd(user.balance || 0)})</span></button>
+          <button type="button" onclick="viewState.accTab='ov'; setActiveTab('account')" class="flex items-center gap-1.5 rounded-xl border border-custom surface-subtle px-3 py-2 text-xs font-semibold hover:border-primary cursor-pointer"><i class="fa-solid fa-user mr-1"></i> ${escapeHtml((user.name || "").slice(0, 14))}<span class="text-primary font-bold ml-1 tabular-nums">(${formatVnd(user.balance || 0)})</span></button>
           <button type="button" onclick="logoutUser()" aria-label="Đăng xuất" title="Đăng xuất" class="btn-logout-pill px-3 py-2 text-xs cursor-pointer"><i class="fa-solid fa-right-from-bracket"></i></button>`;
       }
     }
@@ -1335,7 +1336,7 @@
             <span class="text-xs sm:text-base font-extrabold ${isFreeProduct(p) ? "text-emerald-600" : "text-rose-600"} tabular-nums">${priceLabel(p.price)}</span>
             <button type="button" onclick="showCheckout(${idJs})" ${inStock ? "" : "disabled"} class="btn-primary-custom rounded-lg px-2.5 py-1 text-[11px] font-bold cursor-pointer">${inStock ? (isFreeProduct(p) ? "Nhận ngay" : "Mua ngay") : "Hết hàng"}</button>
           </div>
-          <div class="flex items-center justify-between text-[11px] text-muted-custom tabular-nums pt-0.5"><span>Đã bán ${s.sold} · #${escapeHtml(p.code || "")}</span></div>
+          <div class="flex items-center justify-between text-[11px] text-muted-custom tabular-nums pt-0.5"><span>Đã bán ${s.sold}${p.code ? ` · #${escapeHtml(p.code)}` : ""}</span></div>
         </div>
       </div></li>`;
     }
@@ -1380,7 +1381,7 @@
       openModalDialog(`
         <div class="flex items-center justify-between">
           <h3 class="text-base font-bold">${isLogin ? "Đăng nhập tài khoản" : "Đăng ký tài khoản mới"}</h3>
-          <button type="button" onclick="closeActionModal()" class="h-8 w-8 rounded-lg border border-custom flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+          <button type="button" onclick="closeActionModal()" aria-label="Đóng" class="h-8 w-8 rounded-lg border border-custom flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
         </div>
         ${notice}
         <form onsubmit="handleAuthSubmit(event, '${isLogin ? "login" : "signup"}')" class="space-y-3">
@@ -1402,7 +1403,7 @@
     function completePostAuthNavigation(nextTab) {
       if (nextTab === "topup") setActiveTab("topup");
       else if (nextTab === "history") { viewState.accTab = "ord"; setActiveTab("account"); }
-      else if (nextTab === "account") setActiveTab("account");
+      else if (nextTab === "account") { viewState.accTab = "ov"; setActiveTab("account"); }
       else setActiveTab("home");
     }
 
@@ -1468,7 +1469,6 @@
             await verifyTurnstileOnBackend(token, mode);
           } else {
             turnstileBypassed = true;
-            console.warn("[Turnstile] Bỏ qua xác thực Turnstile khi đăng nhập/đăng ký.");
           }
           if (mode === "login") {
             const cred = await window.FB.fns.signInWithEmailAndPassword(window.FB.auth, email, password);
@@ -1508,7 +1508,7 @@
           if (!snap.exists()) {
             await window.FB.fns.setDoc(ref, {
               name: u.displayName || u.email,
-              email: u.email,
+              email: (u.email || "").toLowerCase(),
               role: "user",
               admin: false,
               joined: Date.now(),
@@ -1564,10 +1564,10 @@
       openModalDialog(`
         <div class="flex items-start justify-between gap-3">
           <div>
-            <span class="inline-block rounded-full bg-sky-100 dark:bg-sky-950/60 px-2.5 py-0.5 text-[11px] font-semibold text-primary">#${escapeHtml(p.code)} · ${escapeHtml(p.category)}</span>
+            <span class="inline-block rounded-full bg-sky-100 dark:bg-sky-950/60 px-2.5 py-0.5 text-[11px] font-semibold text-primary">${p.code ? `#${escapeHtml(p.code)} · ` : ""}${escapeHtml(p.category || "Sản phẩm")}</span>
             <h3 class="mt-1.5 text-lg font-bold">${escapeHtml(p.name)}</h3>
           </div>
-          <button type="button" onclick="closeActionModal()" class="h-8 w-8 rounded-lg border border-custom flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+          <button type="button" onclick="closeActionModal()" aria-label="Đóng" class="h-8 w-8 rounded-lg border border-custom flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <img src="${escapeHtml(thumb)}" alt="${escapeHtml(p.name)}" class="aspect-video w-full rounded-xl object-cover border border-custom" />
         ${p.desc ? `<p class="text-xs sm:text-sm text-muted-custom leading-relaxed whitespace-pre-line">${escapeHtml(p.desc)}</p>` : ""}
@@ -1595,12 +1595,12 @@
       openModalDialog(`
         <div class="flex items-center justify-between">
           <h3 class="text-base font-bold">${isFree ? "Xác nhận nhận miễn phí" : "Xác nhận thanh toán"}</h3>
-          <button type="button" onclick="closeActionModal()" class="h-8 w-8 rounded-lg border border-custom flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+          <button type="button" onclick="closeActionModal()" aria-label="Đóng" class="h-8 w-8 rounded-lg border border-custom flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <div class="rounded-xl border border-custom surface-subtle p-3.5 space-y-1.5 text-xs sm:text-sm">
-          <div><span class="text-muted-custom">Sản phẩm:</span> <strong>#${escapeHtml(p.code)} – ${escapeHtml(p.name)}</strong></div>
+          <div><span class="text-muted-custom">Sản phẩm:</span> <strong>${p.code ? `#${escapeHtml(p.code)} – ` : ""}${escapeHtml(p.name)}</strong></div>
           <div><span class="text-muted-custom">Giá bán:</span> <strong class="${isFree ? "text-emerald-600" : "text-rose-600"} tabular-nums">${priceLabel(p.price)}</strong></div>
-          <div><span class="text-muted-custom">Tồn kho:</span> <strong>${s.avail}</strong></div>
+          <div><span class="text-muted-custom">Tồn kho:</span> <strong>${p.unlimitedStock || p.stockCount === -1 ? "∞" : s.avail}</strong></div>
           ${!isFree ? `<div><span class="text-muted-custom">Số dư ví:</span> <strong class="text-emerald-600 tabular-nums">${formatVnd(u.balance || 0)}</strong></div>` : ""}
         </div>
         <div class="rounded-xl border ${canPay ? "border-emerald-500/40 bg-emerald-500/10" : "border-amber-500/40 bg-amber-500/10"} p-3 text-xs leading-relaxed">
@@ -1621,7 +1621,7 @@
         if (!p) throw new Error("Không tìm thấy sản phẩm.");
         const res = await callStoreApi("/api/orders/wallet", { method: "POST", body: { productId: id } });
         closeActionModal();
-        showStatusAlert("success", "Mua hàng thành công", `Đã thanh toán "${p.name}".`);
+        showStatusAlert("success", isFreeProduct(p) ? "Nhận thành công" : "Mua hàng thành công", isFreeProduct(p) ? `Đã nhận "${p.name}".` : `Đã thanh toán "${p.name}".`);
         viewState.accTab = "ord"; setActiveTab("account");
         if (res.orderId) setTimeout(() => showOrderDetail(res.orderId), 300);
       }, "Mua hàng thất bại");
@@ -1646,19 +1646,19 @@
       if (!order || !u || (order.uid !== u.id && !hasAdminAccess())) { showStatusAlert("error", "Không có quyền", "Không thể xem đơn này."); return; }
       const memo = `DH${sanitizeId(order.id)}`;
       const qrUrl = order.payMethod === "bank" && order.status === "pending" ? buildVietQrImageUrl(order.total, memo) : "";
-      const hasSecret = order.status === "done" && order.secret && (order.secret.accUser || order.secret.accPass);
+      const hasSecret = order.status === "done" && order.secret && (order.secret.accUser || order.secret.accPass || order.secret.accNote);
       openModalDialog(`
         <div class="flex items-center justify-between gap-2">
           <h3 class="text-base font-bold">Đơn hàng #${escapeHtml(order.id)}</h3>
-          <button type="button" onclick="closeActionModal()" class="h-8 w-8 rounded-lg border border-custom flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+          <button type="button" onclick="closeActionModal()" aria-label="Đóng" class="h-8 w-8 rounded-lg border border-custom flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-custom surface-subtle p-3 text-xs">
           <span>Trạng thái: <strong>${escapeHtml(ORDER_STATUS_LABELS[order.status] || order.status)}</strong></span>
           <span class="font-extrabold ${Number(order.total || 0) <= 0 ? "text-emerald-600" : "text-rose-600"} tabular-nums">${priceLabel(order.total)}</span>
         </div>
         <div class="rounded-xl border border-custom surface-subtle p-3 text-xs space-y-1">
-          <div><b>Sản phẩm:</b> #${escapeHtml(order.item?.code || "")} – ${escapeHtml(order.item?.name || "")}</div>
-          <div class="text-muted-custom">Hình thức: ${order.payMethod === "wallet" ? "Trừ số dư ví" : "Chuyển khoản ngân hàng"}</div>
+          <div><b>Sản phẩm:</b> ${order.item?.code ? `#${escapeHtml(order.item.code)} – ` : ""}${escapeHtml(order.item?.name || "")}</div>
+          <div class="text-muted-custom">Hình thức: ${Number(order.total || 0) <= 0 ? "Miễn phí" : order.payMethod === "wallet" ? "Trừ số dư ví" : "Chuyển khoản ngân hàng"}</div>
         </div>
         ${order.payMethod === "bank" && order.status === "pending" ? `
           <div class="flex flex-col sm:flex-row items-center gap-4 rounded-xl border border-custom surface-subtle p-3.5">
@@ -1699,7 +1699,7 @@
       openModalDialog(`
         <div class="flex items-center justify-between">
           <h3 class="text-base font-bold">Nạp tiền vào ví</h3>
-          <button type="button" onclick="closeActionModal()" class="h-8 w-8 rounded-lg border border-custom flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+          <button type="button" onclick="closeActionModal()" aria-label="Đóng" class="h-8 w-8 rounded-lg border border-custom flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <div class="flex gap-2">
           <button type="button" onclick="showTopupModal('bank')" class="rounded-xl px-3.5 py-2 text-xs font-bold cursor-pointer ${!isCard ? "btn-primary-custom" : "border border-custom surface-subtle"}">VietQR</button>
@@ -1752,7 +1752,7 @@
       openModalDialog(`
         <div class="flex items-center justify-between">
           <h3 class="text-base font-bold">Lệnh nạp #${escapeHtml(topupId)}</h3>
-          <button type="button" onclick="closeActionModal()" class="h-8 w-8 rounded-lg border border-custom flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+          <button type="button" onclick="closeActionModal()" aria-label="Đóng" class="h-8 w-8 rounded-lg border border-custom flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <div class="flex flex-col sm:flex-row items-center gap-4 rounded-xl border border-custom surface-subtle p-3.5">
           ${qrUrl ? `<img src="${escapeHtml(qrUrl)}" alt="QR" class="h-44 w-44 rounded-xl bg-white p-1.5 border border-custom shrink-0" />` : `<div class="text-xs text-rose-500">Chưa cấu hình ngân hàng.</div>`}
@@ -1810,13 +1810,13 @@
     }
 
     function renderFreeServicesView() {
-      const items = storeData.products.filter(p => p.category === "Dịch vụ miễn phí" || p.category === "Miễn phí" || p.category === "Free");
+      const items = storeData.products.filter(p => !p.hidden && (p.category === "Dịch vụ miễn phí" || p.category === "Miễn phí" || p.category === "Free" || isFreeProduct(p)));
       const grid = document.getElementById("freeServicesGrid");
       if (!items.length) { grid.innerHTML = `<div class="col-span-full rounded-2xl border border-dashed border-custom p-8 text-center text-xs sm:text-sm text-muted-custom">Chưa có dịch vụ miễn phí nào. Quản trị viên có thể thêm sản phẩm với danh mục "Dịch vụ miễn phí".</div>`; return; }
       grid.innerHTML = items.map(p => {
         const idJs = jsStr(p.id);
         return `<div class="rounded-2xl border border-custom surface-card p-4 flex flex-col gap-2.5">
-          <div class="flex items-center gap-2 text-xs font-bold text-primary"><i class="fa-solid fa-gift"></i> Miễn phí</div>
+          <div class="flex items-center gap-2 text-xs font-bold text-emerald-600"><i class="fa-solid fa-gift"></i> Miễn phí</div>
           <h3 class="text-sm font-bold">${escapeHtml(p.name)}</h3>
           ${p.desc ? `<p class="text-xs text-muted-custom line-clamp-2">${escapeHtml(p.desc)}</p>` : ""}
           <button type="button" onclick="showProductDetail(${idJs})" class="mt-auto rounded-xl border border-custom surface-subtle py-2 text-xs font-bold hover:border-primary cursor-pointer">Xem chi tiết</button>
@@ -1825,7 +1825,7 @@
     }
 
     function renderAppsFilesView() {
-      const items = storeData.products.filter(p => /ứng dụng|file|app|tool|công cụ/i.test(p.category || ""));
+      const items = storeData.products.filter(p => !p.hidden && /ứng dụng|file|app|tool|công cụ/i.test(p.category || ""));
       const grid = document.getElementById("appsFilesGrid");
       if (!items.length) { grid.innerHTML = `<div class="col-span-full rounded-2xl border border-dashed border-custom p-8 text-center text-xs sm:text-sm text-muted-custom">Chưa có ứng dụng/file nào.</div>`; return; }
       grid.innerHTML = items.map(p => {
@@ -1840,7 +1840,7 @@
     }
 
     function renderAccStockView() {
-      const items = storeData.products.filter(p => /acc|tài khoản|game/i.test(p.category || ""));
+      const items = storeData.products.filter(p => !p.hidden && /acc|tài khoản|game/i.test(p.category || ""));
       const grid = document.getElementById("accStockGrid");
       if (!items.length) { grid.innerHTML = `<div class="col-span-full rounded-2xl border border-dashed border-custom p-8 text-center text-xs sm:text-sm text-muted-custom">Chưa có tài khoản nào trong kho.</div>`; return; }
       grid.innerHTML = items.map(productCardHtml).join("");
@@ -1899,8 +1899,8 @@
         <div class="space-y-2">
           <div><i class="fa-solid fa-headset text-primary mr-2"></i>Hotline: <strong>${escapeHtml(storeData.cfg.hotline || "Đang cập nhật")}</strong></div>
           <div><i class="fa-solid fa-comment text-primary mr-2"></i>Liên hệ: ${escapeHtml(storeData.cfg.contact || "Đang cập nhật")}</div>
-          ${tgHref ? `<div><i class="fa-brands fa-telegram text-primary mr-2"></i><a href="${escapeHtml(tgHref)}" target="_blank" class="text-primary font-bold hover:underline">Telegram</a></div>` : ""}
-          ${zaloHref ? `<div><i class="fa-solid fa-comment-dots text-primary mr-2"></i><a href="${escapeHtml(zaloHref)}" target="_blank" class="text-primary font-bold hover:underline">Zalo</a></div>` : ""}
+          ${tgHref ? `<div><i class="fa-brands fa-telegram text-primary mr-2"></i><a href="${escapeHtml(tgHref)}" target="_blank" rel="noopener noreferrer" class="text-primary font-bold hover:underline">Telegram</a></div>` : ""}
+          ${zaloHref ? `<div><i class="fa-solid fa-comment-dots text-primary mr-2"></i><a href="${escapeHtml(zaloHref)}" target="_blank" rel="noopener noreferrer" class="text-primary font-bold hover:underline">Zalo</a></div>` : ""}
         </div>`;
     }
 
@@ -1976,7 +1976,10 @@
             <div><label class="block text-xs font-semibold mb-1">Tên hiển thị</label><input name="name" type="text" value="${escapeHtml(u.name || "")}" required minlength="2" maxlength="40" class="w-full rounded-xl border border-custom surface-subtle px-3.5 py-2.5 text-sm" /></div>
             <div><label class="block text-xs font-semibold mb-1">Mật khẩu mới (để trống nếu không đổi)</label><input name="newPassword" type="password" minlength="8" placeholder="Tối thiểu 8 ký tự" class="w-full rounded-xl border border-custom surface-subtle px-3.5 py-2.5 text-sm" /></div>
             <div><label class="block text-xs font-semibold mb-1">Mật khẩu hiện tại (bắt buộc nếu đổi MK)</label><input name="oldPassword" type="password" placeholder="Nhập MK hiện tại" class="w-full rounded-xl border border-custom surface-subtle px-3.5 py-2.5 text-sm" /></div>
-            <button type="submit" class="btn-primary-custom rounded-xl px-4 py-2.5 text-sm font-bold cursor-pointer">Lưu thay đổi</button>
+            <div class="flex items-center justify-between gap-2 pt-1">
+              <button type="submit" class="btn-primary-custom rounded-xl px-4 py-2.5 text-sm font-bold cursor-pointer">Lưu thay đổi</button>
+              <button type="button" onclick="handleForgotPassword()" class="text-xs font-semibold text-primary hover:underline cursor-pointer">Quên mật khẩu?</button>
+            </div>
           </form>`;
       }
     }
@@ -2091,7 +2094,7 @@
       openModalDialog(`
         <div class="flex items-center justify-between">
           <h3 class="text-base font-bold">${p ? "Sửa sản phẩm" : "Thêm sản phẩm"}</h3>
-          <button type="button" onclick="closeActionModal()" class="h-8 w-8 rounded-lg border border-custom flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+          <button type="button" onclick="closeActionModal()" aria-label="Đóng" class="h-8 w-8 rounded-lg border border-custom flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <form onsubmit="handleAdminSaveProduct(event, ${jsStr(idVal)})" class="space-y-3">
           <div><label class="block text-xs font-semibold mb-1">Tên</label><input name="name" type="text" required value="${escapeHtml(p?.name || "")}" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm" /></div>
@@ -2200,7 +2203,10 @@
         catch { showToast("Không tải được kho tài khoản.", "error"); }
       }
       openModalDialog(`
-        <h3 class="text-base font-bold">Duyệt đơn #${escapeHtml(id)}</h3>
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-bold">Duyệt đơn #${escapeHtml(id)}</h3>
+          <button type="button" onclick="closeActionModal()" aria-label="Đóng" class="h-8 w-8 rounded-lg border border-custom flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+        </div>
         <form onsubmit="adminApproveOrderSubmit(event, ${jsStr(id)})" class="space-y-3">
           ${accounts.length ? `
             <div><label class="block text-xs font-semibold mb-1">Chọn tài khoản sẽ giao (còn ${accounts.length} acc trong kho)</label>
@@ -2302,7 +2308,10 @@
     function showAdminEditBalance(uid) {
       const u = storeData.users.find(x => x.id === uid); if (!u) return;
       openModalDialog(`
-        <h3 class="text-base font-bold">Sửa số dư: ${escapeHtml(u.name || u.email)}</h3>
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-bold">Sửa số dư: ${escapeHtml(u.name || u.email)}</h3>
+          <button type="button" onclick="closeActionModal()" aria-label="Đóng" class="h-8 w-8 rounded-lg border border-custom flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+        </div>
         <form onsubmit="handleAdminSaveBalance(event, ${jsStr(uid)})" class="space-y-3">
           <div><label class="block text-xs font-semibold mb-1">Số dư mới (VNĐ)</label><input name="balance" type="number" min="0" required value="${Number(u.balance || 0)}" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm" /></div>
           <button type="submit" class="btn-primary-custom w-full rounded-xl py-2.5 text-sm font-bold cursor-pointer">Lưu</button>
@@ -2329,7 +2338,7 @@
           <div><label class="block text-xs font-semibold mb-1">Hotline</label><input name="hotline" value="${escapeHtml(c.hotline || "")}" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm" /></div>
           <div><label class="block text-xs font-semibold mb-1">Liên hệ</label><input name="contact" value="${escapeHtml(c.contact || "")}" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm" /></div>
           <div><label class="block text-xs font-semibold mb-1">Telegram URL</label><input name="telegram" value="${escapeHtml(c.telegram || "")}" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm" /></div>
-          <div><label class="block text-xs font-semibold mb-1">Chiết khấu thẻ (%)</label><input name="cardDiscount" type="number" min="0" max="90" value="${Number(c.cardDiscount || 20)}" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm" /></div>
+          <div><label class="block text-xs font-semibold mb-1">Chiết khấu thẻ (%)</label><input name="cardDiscount" type="number" min="0" max="90" value="${Number(c.cardDiscount ?? 20)}" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm" /></div>
           <div><label class="block text-xs font-semibold mb-1">Mã NH (bankId)</label><input name="bankId" value="${escapeHtml(c.bankId || "")}" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm" /></div>
           <div><label class="block text-xs font-semibold mb-1">Tên NH</label><input name="bankName" value="${escapeHtml(c.bankName || "")}" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm" /></div>
           <div><label class="block text-xs font-semibold mb-1">Số TK</label><input name="bankAcc" value="${escapeHtml(c.bankAcc || "")}" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm" /></div>
@@ -2356,7 +2365,7 @@
         hotline: String(fd.get("hotline") || "").trim(),
         contact: String(fd.get("contact") || "").trim(),
         telegram: String(fd.get("telegram") || "").trim(),
-        cardDiscount: Number(fd.get("cardDiscount") || 20),
+        cardDiscount: Number(fd.get("cardDiscount") ?? 20),
         bankId: String(fd.get("bankId") || "").trim(),
         bankName: String(fd.get("bankName") || "").trim(),
         bankAcc: String(fd.get("bankAcc") || "").trim(),
@@ -2370,6 +2379,7 @@
       };
       await runExclusive("save-config", async () => {
         await callStoreApi("/api/admin/config", { method: "POST", body: data });
+        storeData.cfg = { ...storeData.cfg, ...data };
         showStatusAlert("success", "Đã lưu", "Cấu hình đã cập nhật.");
         applyShopInfo();
       }, "Lưu cấu hình thất bại");
@@ -2425,7 +2435,7 @@
             if (!snap.exists()) {
               await window.FB.fns.setDoc(ref, {
                 name: u.displayName || u.email,
-                email: u.email,
+                email: (u.email || "").toLowerCase(),
                 role: "user",
                 admin: false,
                 joined: Date.now(),
@@ -2444,6 +2454,7 @@
           applyShopInfo();
           renderCatalog();
           if (viewState.activeTab === "topup") renderTopupView();
+          if (viewState.activeTab === "contact") renderContactView();
         }
       }, err => { console.error("config:", err); }));
 
@@ -2454,6 +2465,8 @@
         if (viewState.activeTab === "apps-files") renderAppsFilesView();
         if (viewState.activeTab === "acc-stock") renderAccStockView();
         if (viewState.activeTab === "free-services") renderFreeServicesView();
+        if (viewState.activeTab === "tut-trick") renderTutTrickView();
+        if (viewState.activeTab === "admin") renderAdminView();
       }, err => { console.error("products:", err); firebaseLoadFailed = true; renderCatalog(); }));
 
       window.FB.fns.onAuthStateChanged(window.FB.auth, async (fbUser) => {
@@ -2468,6 +2481,8 @@
           storeData.users = [];
           applyShellSettings();
           if (viewState.activeTab === "account") renderAccountView();
+          if (viewState.activeTab === "topup") renderTopupView();
+          if (viewState.activeTab === "admin") renderAdminView();
           return;
         }
 
@@ -2481,13 +2496,14 @@
 
         userSubscriptions.push(onSnapshot(doc(window.FB.db, "users", fbUser.uid), snap => {
           const data = snap.exists() ? snap.data() : {};
+          const isAdminDoc = tokenIsAdmin || data.admin === true || data.role === "admin";
           currentSessionUser = {
             id: fbUser.uid,
             email: fbUser.email,
             name: data.name || fbUser.displayName || fbUser.email?.split("@")[0] || "Thành viên",
             balance: Number(data.balance || 0),
-            role: tokenIsAdmin ? "admin" : (data.role || "user"),
-            admin: tokenIsAdmin,
+            role: isAdminDoc ? "admin" : (data.role || "user"),
+            admin: isAdminDoc,
             locked: data.locked === true
           };
           attachAdminListeners();
@@ -2514,11 +2530,19 @@
           storeData.topups = snap.docs.map(d => ({ id: d.id, ...d.data() }));
           if (viewState.activeTab === "account") renderAccountView();
           if (viewState.activeTab === "topup") renderTopupView();
+          if (viewState.activeTab === "leaderboard") renderLeaderboardView();
           if (viewState.activeTab === "admin") renderAdminView();
           renderNavigationAndHeader();
         }, err => console.error("topups:", err)));
       });
     }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        if (!document.getElementById("actionModal")?.classList.contains("hidden")) closeActionModal();
+        else if (!document.getElementById("mobileDrawer")?.classList.contains("hidden")) toggleMobileDrawer(false);
+      }
+    });
 
     if (window.FB?.ready) {
       if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initApp);
