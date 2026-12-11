@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0284C7" />
   <title>ARUS STORE - Hệ thống phân phối Key &amp; Dịch vụ số tự động 24/7</title>
   <meta name="description" content="Nền tảng cung cấp Key bản quyền, tài khoản số, công cụ hỗ trợ giao tự động 24/7." />
-  <link id="favicon" rel="icon" href="https://cdn.phototourl.com/member/2026-12-11-5fdf0a93-8dd4-4864-bf4e-01daa9153471.gif" />
+  <link id="favicon" rel="icon" href="https://cdn.phototourl.com/anon/2026-11-29-745e128d-2728-4c40-ae20-dda0213bb650.png" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
@@ -274,7 +274,7 @@
       </div>
       <a href="#top" onclick="setActiveTab('home')" class="pointer-events-none absolute inset-0 flex items-center justify-center">
         <div class="pointer-events-auto flex items-center gap-2 font-extrabold tracking-tight text-base sm:text-lg min-w-0 max-w-[60%]">
-          <img id="mobileBrandLogo" src="https://cdn.phototourl.com/member/2026-12-11-5fdf0a93-8dd4-4864-bf4e-01daa9153471.gif" alt="Logo" class="h-8 w-8 rounded-xl object-cover border border-custom shrink-0" />
+          <img id="mobileBrandLogo" src="https://cdn.phototourl.com/anon/2026-11-29-745e128d-2728-4c40-ae20-dda0213bb650.png" alt="Logo" class="h-8 w-8 rounded-xl object-cover border border-custom shrink-0" />
           <span id="mobileBrandName" class="truncate">ARUS STORE</span>
         </div>
       </a>
@@ -305,7 +305,7 @@
           <i id="sidebarCollapseIcon" class="fa-solid fa-angles-left text-xs transition-transform duration-300"></i>
         </button>
         <a href="#top" onclick="setActiveTab('home')" class="flex shrink-0 items-center gap-2.5">
-          <img id="desktopBrandLogo" src="https://cdn.phototourl.com/member/2026-12-11-5fdf0a93-8dd4-4864-bf4e-01daa9153471.gif" alt="Logo" class="h-10 w-10 rounded-xl object-cover border border-custom shrink-0" />
+          <img id="desktopBrandLogo" src="https://cdn.phototourl.com/anon/2026-11-29-745e128d-2728-4c40-ae20-dda0213bb650.png" alt="Logo" class="h-10 w-10 rounded-xl object-cover border border-custom shrink-0" />
           <div class="leading-tight">
             <div id="desktopBrandName" class="text-lg font-extrabold tracking-tight">ARUS STORE</div>
             <div class="text-[11px] text-muted-custom">Key &amp; Dịch vụ tự động 24/7</div>
@@ -402,8 +402,8 @@
               <select id="filterPriceSelect" onchange="handlePriceSelect(this.value)" class="w-full min-w-0 rounded-xl border border-custom surface-subtle px-1.5 sm:px-3 py-2.5 text-[11px] sm:text-xs font-semibold truncate focus:border-primary focus:outline-none">
                 <option value="">Mức giá</option>
                 <option value="0-50000">Dưới 50.000 ₫</option>
-                <option value="50000-100000">50.000 ₫ – 100.000 ₫</option>
-                <option value="100000-1000000">100.000 ₫ – 1.000.000 ₫</option>
+                <option value="50000-200000">50.000 ₫ – 200.000 ₫</option>
+                <option value="200000-1000000">200.000 ₫ – 1.000.000 ₫</option>
                 <option value="1000000-9007199254740991">Trên 1.000.000 ₫</option>
               </select>
               <select id="filterSortSelect" onchange="handleSortSelect(this.value)" class="w-full min-w-0 rounded-xl border border-custom surface-subtle px-1.5 sm:px-3 py-2.5 text-[11px] sm:text-xs font-semibold truncate focus:border-primary focus:outline-none">
@@ -735,7 +735,7 @@
     let turnstileBypassed = false;
 
     const DEFAULT_CONFIG = {
-      shop: "ARUS STORE", hotline: "", logo: "https://cdn.phototourl.com/member/2026-12-11-5fdf0a93-8dd4-4864-bf4e-01daa9153471.gif",
+      shop: "ARUS STORE", hotline: "", logo: "https://cdn.phototourl.com/anon/2026-11-29-745e128d-2728-4c40-ae20-dda0213bb650.png",
       heroTitle: "Kho Tài Khoản Game, Mod, File",
       heroSub: "Thông tin tài khoản rõ ràng, hỗ trợ thanh toán VietQR & ví thành viên.",
       bankId: "", bankName: "", bankAcc: "", bankOwner: "", sepayPrefix: "ARUS",
@@ -1490,30 +1490,47 @@
     }
 
     async function signInWithGoogle() {
-      assertFB();
-      await runExclusive("google-auth", async () => {
-        try {
-          const token = turnstileTokenValue || "";
-          if (token) {
-            await verifyTurnstileOnBackend(token, "login");
-          } else {
-            turnstileBypassed = true;
-            console.warn("[Turnstile] Bỏ qua xác thực Turnstile khi đăng nhập Google.");
-          }
-          const provider = new window.FB.fns.GoogleAuthProvider();
-          const result = await window.FB.fns.signInWithPopup(window.FB.auth, provider);
-          const u = result.user;
-          const ref = window.FB.fns.doc(window.FB.db, "users", u.uid);
-          const snap = await window.FB.fns.getDoc(ref);
-          if (!snap.exists()) await window.FB.fns.setDoc(ref, { name: u.displayName || u.email, email: u.email, role: "user", admin: false, joined: Date.now(), balance: 0 });
-          const nextTab = pendingAuthRedirect; pendingAuthRedirect = null;
-          closeActionModal();
-          showStatusAlert("success", "Đăng nhập Google thành công", `Xin chào ${u.displayName || u.email}!`);
-          completePostAuthNavigation(nextTab);
-        } catch (err) { throw new Error(mapFirebaseAuthError(err)); }
-      }, "Đăng nhập Google thất bại");
-    }
+  assertFB();
+  await runExclusive("google-auth", async () => {
+    const provider = new window.FB.fns.GoogleAuthProvider();
+    try {
+      const token = turnstileTokenValue || "";
+      if (token) {
+        await verifyTurnstileOnBackend(token, "login");
+      } else {
+        turnstileBypassed = true;
+      }
 
+      const result = await window.FB.fns.signInWithPopup(window.FB.auth, provider);
+      const u = result.user;
+      const ref = window.FB.fns.doc(window.FB.db, "users", u.uid);
+      const snap = await window.FB.fns.getDoc(ref);
+      if (!snap.exists()) {
+        await window.FB.fns.setDoc(ref, {
+          name: u.displayName || u.email,
+          email: u.email,
+          role: "user",
+          admin: false,
+          joined: Date.now(),
+          balance: 0
+        });
+      }
+      const nextTab = pendingAuthRedirect;
+      pendingAuthRedirect = null;
+      closeActionModal();
+      showStatusAlert("success", "Đăng nhập Google thành công", `Xin chào ${u.displayName || u.email}!`);
+      completePostAuthNavigation(nextTab);
+    } catch (err) {
+      if (err?.code === "auth/popup-blocked") {
+        closeActionModal();
+        showStatusAlert("success", "Đang chuyển hướng Google", "Trình duyệt chặn popup, đang mở trang đăng nhập Google...");
+        await window.FB.fns.signInWithRedirect(window.FB.auth, provider);
+        return;
+      }
+      throw new Error(mapFirebaseAuthError(err));
+    }
+  }, "Đăng nhập Google thất bại");
+}
     async function handleForgotPassword() {
       assertFB();
       const email = prompt("Nhập email để nhận link đặt lại mật khẩu:");
