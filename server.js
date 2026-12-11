@@ -3,6 +3,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import admin from 'firebase-admin';
 import crypto from 'node:crypto';
+import adminRoutes from './admin-api-routes.js';
 
 if (!process.env.FIREBASE_SERVICE_ACCOUNT) console.warn('[CONFIG] Missing environment variable: FIREBASE_SERVICE_ACCOUNT');
 if (!process.env.SEPAY_WEBHOOK_SECRET && !process.env.SEPAY_API_KEY) console.warn('[CONFIG] Configure SEPAY_WEBHOOK_SECRET (recommended) or SEPAY_API_KEY.');
@@ -30,37 +31,14 @@ app.use(cors({ origin(origin, cb) {
 } }));
 app.use(express.json({ limit: '10mb', verify: (req, res, buf) => { req.rawBody = Buffer.from(buf); } }));
 
+// Mount admin API routes
+app.use('/api/admin', adminRoutes);
+
 const now = () => Date.now();
 const money = n => Number.isSafeInteger(Number(n)) && Number(n) >= 0 ? Number(n) : 0;
 const clean = s => String(s ?? '').trim().slice(0, 300);
-
-// ⚠️ QUAN TRỌNG: Sinh mã CHỈ SỐ để tương thích cấu hình SePay "Số nguyên"
-// Ví dụ: ORD1736555452434123 (19 ký tự, tất cả đều là số)
-const newId = prefix => `${prefix}${Date.now()}${crypto.randomInt(100, 999)}`;
+const newId = prefix => `${prefix}${Date.now().toString(36).toUpperCase()}${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
 const fail = (status, message) => Object.assign(new Error(message), { status });
-
-// Helper: Lấy accounts từ secrets HOẶC products.accountsList (fallback)
-function extractAccounts(productData, secretSnap) {
-  // Ưu tiên secrets (nếu có)
-  if (secretSnap && secretSnap.exists && Array.isArray(secretSnap.get('accounts')) && secretSnap.get('accounts').length > 0) {
-    return [...secretSnap.get('accounts')];
-  }
-  // Fallback: đọc từ products.accountsList (do HTML Admin Panel ghi vào)
-  if (productData && Array.isArray(productData.accountsList) && productData.accountsList.length > 0) {
-    return productData.accountsList.map(str => {
-      if (typeof str === 'object' && str !== null) {
-        return { accUser: clean(str.accUser), accPass: clean(str.accPass), accNote: clean(str.accNote) };
-      }
-      const parts = String(str).split('|');
-      return { accUser: clean(parts[0]), accPass: clean(parts[1]), accNote: clean(parts[2] || '') };
-    }).filter(a => a.accUser && a.accPass);
-  }
-  return [];
-}
-
-function formatAccountsList(accounts) {
-  return accounts.map(a => `${a.accUser}|${a.accPass}${a.accNote ? '|' + a.accNote : ''}`);
-}
 
 async function requireUser(req, res, next) {
   try {
@@ -87,13 +65,9 @@ async function releaseExpiredReservations() {
       const orderRef = docSnap.ref, current = await tx.get(orderRef);
       if (!current.exists || current.get('status') !== 'pending' || Number(current.get('expiresAt') || 0) > now()) return;
       const order = current.data();
-      if (order.payMethod === 'bank' && order.item?.id && order.reserved === true) {
+      if (order.payMethod === 'bank' && order.item?.id) {
         const productRef = db.doc(`products/${order.item.id}`), productSnap = await tx.get(productRef);
-        if (productSnap.exists) {
-          const p = productSnap.data();
-          const newReserved = Math.max(0, Number(p.reservedCount || 0) - 1);
-          tx.update(productRef, { reservedCount: newReserved, updatedAt: now() });
-        }
+        if (productSnap.exists) tx.update(productRef, { reservedCount: Math.max(0, Number(productSnap.get('reservedCount') || 0) - 1), updatedAt: now() });
       }
       tx.update(orderRef, { status: 'expired', expiredAt: now(), reserved: false });
     });
@@ -103,7 +77,9 @@ async function releaseExpiredReservations() {
 async function writeLog(actor, action, extra = {}) {
   await db.collection('adminLogs').doc(newId('LOG')).set({ actor, action, at: now(), ...extra });
 }
-
+function snapshotOrder(orderRef, data) {
+  return { id: orderRef.id, ...data };
+}
 async function deliverInTransaction(tx, orderRef, order, via) {
   if (!['paid', 'pending', 'verifying', 'paid_unfulfilled'].includes(order.status)) {
     if (order.status === 'done') return order.secret;
@@ -111,36 +87,24 @@ async function deliverInTransaction(tx, orderRef, order, via) {
   }
   const productId = order.item?.id;
   if (!productId) throw fail(400, 'Đơn hàng thiếu mã sản phẩm.');
-  
   const productRef = db.doc(`products/${productId}`);
   const secretRef = db.doc(`secrets/${productId}`);
   const [pSnap, sSnap] = await Promise.all([tx.get(productRef), tx.get(secretRef)]);
-  
-  if (!pSnap.exists) throw fail(409, 'Không tìm thấy sản phẩm.');
-  
+  if (!pSnap.exists || !sSnap.exists) throw fail(409, 'Không tìm thấy kho tài khoản của sản phẩm.');
   const p = pSnap.data();
-  const accounts = extractAccounts(p, sSnap);
-  
+  const accounts = Array.isArray(sSnap.get('accounts')) ? [...sSnap.get('accounts')] : [];
   if (!accounts.length) throw fail(409, 'Kho đã hết tài khoản. Đơn vẫn được giữ để xử lý thủ công.');
-  
   const index = crypto.randomInt(accounts.length);
   const [picked] = accounts.splice(index, 1);
   const secret = { accUser: clean(picked.accUser), accPass: clean(picked.accPass), accNote: clean(picked.accNote) };
-  
-  // Đồng bộ cả 2 nơi: secrets + products.accountsList
   tx.set(secretRef, { accounts, updatedAt: now() }, { merge: true });
-  
-  const newReserved = order.reserved === true ? Math.max(0, Number(p.reservedCount || 0) - 1) : Number(p.reservedCount || 0);
-  
   tx.update(productRef, {
     stockCount: accounts.length,
-    accountsList: formatAccountsList(accounts),
-    reservedCount: newReserved,
+    reservedCount: order.reserved === true ? Math.max(0, Number(p.reservedCount || 0) - 1) : Number(p.reservedCount || 0),
     soldCount: Number(p.soldCount || 0) + 1,
     status: accounts.length ? 'available' : 'sold',
     updatedAt: now()
   });
-  
   tx.update(orderRef, {
     status: 'done', paidAt: order.paidAt || now(), doneAt: now(),
     autoDelivered: true, deliveryVia: via, secret
@@ -150,6 +114,7 @@ async function deliverInTransaction(tx, orderRef, order, via) {
 
 app.get('/health', async (req, res, next) => { try { await releaseExpiredReservations(); res.json({ ok: true, service: 'arus-store-api', time: new Date().toISOString() }); } catch (e) { next(e); } });
 
+// Customer wallet checkout: balance deduction, stock decrement and delivery are one Firestore transaction.
 app.post('/api/orders/wallet', ...userApi, async (req, res, next) => {
   try {
     const productId = clean(req.body?.productId);
@@ -164,43 +129,28 @@ app.post('/api/orders/wallet', ...userApi, async (req, res, next) => {
       const [uSnap, pSnap, sSnap] = await Promise.all([tx.get(userRef), tx.get(productRef), tx.get(secretRef)]);
       if (!uSnap.exists) throw fail(404, 'Không tìm thấy hồ sơ người dùng.');
       if (!pSnap.exists || pSnap.get('hidden') === true) throw fail(404, 'Sản phẩm không tồn tại hoặc đã ẩn.');
-      
       const p = pSnap.data();
       const price = money(p.price);
-      const accounts = extractAccounts(p, sSnap);
-      const reservedCount = Math.min(money(p.reservedCount), accounts.length);
-      const available = accounts.length - reservedCount;
-      
-      if (!price || available <= 0) {
-        throw fail(409, `Sản phẩm đã hết hàng. (Kho: ${accounts.length}, Đang giữ: ${reservedCount})`);
-      }
-      
+      const accounts = Array.isArray(sSnap.get('accounts')) ? [...sSnap.get('accounts')] : [];
+      const available = accounts.length - money(p.reservedCount);
+      if (!price || available <= 0) throw fail(409, 'Sản phẩm đã hết hàng hoặc đang được giữ cho đơn chuyển khoản.');
       const balance = money(uSnap.get('balance'));
-      if (balance < price) throw fail(409, `Số dư ví không đủ. (Cần: ${price}, Có: ${balance})`);
-      
+      if (balance < price) throw fail(409, 'Số dư ví không đủ.');
       const index = crypto.randomInt(available);
       const [picked] = accounts.splice(index, 1);
       const secret = { accUser: clean(picked.accUser), accPass: clean(picked.accPass), accNote: clean(picked.accNote) };
-      
       const after = balance - price;
       const at = now();
       order = { id: orderRef.id, uid: req.user.uid, email: req.user.email || '', userName: clean(uSnap.get('name')), at,
         item: { id: productId, code: clean(p.code), name: clean(p.name), category: clean(p.category), price },
         total: price, payMethod: 'wallet', status: 'done', paidAt: at, doneAt: at,
         autoDelivered: true, deliveryVia: 'wallet-api', secret };
-      
       tx.update(userRef, { balance: after, updatedAt: at });
       tx.set(db.collection('balanceLogs').doc(newId('BAL')), { uid: req.user.uid, email: req.user.email || '', at,
         delta: -price, before: balance, after, reason: `Thanh toán đơn ${orderRef.id}`, actor: 'system' });
-      
-      tx.set(secretRef, { accounts, updatedAt: at }, { merge: true });
-      tx.update(productRef, { 
-        stockCount: accounts.length,
-        accountsList: formatAccountsList(accounts),
-        soldCount: Number(p.soldCount || 0) + 1,
-        status: accounts.length ? 'available' : 'sold',
-        updatedAt: at
-      });
+      tx.set(db.collection('secrets').doc(productId), { accounts, updatedAt: at }, { merge: true });
+      tx.update(productRef, { stockCount: accounts.length, soldCount: Number(p.soldCount || 0) + 1,
+        status: accounts.length ? 'available' : 'sold', updatedAt: at });
       tx.create(orderRef, order);
     });
     res.json({ success: true, orderId: order.id });
@@ -215,27 +165,19 @@ app.post('/api/orders/bank', ...userApi, async (req, res, next) => {
     const cfg = await db.doc('config/main').get();
     if (String(cfg.get('bankAcc') || '') !== String(process.env.BANK_ACCOUNT)) throw fail(503, 'Tài khoản ngân hàng trong cấu hình website không khớp backend.');
     await releaseExpiredReservations();
-    const id = newId('ORD'), orderRef = db.doc(`orders/${id}`), productRef = db.doc(`products/${productId}`), secretRef = db.doc(`secrets/${productId}`), userRef = db.doc(`users/${req.user.uid}`);
+    const id = newId('ORD'), orderRef = db.doc(`orders/${id}`), productRef = db.doc(`products/${productId}`), userRef = db.doc(`users/${req.user.uid}`);
     let order;
     await db.runTransaction(async tx => {
-      const [pSnap, sSnap, userSnap] = await Promise.all([tx.get(productRef), tx.get(secretRef), tx.get(userRef)]);
+      const [pSnap, userSnap] = await Promise.all([tx.get(productRef), tx.get(userRef)]);
       if (!pSnap.exists || pSnap.get('hidden') === true) throw fail(404, 'Sản phẩm không tồn tại.');
-      
-      const p = pSnap.data();
-      const accounts = extractAccounts(p, sSnap);
-      const reservedCount = Math.min(money(p.reservedCount), accounts.length);
-      const available = accounts.length - reservedCount;
-      
-      if (available <= 0 || !money(p.price)) {
-        throw fail(409, `Sản phẩm đã hết hàng. (Kho: ${accounts.length}, Đang giữ: ${reservedCount})`);
-      }
-      
+      const p = pSnap.data(), available = money(p.stockCount) - money(p.reservedCount);
+      if (available <= 0 || !money(p.price)) throw fail(409, 'Sản phẩm đã hết hàng.');
       const at = now();
       order = { id, uid: req.user.uid, email: req.user.email || '', userName: clean(userSnap.get('name')),
         at, expiresAt: at + 30 * 60 * 1000, reserved: true,
         item: { id: productId, code: clean(p.code), name: clean(p.name), category: clean(p.category), price: money(p.price) },
         total: money(p.price), payMethod: 'bank', status: 'pending', secret: null, paymentMemo: id };
-      tx.update(productRef, { reservedCount: reservedCount + 1, updatedAt: at });
+      tx.update(productRef, { reservedCount: money(p.reservedCount) + 1, updatedAt: at });
       tx.create(orderRef, order);
     });
     res.json({ success: true, orderId: id });
@@ -294,6 +236,7 @@ app.post('/api/topups/card', ...userApi, async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
+// Admin-only access to the card credentials; never expose PIN/serial in the public topups document.
 app.get('/api/admin/topups/:id/card', ...adminApi, async (req, res, next) => {
   try {
     const id = clean(req.params.id);
@@ -332,7 +275,6 @@ app.post('/api/admin/topups/:id/approve', ...adminApi, async (req, res, next) =>
     res.json({ success: true });
   } catch (e) { next(e); }
 });
-
 app.post('/api/admin/topups/:id/reject', ...adminApi, async (req, res, next) => {
   try {
     const id = clean(req.params.id), note = clean(req.body?.note || 'Từ chối');
@@ -357,14 +299,22 @@ app.post('/api/admin/orders/:id/confirm-deliver', ...adminApi, async (req, res, 
       const order = snap.data();
       if (order.status === 'done') return;
       if (!['pending', 'verifying', 'paid'].includes(order.status) || order.payMethod !== 'bank') throw fail(409, 'Chỉ xác nhận thủ công đơn chuyển khoản đang chờ.');
+      // Admin manually confirms the bank transfer against the bank statement before using this action.
       if (order.status !== 'paid') { order.status = 'paid'; order.paidAt = now(); order.manualPaymentCheck = true; }
+      const productRef = db.doc(`products/${order.item?.id}`), secretRef = db.doc(`secrets/${order.item?.id}`);
+      const [product, secret] = await Promise.all([tx.get(productRef), tx.get(secretRef)]);
+      const accounts = secret.exists && Array.isArray(secret.get('accounts')) ? secret.get('accounts') : [];
+      if (!product.exists || !accounts.length) {
+        if (product.exists && order.reserved === true) tx.update(productRef, { reservedCount: Math.max(0, Number(product.get('reservedCount') || 0) - 1), updatedAt: now() });
+        tx.update(ref, { status: 'paid_unfulfilled', paidAt: order.paidAt, reserved: false, manualPaymentCheck: true, fulfillmentStatus: 'stock_unavailable' });
+        return;
+      }
       await deliverInTransaction(tx, ref, order, 'admin-confirmed');
     });
     await writeLog(req.user.email || req.user.uid, `Xác nhận và giao đơn ${id}`);
     res.json({ success: true });
   } catch (e) { next(e); }
 });
-
 app.post('/api/admin/orders/:id/deliver', ...adminApi, async (req, res, next) => {
   try {
     const id = clean(req.params.id), ref = db.doc(`orders/${id}`);
@@ -378,7 +328,6 @@ app.post('/api/admin/orders/:id/deliver', ...adminApi, async (req, res, next) =>
     res.json({ success: true });
   } catch (e) { next(e); }
 });
-
 app.post('/api/admin/orders/:id/cancel', ...adminApi, async (req, res, next) => {
   try {
     const id = clean(req.params.id), refund = req.body?.refund === true, ref = db.doc(`orders/${id}`);
@@ -414,7 +363,6 @@ app.post('/api/admin/orders/:id/cancel', ...adminApi, async (req, res, next) => 
     res.json({ success: true, refundPending });
   } catch (e) { next(e); }
 });
-
 app.post('/api/admin/orders/:id/refund-bank-confirm', ...adminApi, async (req, res, next) => {
   try {
     const id = clean(req.params.id), referenceCode = clean(req.body?.referenceCode);
@@ -455,40 +403,31 @@ app.post('/api/admin/products', ...adminApi, async (req, res, next) => {
     if (!Array.isArray(accounts) || accounts.length > 5000) throw fail(400, 'Danh sách tài khoản không hợp lệ.');
     const normalized = accounts.map(a => ({ accUser: clean(a.accUser), accPass: clean(a.accPass), accNote: clean(a.accNote) })).filter(a => a.accUser && a.accPass);
     if (normalized.length !== accounts.length) throw fail(400, 'Có dòng tài khoản thiếu tên đăng nhập hoặc mật khẩu.');
-    
     const id = clean(productId) || newId('PRD'), pRef = db.doc(`products/${id}`), sRef = db.doc(`secrets/${id}`);
     await db.runTransaction(async tx => {
       const [pSnap, sSnap] = await Promise.all([tx.get(pRef), tx.get(sRef)]);
       const existing = pSnap.exists ? pSnap.data() : {};
       
+      // Form sends the full remaining stock when editing; preserve sold count, never expose secrets to the browser.
       const soldCount = Number(existing.soldCount || 0);
       if (Number(existing.reservedCount || 0) > normalized.length) throw fail(409, 'Số tài khoản mới nhỏ hơn số lượng đang được giữ cho đơn chuyển khoản.');
       const at = existing.at || now();
-      
-      const newList = formatAccountsList(normalized);
-      
-      tx.set(pRef, { 
-        code: safeCode, name: safeName, category: safeCategory, price: nPrice,
+      tx.set(pRef, { code: safeCode, name: safeName, category: safeCategory, price: nPrice,
         old: money(old), desc: clean(desc), imgs: thumb ? [clean(thumb)] : [], feat: feat === true,
         vip: vip === true, hidden: hidden === true, stockCount: normalized.length,
-        accountsList: newList,
-        soldCount, status: normalized.length ? 'available' : 'sold', at, updatedAt: now() 
-      }, { merge: true });
-      
+        soldCount, status: normalized.length ? 'available' : 'sold', at, updatedAt: now() }, { merge: true });
       tx.set(sRef, { accounts: normalized, updatedAt: now() }, { merge: true });
     });
     await writeLog(req.user.email || req.user.uid, `${productId ? 'Cập nhật' : 'Tạo'} sản phẩm ${safeCode}`);
     res.json({ success: true, productId: id });
   } catch (e) { next(e); }
 });
-
 app.get('/api/admin/products/:id/secrets', ...adminApi, async (req, res, next) => {
   try {
     const snap = await db.doc(`secrets/${clean(req.params.id)}`).get();
     res.json({ success: true, accounts: snap.exists ? (snap.get('accounts') || []) : [] });
   } catch (e) { next(e); }
 });
-
 app.delete('/api/admin/products/:id', ...adminApi, async (req, res, next) => {
   try {
     const id = clean(req.params.id);
@@ -501,7 +440,6 @@ app.delete('/api/admin/products/:id', ...adminApi, async (req, res, next) => {
     res.json({ success: true });
   } catch (e) { next(e); }
 });
-
 app.post('/api/admin/users/:uid/role', ...adminApi, async (req, res, next) => {
   try {
     const uid = clean(req.params.uid), makeAdmin = req.body?.admin === true;
@@ -514,7 +452,6 @@ app.post('/api/admin/users/:uid/role', ...adminApi, async (req, res, next) => {
     res.json({ success: true });
   } catch (e) { next(e); }
 });
-
 app.post('/api/admin/users/:uid/lock', ...adminApi, async (req, res, next) => {
   try {
     const uid = clean(req.params.uid), locked = req.body?.locked === true;
@@ -526,6 +463,7 @@ app.post('/api/admin/users/:uid/lock', ...adminApi, async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
+// Full admin backup/restore. Keep the downloaded JSON private: it contains customer and account credentials.
 const BACKUP_COLLECTIONS = ['products', 'secrets', 'orders', 'topups', 'cardSecrets', 'users', 'adminLogs', 'balanceLogs', 'config', 'sepayEvents'];
 app.get('/api/admin/backup', ...adminApi, async (req, res, next) => {
   try {
@@ -537,7 +475,6 @@ app.get('/api/admin/backup', ...adminApi, async (req, res, next) => {
     res.json({ success: true, backup: data });
   } catch (e) { next(e); }
 });
-
 app.post('/api/admin/restore', ...adminApi, async (req, res, next) => {
   try {
     const backup = req.body?.backup;
@@ -559,6 +496,7 @@ app.post('/api/admin/restore', ...adminApi, async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
+// SePay webhook: API Key authentication, exact amount/account/memo checks, and transaction-id idempotency.
 app.post('/webhooks/sepay', async (req, res, next) => {
   try {
     const hmacSecret = process.env.SEPAY_WEBHOOK_SECRET || '';
@@ -580,29 +518,25 @@ app.post('/webhooks/sepay', async (req, res, next) => {
     const p = req.body || {};
     const transactionId = String(p.id ?? '').trim();
     if (!/^\d+$/.test(transactionId)) throw fail(400, 'Invalid transaction ID.');
+    // SePay test-send payloads commonly use id=0. Acknowledge them without touching balances or stock.
     if (transactionId === '0' || p.transferType !== 'in') return res.status(200).json({ success: true });
     const amount = Number(p.transferAmount);
     if (!Number.isSafeInteger(amount) || amount <= 0) throw fail(400, 'Invalid amount.');
     if (process.env.BANK_ACCOUNT && String(p.accountNumber || '') !== String(process.env.BANK_ACCOUNT)) throw fail(400, 'Wrong bank account.');
-    
     const rawMemo = `${p.code || ''} ${p.content || ''}`.toUpperCase();
-    // Hỗ trợ cả mã chỉ số mới và mã alphanumeric cũ (nếu có)
     const match = rawMemo.match(/\b(TOP[A-Z0-9]+|ORD[A-Z0-9]+)\b/);
     const paymentCode = match?.[1] || '';
     const eventRef = db.doc(`sepayEvents/${transactionId}`);
-    
     await db.runTransaction(async tx => {
       const seen = await tx.get(eventRef);
       if (seen.exists) return;
       const eventBase = { transactionId, gateway: clean(p.gateway), accountNumber: String(p.accountNumber || ''),
         content: clean(p.content), transferAmount: amount, referenceCode: clean(p.referenceCode),
         transactionDate: clean(p.transactionDate), receivedAt: now() };
-      
       if (!paymentCode) {
         tx.create(eventRef, { ...eventBase, status: 'unmatched', reason: 'No payment code', payload: p });
         return;
       }
-      
       if (paymentCode.startsWith('TOP')) {
         const topRef = db.doc(`topups/${paymentCode}`), topSnap = await tx.get(topRef);
         if (!topSnap.exists || topSnap.get('method') !== 'bank' || topSnap.get('status') !== 'pending' || money(topSnap.get('amount')) !== amount) {
@@ -621,33 +555,36 @@ app.post('/webhooks/sepay', async (req, res, next) => {
         tx.create(eventRef, { ...eventBase, status: 'processed', paymentCode, payload: p });
         return;
       }
-      
       const orderRef = db.doc(`orders/${paymentCode}`), orderSnap = await tx.get(orderRef);
       if (!orderSnap.exists || orderSnap.get('payMethod') !== 'bank' || money(orderSnap.get('total')) !== amount) {
         tx.create(eventRef, { ...eventBase, status: 'unmatched', reason: 'Order not found or amount mismatch', paymentCode, payload: p });
         return;
       }
       const order = orderSnap.data();
-      
       if (['expired', 'cancelled'].includes(order.status) || Number(order.expiresAt || 0) <= now()) {
+        // Money arrived after the hold was released. Record payment but do not deliver automatically.
         if (order.reserved === true && order.item?.id) {
           const productRef = db.doc(`products/${order.item.id}`), product = await tx.get(productRef);
-          if (product.exists) {
-            const pr = product.data();
-            tx.update(productRef, { reservedCount: Math.max(0, Number(pr.reservedCount || 0) - 1), updatedAt: now() });
-          }
+          if (product.exists) tx.update(productRef, { reservedCount: Math.max(0, Number(product.get('reservedCount') || 0) - 1), updatedAt: now() });
         }
         tx.update(orderRef, { status: 'paid_unfulfilled', paidAt: now(), reserved: false, latePayment: true, fulfillmentStatus: 'late_payment_manual_review' });
         tx.create(eventRef, { ...eventBase, status: 'paid_unfulfilled', paymentCode, reason: 'Late payment after order hold ended', payload: p });
         return;
       }
-      
       if (!['pending', 'verifying'].includes(order.status)) {
         tx.create(eventRef, { ...eventBase, status: 'unmatched', reason: `Order status ${order.status}`, paymentCode, payload: p });
         return;
       }
-      
       order.status = 'paid'; order.paidAt = now();
+      const productId = order.item?.id, productRef = db.doc(`products/${productId}`), secretRef = db.doc(`secrets/${productId}`);
+      const [productSnap, secretSnap] = await Promise.all([tx.get(productRef), tx.get(secretRef)]);
+      const accounts = secretSnap.exists && Array.isArray(secretSnap.get('accounts')) ? [...secretSnap.get('accounts')] : [];
+      if (!productSnap.exists || !accounts.length) {
+        if (productSnap.exists && order.reserved === true) tx.update(productRef, { reservedCount: Math.max(0, Number(productSnap.get('reservedCount') || 0) - 1), updatedAt: now() });
+        tx.update(orderRef, { status: 'paid_unfulfilled', paidAt: order.paidAt, reserved: false, fulfillmentStatus: 'stock_unavailable' });
+        tx.create(eventRef, { ...eventBase, status: 'paid_unfulfilled', paymentCode, payload: p });
+        return;
+      }
       await deliverInTransaction(tx, orderRef, order, 'sepay-webhook');
       tx.create(eventRef, { ...eventBase, status: 'processed', paymentCode, payload: p });
     });
@@ -662,4 +599,4 @@ app.use((err, req, res, next) => {
 });
 
 const port = Number(process.env.PORT || 10000);
-app.listen(port, () => console.log(`ARUS STORE API listening on port ${port}`));
+app.listen(port, () => console.log(`ARUS STORE API listening on ${port}`));
