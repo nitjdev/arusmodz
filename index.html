@@ -679,8 +679,8 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
       getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
-      GoogleAuthProvider, signInWithPopup, sendPasswordResetEmail,
-      updatePassword, EmailAuthProvider, reauthenticateWithCredential,
+      GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult,
+      sendPasswordResetEmail, updatePassword, EmailAuthProvider, reauthenticateWithCredential,
       signOut, onAuthStateChanged, getIdTokenResult
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import {
@@ -709,8 +709,8 @@
           doc, getDoc, setDoc, updateDoc, deleteDoc, collection, onSnapshot,
           query, where, orderBy, increment, serverTimestamp, runTransaction, getDocs, limit,
           createUserWithEmailAndPassword, signInWithEmailAndPassword,
-          GoogleAuthProvider, signInWithPopup, sendPasswordResetEmail,
-          updatePassword, EmailAuthProvider, reauthenticateWithCredential,
+          GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult,
+          sendPasswordResetEmail, updatePassword, EmailAuthProvider, reauthenticateWithCredential,
           signOut, onAuthStateChanged, getIdTokenResult
         }
       };
@@ -1490,47 +1490,51 @@
     }
 
     async function signInWithGoogle() {
-  assertFB();
-  await runExclusive("google-auth", async () => {
-    const provider = new window.FB.fns.GoogleAuthProvider();
-    try {
-      const token = turnstileTokenValue || "";
-      if (token) {
-        await verifyTurnstileOnBackend(token, "login");
-      } else {
-        turnstileBypassed = true;
-      }
+      assertFB();
+      await runExclusive("google-auth", async () => {
+        const provider = new window.FB.fns.GoogleAuthProvider();
+        try {
+          const token = turnstileTokenValue || "";
+          if (token) {
+            await verifyTurnstileOnBackend(token, "login");
+          } else {
+            turnstileBypassed = true;
+          }
 
-      const result = await window.FB.fns.signInWithPopup(window.FB.auth, provider);
-      const u = result.user;
-      const ref = window.FB.fns.doc(window.FB.db, "users", u.uid);
-      const snap = await window.FB.fns.getDoc(ref);
-      if (!snap.exists()) {
-        await window.FB.fns.setDoc(ref, {
-          name: u.displayName || u.email,
-          email: u.email,
-          role: "user",
-          admin: false,
-          joined: Date.now(),
-          balance: 0
-        });
-      }
-      const nextTab = pendingAuthRedirect;
-      pendingAuthRedirect = null;
-      closeActionModal();
-      showStatusAlert("success", "Đăng nhập Google thành công", `Xin chào ${u.displayName || u.email}!`);
-      completePostAuthNavigation(nextTab);
-    } catch (err) {
-      if (err?.code === "auth/popup-blocked") {
-        closeActionModal();
-        showStatusAlert("success", "Đang chuyển hướng Google", "Trình duyệt chặn popup, đang mở trang đăng nhập Google...");
-        await window.FB.fns.signInWithRedirect(window.FB.auth, provider);
-        return;
-      }
-      throw new Error(mapFirebaseAuthError(err));
+          const result = await window.FB.fns.signInWithPopup(window.FB.auth, provider);
+          const u = result.user;
+          const ref = window.FB.fns.doc(window.FB.db, "users", u.uid);
+          const snap = await window.FB.fns.getDoc(ref);
+          if (!snap.exists()) {
+            await window.FB.fns.setDoc(ref, {
+              name: u.displayName || u.email,
+              email: u.email,
+              role: "user",
+              admin: false,
+              joined: Date.now(),
+              balance: 0
+            });
+          }
+          const nextTab = pendingAuthRedirect;
+          pendingAuthRedirect = null;
+          closeActionModal();
+          showStatusAlert("success", "Đăng nhập Google thành công", `Xin chào ${u.displayName || u.email}!`);
+          completePostAuthNavigation(nextTab);
+        } catch (err) {
+          if (err?.code === "auth/popup-blocked") {
+            if (typeof window.FB?.fns?.signInWithRedirect === "function") {
+              closeActionModal();
+              showStatusAlert("success", "Đang chuyển hướng Google", "Trình duyệt chặn popup, đang mở trang đăng nhập Google...");
+              await window.FB.fns.signInWithRedirect(window.FB.auth, provider);
+              return;
+            }
+            throw new Error("Trình duyệt đang chặn popup đăng nhập. Hãy bật cho phép popup hoặc mở trang bằng Safari/Chrome.");
+          }
+          throw new Error(mapFirebaseAuthError(err));
+        }
+      }, "Đăng nhập Google thất bại");
     }
-  }, "Đăng nhập Google thất bại");
-}
+
     async function handleForgotPassword() {
       assertFB();
       const email = prompt("Nhập email để nhận link đặt lại mật khẩu:");
@@ -2411,6 +2415,28 @@
     function attachPublicListeners() {
       const { collection, onSnapshot, doc } = window.FB.fns;
       const db = window.FB.db;
+
+      if (typeof window.FB.fns.getRedirectResult === "function") {
+        window.FB.fns.getRedirectResult(window.FB.auth).then(async (cred) => {
+          if (cred?.user) {
+            const u = cred.user;
+            const ref = doc(db, "users", u.uid);
+            const snap = await window.FB.fns.getDoc(ref);
+            if (!snap.exists()) {
+              await window.FB.fns.setDoc(ref, {
+                name: u.displayName || u.email,
+                email: u.email,
+                role: "user",
+                admin: false,
+                joined: Date.now(),
+                balance: 0
+              });
+            }
+          }
+        }).catch((e) => {
+          console.warn("Redirect result:", e?.code || e);
+        });
+      }
 
       publicSubscriptions.push(onSnapshot(doc(db, "config", "main"), snap => {
         if (snap.exists()) {
