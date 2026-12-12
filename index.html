@@ -596,11 +596,14 @@
       </section>
 
       <section id="view-admin" class="hidden space-y-5">
-        <div class="surface-card rounded-3xl border p-4 sm:p-5 space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-custom pb-3">
+        <div class="surface-card rounded-3xl border p-4 sm:p-6 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-custom pb-4">
             <div>
-              <h2 class="text-lg font-bold">Quản trị cửa hàng</h2>
-              <p class="text-xs text-muted-custom">Quản lý kho sản phẩm, đơn hàng, nạp tiền, thành viên và cấu hình</p>
+              <div class="flex items-center gap-2">
+                <h2 class="text-lg font-extrabold">Trung tâm Quản trị</h2>
+                <span class="rounded-full bg-sky-500/15 px-2.5 py-0.5 text-[11px] font-bold text-primary">ARUS STORE</span>
+              </div>
+              <p class="text-xs text-muted-custom mt-0.5">Quản lý kho key/acc, đơn hàng, nạp tiền, thành viên, banner và cấu hình hệ thống</p>
             </div>
             <div class="flex flex-wrap gap-1.5" id="adminTabButtons"></div>
           </div>
@@ -734,6 +737,12 @@
     let turnstileExpectedAction = "";
     let turnstileBypassed = false;
 
+    const DEFAULT_BANNERS = [
+      { title: "KHO KEY & TÀI KHOẢN TỰ ĐỘNG 24/7", subtitle: "Nhận key & thông tin ngay trong Lịch sử giao dịch", img: "https://randomsieure.com/assets/storage/images/products/MYZ9SVAQ.png", category: "", tab: "" },
+      { title: "TÀI KHOẢN AI & CÔNG CỤ LÀM VIỆC", subtitle: "Nâng cấp hiệu suất học tập, lập trình và sáng tạo", img: "https://randomsieure.com/assets/storage/images/products/URXD1437.png", category: "", tab: "" },
+      { title: "TIỆN ÍCH & GÓI DỊCH VỤ NỔI BẬT", subtitle: "Cập nhật liên tục, hỗ trợ nạp tiền linh hoạt", img: "https://randomsieure.com/assets/storage/images/products/Y18SF32N.png", category: "", tab: "topup" }
+    ];
+
     const DEFAULT_CONFIG = {
       shop: "ARUS STORE", hotline: "", logo: "https://cdn.phototourl.com/anon/2026-11-29-745e128d-2728-4c40-ae20-dda0213bb650.png",
       heroTitle: "Kho Tài Khoản Game, Mod, File",
@@ -741,6 +750,7 @@
       bankId: "", bankName: "", bankAcc: "", bankOwner: "", sepayPrefix: "ARUS",
       sepayAutoEnabled: true, contact: "", telegram: "",
       categories: ["Liên Quân Mobile", "Free Fire", "PUBG Mobile", "Tốc Chiến", "Valorant", "Dịch vụ miễn phí", "Ứng dụng", "File", "Kho Acc", "Tut Trick"],
+      banners: DEFAULT_BANNERS,
       cardDiscount: 20, maint: false
     };
 
@@ -757,12 +767,6 @@
     const CARD_TELCOS = ["Viettel", "Mobifone", "Vinaphone", "Vietnamobile", "Garena"];
     const CARD_DENOMINATIONS = [10000, 20000, 50000, 100000, 200000, 500000];
 
-    const BANNERS = [
-      { title: "KHO KEY & TÀI KHOẢN TỰ ĐỘNG 24/7", subtitle: "Nhận key & thông tin ngay trong Lịch sử giao dịch", img: "https://randomsieure.com/assets/storage/images/products/MYZ9SVAQ.png", category: "" },
-      { title: "TÀI KHOẢN AI & CÔNG CỤ LÀM VIỆC", subtitle: "Nâng cấp hiệu suất học tập, lập trình và sáng tạo", img: "https://randomsieure.com/assets/storage/images/products/URXD1437.png", category: "" },
-      { title: "TIỆN ÍCH & GÓI DỊCH VỤ NỔI BẬT", subtitle: "Cập nhật liên tục, hỗ trợ nạp tiền linh hoạt", img: "https://randomsieure.com/assets/storage/images/products/Y18SF32N.png", tab: "topup" }
-    ];
-
     const TUT_TRICKS = [
       { title: "Cách kích hoạt key bản quyền", desc: "Sau khi mua, vào Lịch sử > chi tiết đơn > copy key và làm theo hướng dẫn của nhà phát hành." },
       { title: "Cách nạp tiền nhanh qua VietQR", desc: "Vào Nạp tiền > SePay > nhập số tiền > quét QR. Tiền vào ví sau 10–30 giây." },
@@ -774,6 +778,7 @@
     const viewState = {
       theme: readStoredTheme(), sidebarCollapsed: readStoredSidebarState(),
       activeTab: "home", accTab: "ov", admTab: "dash",
+      admSearch: "", admStatusFilter: "all",
       page: 1, cat: "", priceRange: "", q: "", sort: "new",
       bannerIndex: 0
     };
@@ -822,7 +827,7 @@
     function inferToastType(msg, explicit) {
       if (explicit === "success" || explicit === "error") return explicit;
       const l = String(msg || "").toLowerCase();
-      const errs = ["lỗi","thất bại","không đủ","không thể","không tìm thấy","từ chối","bảo trì","hết hàng","không hợp lệ","không khớp","chưa cấu hình","chưa đăng nhập","vui lòng đăng nhập","đã tồn tại"];
+      const errs = ["lỗi","thất bại","không đủ","không thể","không tìm thấy","từ chối","bảo trì","hết hàng","không hợp lệ","không khớp","chưa cấu hình","chưa đăng nhập","vui lòng đăng nhập","đã tồn tại","thiếu"];
       return errs.some(k => l.includes(k)) ? "error" : "success";
     }
 
@@ -857,6 +862,13 @@
     function getConfiguredCategories() { return Array.isArray(storeData.cfg.categories) && storeData.cfg.categories.length ? storeData.cfg.categories : DEFAULT_CONFIG.categories; }
     function getCardFeeRate() { const r = Number(storeData.cfg.cardDiscount ?? 20); return Number.isFinite(r) ? Math.min(90, Math.max(0, r)) : 20; }
     function calculateCardCredit(a) { return Math.round(Number(a || 0) * (100 - getCardFeeRate()) / 100); }
+
+    function getActiveBanners() {
+      const list = Array.isArray(storeData.cfg?.banners)
+        ? storeData.cfg.banners.filter(b => b && String(b.img || "").trim())
+        : [];
+      return list.length ? list : DEFAULT_BANNERS;
+    }
 
     function getInventoryCounts(p) {
       if (!p) return { avail: 0, sold: 0 };
@@ -1272,17 +1284,19 @@
     }
 
     function renderBanners() {
-      const idx = viewState.bannerIndex % BANNERS.length;
+      const banners = getActiveBanners();
+      const idx = viewState.bannerIndex % banners.length;
       const track = document.getElementById("bannerTrack");
-      track.innerHTML = BANNERS.map(b => {
-        const action = b.tab ? "handleTopupNav()" : `filterByCategory(${jsStr(b.category)})`;
-        return `<div class="w-full shrink-0"><div onclick="${action}" class="relative aspect-[16/7] sm:aspect-[16/5] w-full cursor-pointer overflow-hidden"><img src="${escapeHtml(safeUrl(b.img, DEFAULT_CONFIG.logo))}" alt="${escapeHtml(b.title)}" class="h-full w-full object-cover" /></div></div>`;
+      if (!track) return;
+      track.innerHTML = banners.map(b => {
+        const action = b.tab === "topup" ? "handleTopupNav()" : `filterByCategory(${jsStr(b.category || "")})`;
+        return `<div class="w-full shrink-0"><div onclick="${action}" class="relative aspect-[16/7] sm:aspect-[16/5] w-full cursor-pointer overflow-hidden"><img src="${escapeHtml(safeUrl(b.img, DEFAULT_CONFIG.logo))}" alt="${escapeHtml(b.title || "Banner")}" class="h-full w-full object-cover" /></div></div>`;
       }).join("");
       track.style.transform = `translate3d(-${idx * 100}%, 0, 0)`;
-      document.getElementById("bannerDots").innerHTML = BANNERS.map((_, i) => `<button type="button" onclick="viewState.bannerIndex=${i}; renderBanners();" aria-label="Banner ${i + 1}" class="h-1.5 rounded-full transition-all cursor-pointer ${i === idx ? "w-6 bg-white" : "w-1.5 bg-white/60"}"></button>`).join("");
+      document.getElementById("bannerDots").innerHTML = banners.length <= 1 ? "" : banners.map((_, i) => `<button type="button" onclick="viewState.bannerIndex=${i}; renderBanners();" aria-label="Banner ${i + 1}" class="h-1.5 rounded-full transition-all cursor-pointer ${i === idx ? "w-6 bg-white" : "w-1.5 bg-white/60"}"></button>`).join("");
     }
-    function prevBanner() { viewState.bannerIndex = (viewState.bannerIndex - 1 + BANNERS.length) % BANNERS.length; renderBanners(); }
-    function nextBanner() { viewState.bannerIndex = (viewState.bannerIndex + 1) % BANNERS.length; renderBanners(); }
+    function prevBanner() { const len = getActiveBanners().length; viewState.bannerIndex = (viewState.bannerIndex - 1 + len) % len; renderBanners(); }
+    function nextBanner() { const len = getActiveBanners().length; viewState.bannerIndex = (viewState.bannerIndex + 1) % len; renderBanners(); }
     function filterByCategory(cat) { viewState.cat = cat || ""; viewState.page = 1; setActiveTab("home"); }
     function handleCategorySelect(v) { viewState.cat = v; viewState.page = 1; renderCatalog(); }
     function handlePriceSelect(v) { viewState.priceRange = v; viewState.page = 1; renderCatalog(); }
@@ -2011,21 +2025,36 @@
       }, "Cập nhật thất bại");
     }
 
-    // ===== ADMIN PANEL =====
+    // ===== ADMIN PANEL (UPGRADED + BANNER EDITOR) =====
     function renderAdminView() {
       const admin = hasAdminAccess();
       const body = document.getElementById("adminWorkspaceBody");
       const tabs = document.getElementById("adminTabButtons");
-      if (!admin) { tabs.innerHTML = ""; body.innerHTML = `<div class="rounded-2xl border border-dashed border-custom p-8 text-center text-sm text-muted-custom">Bạn không có quyền truy cập.</div>`; return; }
+      if (!admin) {
+        tabs.innerHTML = "";
+        body.innerHTML = `<div class="rounded-2xl border border-dashed border-custom p-8 text-center text-sm text-muted-custom">Bạn không có quyền truy cập trang quản trị.</div>`;
+        return;
+      }
+
+      const pendingOrdCount = storeData.orders.filter(o => ["pending","verifying","paid_unfulfilled"].includes(o.status)).length;
+      const pendingTopCount = storeData.topups.filter(t => ["pending","verifying"].includes(t.status)).length;
+
       const tabsList = [
-        { id: "dash", label: "Tổng quan" },
-        { id: "products", label: "Sản phẩm" },
-        { id: "orders", label: "Đơn hàng" },
-        { id: "topups", label: "Nạp tiền" },
-        { id: "users", label: "Thành viên" },
+        { id: "dash", label: "Dashboard" },
+        { id: "products", label: `Sản phẩm (${storeData.products.length})` },
+        { id: "orders", label: "Đơn hàng", badge: pendingOrdCount },
+        { id: "topups", label: "Nạp tiền", badge: pendingTopCount },
+        { id: "users", label: `Thành viên (${storeData.users.length})` },
         { id: "config", label: "Cấu hình" }
       ];
-      tabs.innerHTML = tabsList.map(t => `<button type="button" onclick="switchAdminTab('${t.id}')" class="adm-tab-btn ${viewState.admTab === t.id ? "active" : ""}">${t.label}</button>`).join("");
+
+      tabs.innerHTML = tabsList.map(t => `
+        <button type="button" onclick="switchAdminTab('${t.id}')" class="adm-tab-btn inline-flex items-center gap-1.5 ${viewState.admTab === t.id ? "active" : ""}">
+          <span>${escapeHtml(t.label)}</span>
+          ${t.badge ? `<span class="rounded-full px-1.5 py-0.2 text-[10px] font-extrabold ${viewState.admTab === t.id ? "bg-white/20 text-white" : "bg-amber-500/20 text-amber-600 dark:text-amber-300"}">${t.badge}</span>` : ""}
+        </button>
+      `).join("");
+
       if (viewState.admTab === "dash") body.innerHTML = adminDashHtml();
       else if (viewState.admTab === "products") body.innerHTML = adminProductsHtml();
       else if (viewState.admTab === "orders") body.innerHTML = adminOrdersHtml();
@@ -2033,49 +2062,199 @@
       else if (viewState.admTab === "users") body.innerHTML = adminUsersHtml();
       else if (viewState.admTab === "config") body.innerHTML = adminConfigHtml();
     }
-    function switchAdminTab(t) { viewState.admTab = t; renderAdminView(); }
+
+    function switchAdminTab(t) {
+      viewState.admTab = t;
+      viewState.admSearch = "";
+      viewState.admStatusFilter = "all";
+      renderAdminView();
+    }
+
+    function isSameDay(ts, refDate = new Date()) {
+      if (!ts) return false;
+      const d = new Date(Number(ts));
+      return d.getFullYear() === refDate.getFullYear() &&
+             d.getMonth() === refDate.getMonth() &&
+             d.getDate() === refDate.getDate();
+    }
+
+    function isSameMonth(ts, refDate = new Date()) {
+      if (!ts) return false;
+      const d = new Date(Number(ts));
+      return d.getFullYear() === refDate.getFullYear() && d.getMonth() === refDate.getMonth();
+    }
 
     function adminDashHtml() {
-      const totalProducts = storeData.products.length;
-      const totalOrders = storeData.orders.filter(o => o.status === "done").length;
-      const revenue = storeData.orders.filter(o => o.status === "done").reduce((s, o) => s + Number(o.total || 0), 0);
-      const pendingOrders = storeData.orders.filter(o => ["pending","verifying","paid_unfulfilled"].includes(o.status)).length;
-      const pendingTopups = storeData.topups.filter(t => ["pending","verifying"].includes(t.status)).length;
-      const totalUsers = storeData.users.length;
-      return `<div class="grid grid-cols-2 lg:grid-cols-3 gap-3">
-        <div class="rounded-xl border border-custom surface-subtle p-4"><div class="text-xs text-muted-custom">Sản phẩm</div><div class="mt-1 text-xl font-extrabold text-primary tabular-nums">${totalProducts}</div></div>
-        <div class="rounded-xl border border-custom surface-subtle p-4"><div class="text-xs text-muted-custom">Đơn hoàn tất</div><div class="mt-1 text-xl font-extrabold text-emerald-600 tabular-nums">${totalOrders}</div></div>
-        <div class="rounded-xl border border-custom surface-subtle p-4"><div class="text-xs text-muted-custom">Doanh thu</div><div class="mt-1 text-xl font-extrabold text-rose-600 tabular-nums">${formatVnd(revenue)}</div></div>
-        <div class="rounded-xl border border-custom surface-subtle p-4"><div class="text-xs text-muted-custom">Đơn chờ</div><div class="mt-1 text-xl font-extrabold text-amber-500 tabular-nums">${pendingOrders}</div></div>
-        <div class="rounded-xl border border-custom surface-subtle p-4"><div class="text-xs text-muted-custom">Nạp chờ</div><div class="mt-1 text-xl font-extrabold text-amber-500 tabular-nums">${pendingTopups}</div></div>
-        <div class="rounded-xl border border-custom surface-subtle p-4"><div class="text-xs text-muted-custom">Thành viên</div><div class="mt-1 text-xl font-extrabold text-primary tabular-nums">${totalUsers}</div></div>
-      </div>`;
+      const now = new Date();
+      const doneOrders = storeData.orders.filter(o => o.status === "done");
+      const approvedTopups = storeData.topups.filter(t => t.status === "approved");
+
+      const todayOrders = doneOrders.filter(o => isSameDay(o.at, now));
+      const todayRevenue = todayOrders.reduce((s, o) => s + Number(o.total || 0), 0);
+
+      const todayTopups = approvedTopups.filter(t => isSameDay(t.at, now));
+      const todayTopupSum = todayTopups.reduce((s, t) => s + Number(t.amount || 0), 0);
+
+      const monthRevenue = doneOrders.filter(o => isSameMonth(o.at, now)).reduce((s, o) => s + Number(o.total || 0), 0);
+      const totalRevenue = doneOrders.reduce((s, o) => s + Number(o.total || 0), 0);
+
+      const totalTopup = approvedTopups.reduce((s, t) => s + Number(t.amount || 0), 0);
+      const bankTopupSum = approvedTopups.filter(t => t.method !== "card").reduce((s, t) => s + Number(t.amount || 0), 0);
+      const cardTopupSum = approvedTopups.filter(t => t.method === "card").reduce((s, t) => s + Number(t.amount || 0), 0);
+
+      const pendingOrders = storeData.orders.filter(o => ["pending","verifying","paid_unfulfilled"].includes(o.status));
+      const pendingTopups = storeData.topups.filter(t => ["pending","verifying"].includes(t.status));
+
+      const recentOrders = [...storeData.orders].sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 5);
+      const recentTopups = [...storeData.topups].sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 5);
+
+      return `
+        <div class="space-y-5">
+          <!-- Trạng thái hệ thống -->
+          <div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-custom surface-subtle px-4 py-3 text-xs">
+            <div class="flex flex-wrap items-center gap-3">
+              <span class="font-bold">Hệ thống:</span>
+              <span class="inline-flex items-center gap-1.5 font-semibold ${storeData.cfg.maint ? "text-rose-500" : "text-emerald-600"}">
+                <i class="fa-solid fa-circle text-[8px]"></i> ${storeData.cfg.maint ? "Đang bảo trì" : "Hoạt động bình thường"}
+              </span>
+              <span class="text-muted-custom">·</span>
+              <span class="font-semibold ${storeData.cfg.sepayAutoEnabled ? "text-primary" : "text-muted-custom"}">
+                SePay Auto: ${storeData.cfg.sepayAutoEnabled ? "Bật" : "Tắt"}
+              </span>
+              <span class="text-muted-custom">·</span>
+              <span class="text-muted-custom">CK thẻ: <b>${getCardFeeRate()}%</b></span>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" onclick="switchAdminTab('products'); setTimeout(() => showAdminProductForm(), 80);" class="btn-primary-custom rounded-lg px-3 py-1.5 text-[11px] font-bold cursor-pointer">
+                <i class="fa-solid fa-plus mr-1"></i> Thêm SP
+              </button>
+              <button type="button" onclick="switchAdminTab('config')" class="rounded-lg border border-custom surface-card px-3 py-1.5 text-[11px] font-bold hover:border-primary cursor-pointer">
+                Cấu hình &amp; Banner
+              </button>
+            </div>
+          </div>
+
+          <!-- Thống kê hôm nay -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="rounded-2xl border border-custom surface-subtle p-4">
+              <div class="text-xs text-muted-custom">Doanh thu hôm nay</div>
+              <div class="mt-1 text-lg sm:text-xl font-extrabold text-emerald-600 tabular-nums">${formatVnd(todayRevenue)}</div>
+              <div class="text-[11px] text-muted-custom mt-1">${todayOrders.length} đơn hoàn tất</div>
+            </div>
+            <div class="rounded-2xl border border-custom surface-subtle p-4">
+              <div class="text-xs text-muted-custom">Nạp tiền hôm nay</div>
+              <div class="mt-1 text-lg sm:text-xl font-extrabold text-primary tabular-nums">${formatVnd(todayTopupSum)}</div>
+              <div class="text-[11px] text-muted-custom mt-1">${todayTopups.length} giao dịch duyệt</div>
+            </div>
+            <div class="rounded-2xl border border-custom surface-subtle p-4">
+              <div class="text-xs text-muted-custom">Đơn / Nạp chờ duyệt</div>
+              <div class="mt-1 text-lg sm:text-xl font-extrabold text-amber-500 tabular-nums">${pendingOrders.length} / ${pendingTopups.length}</div>
+              <div class="text-[11px] text-muted-custom mt-1">Cần kiểm tra xử lý</div>
+            </div>
+            <div class="rounded-2xl border border-custom surface-subtle p-4">
+              <div class="text-xs text-muted-custom">Sản phẩm &amp; Thành viên</div>
+              <div class="mt-1 text-lg sm:text-xl font-extrabold tabular-nums">${storeData.products.length} / ${storeData.users.length}</div>
+              <div class="text-[11px] text-muted-custom mt-1">Tổng đơn hoàn tất: ${doneOrders.length}</div>
+            </div>
+          </div>
+
+          <!-- Tổng quan tài chính -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="rounded-xl border border-custom surface-card p-3.5">
+              <div class="text-[11px] text-muted-custom">Tổng doanh thu</div>
+              <div class="mt-1 text-sm sm:text-base font-extrabold text-rose-600 tabular-nums">${formatVnd(totalRevenue)}</div>
+              <div class="text-[10px] text-muted-custom mt-0.5">Tháng này: ${formatVnd(monthRevenue)}</div>
+            </div>
+            <div class="rounded-xl border border-custom surface-card p-3.5">
+              <div class="text-[11px] text-muted-custom">Tổng nạp thành công</div>
+              <div class="mt-1 text-sm sm:text-base font-extrabold text-primary tabular-nums">${formatVnd(totalTopup)}</div>
+              <div class="text-[10px] text-muted-custom mt-0.5">${approvedTopups.length} giao dịch</div>
+            </div>
+            <div class="rounded-xl border border-custom surface-card p-3.5">
+              <div class="text-[11px] text-muted-custom">Nạp VietQR / Bank</div>
+              <div class="mt-1 text-sm sm:text-base font-extrabold text-sky-600 tabular-nums">${formatVnd(bankTopupSum)}</div>
+            </div>
+            <div class="rounded-xl border border-custom surface-card p-3.5">
+              <div class="text-[11px] text-muted-custom">Nạp Thẻ cào</div>
+              <div class="mt-1 text-sm sm:text-base font-extrabold text-amber-500 tabular-nums">${formatVnd(cardTopupSum)}</div>
+            </div>
+          </div>
+
+          <!-- Hoạt động gần đây -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="rounded-2xl border border-custom surface-subtle p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold">Đơn hàng gần đây</h3>
+                <button type="button" onclick="switchAdminTab('orders')" class="text-xs font-bold text-primary hover:underline cursor-pointer">Xem tất cả →</button>
+              </div>
+              ${recentOrders.length ? `<div class="space-y-2">${recentOrders.map(o => `
+                <div class="flex items-center justify-between gap-2 rounded-xl border border-custom surface-card px-3 py-2 text-xs">
+                  <div class="min-w-0">
+                    <div class="font-bold truncate">#${escapeHtml(o.id.slice(0, 8))} · ${escapeHtml(o.item?.name || "Sản phẩm")}</div>
+                    <div class="text-[11px] text-muted-custom">${escapeHtml(ORDER_STATUS_LABELS[o.status] || o.status)} · ${new Date(o.at || 0).toLocaleString("vi-VN")}</div>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <span class="font-extrabold tabular-nums">${priceLabel(o.total)}</span>
+                    ${["pending","verifying","paid_unfulfilled"].includes(o.status) ? `<button type="button" onclick="adminApproveOrder(${jsStr(o.id)})" class="rounded-lg bg-emerald-600 px-2 py-1 text-[10px] font-bold text-white cursor-pointer">Duyệt</button>` : ""}
+                  </div>
+                </div>`).join("")}</div>` : `<div class="rounded-xl border border-dashed border-custom p-5 text-center text-xs text-muted-custom">Chưa có đơn hàng nào.</div>`}
+            </div>
+
+            <div class="rounded-2xl border border-custom surface-subtle p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold">Nạp tiền gần đây</h3>
+                <button type="button" onclick="switchAdminTab('topups')" class="text-xs font-bold text-primary hover:underline cursor-pointer">Xem tất cả →</button>
+              </div>
+              ${recentTopups.length ? `<div class="space-y-2">${recentTopups.map(t => `
+                <div class="flex items-center justify-between gap-2 rounded-xl border border-custom surface-card px-3 py-2 text-xs">
+                  <div class="min-w-0">
+                    <div class="font-bold truncate">#${escapeHtml(t.id.slice(0, 8))} · ${t.method === "card" ? `Thẻ ${escapeHtml(t.telco || "")}` : "VietQR"}</div>
+                    <div class="text-[11px] text-muted-custom">${escapeHtml(TOPUP_STATUS_LABELS[t.status] || t.status)} · ${new Date(t.at || 0).toLocaleString("vi-VN")}</div>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <span class="font-extrabold text-emerald-600 tabular-nums">${formatVnd(t.amount)}</span>
+                    ${["pending","verifying"].includes(t.status) ? `<button type="button" onclick="adminApproveTopup(${jsStr(t.id)})" class="rounded-lg bg-emerald-600 px-2 py-1 text-[10px] font-bold text-white cursor-pointer">Duyệt</button>` : ""}
+                  </div>
+                </div>`).join("")}</div>` : `<div class="rounded-xl border border-dashed border-custom p-5 text-center text-xs text-muted-custom">Chưa có giao dịch nạp tiền.</div>`}
+            </div>
+          </div>
+        </div>
+      `;
     }
 
     function adminProductsHtml() {
+      const q = (viewState.admSearch || "").trim().toLowerCase();
+      const filtered = storeData.products.filter(p => {
+        if (!q) return true;
+        return `${p.code || ""} ${p.id || ""} ${p.name || ""} ${p.category || ""}`.toLowerCase().includes(q);
+      });
+
       return `<div class="space-y-3">
-        <div class="flex justify-end"><button type="button" onclick="showAdminProductForm()" class="btn-primary-custom rounded-xl px-4 py-2 text-xs font-bold cursor-pointer"><i class="fa-solid fa-plus mr-1"></i> Thêm sản phẩm</button></div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <input type="search" value="${escapeHtml(viewState.admSearch)}" oninput="viewState.admSearch=this.value; renderAdminView();" placeholder="Tìm tên, mã code, danh mục..." class="w-full sm:w-64 rounded-xl border border-custom surface-subtle px-3 py-2 text-xs focus:border-primary focus:outline-none" />
+          <button type="button" onclick="showAdminProductForm()" class="btn-primary-custom rounded-xl px-4 py-2 text-xs font-bold cursor-pointer"><i class="fa-solid fa-plus mr-1"></i> Thêm sản phẩm</button>
+        </div>
         <div class="overflow-x-auto rounded-xl border border-custom">
           <table class="data-table">
             <thead><tr><th>Mã</th><th>Tên</th><th>Danh mục</th><th>Giá</th><th>Kho</th><th>Trạng thái</th><th></th></tr></thead>
             <tbody>
-              ${storeData.products.length ? storeData.products.map(p => {
+              ${filtered.length ? filtered.map(p => {
                 const s = getInventoryCounts(p);
                 const idJs = jsStr(p.id);
                 return `<tr>
                   <td class="font-mono text-[11px]">${escapeHtml(p.code || p.id.slice(0,6))}</td>
-                  <td class="font-bold max-w-[160px] truncate">${escapeHtml(p.name)}</td>
+                  <td class="font-bold max-w-[180px] truncate">${escapeHtml(p.name)}</td>
                   <td>${escapeHtml(p.category || "")}</td>
                   <td class="tabular-nums ${isFreeProduct(p) ? "text-emerald-600 font-bold" : ""}">${priceLabel(p.price)}</td>
                   <td class="tabular-nums">${p.unlimitedStock || p.stockCount === -1 ? "∞" : s.avail}</td>
-                  <td>${p.hidden ? `<span class="text-rose-500">Ẩn</span>` : `<span class="text-emerald-600">Hiện</span>`}</td>
+                  <td>${p.hidden ? `<span class="text-rose-500 font-bold">Ẩn</span>` : `<span class="text-emerald-600 font-bold">Hiện</span>`}</td>
                   <td class="text-right whitespace-nowrap">
                     <button type="button" onclick="showAdminProductForm(${idJs})" class="text-primary font-bold text-[11px] cursor-pointer">Sửa</button>
                     <button type="button" onclick="toggleProductHidden(${idJs})" class="text-amber-500 font-bold text-[11px] cursor-pointer ml-2">${p.hidden ? "Hiện" : "Ẩn"}</button>
                     <button type="button" onclick="deleteProduct(${idJs})" class="text-rose-500 font-bold text-[11px] cursor-pointer ml-2">Xóa</button>
                   </td>
                 </tr>`;
-              }).join("") : `<tr><td colspan="7" class="text-center text-muted-custom py-6">Chưa có sản phẩm</td></tr>`}
+              }).join("") : `<tr><td colspan="7" class="text-center text-muted-custom py-6">Không tìm thấy sản phẩm phù hợp</td></tr>`}
             </tbody>
           </table>
         </div>
@@ -2168,28 +2347,51 @@
     }
 
     function adminOrdersHtml() {
-      return `<div class="overflow-x-auto rounded-xl border border-custom">
-        <table class="data-table">
-          <thead><tr><th>Mã</th><th>Sản phẩm</th><th>User</th><th>Tổng</th><th>Trạng thái</th><th>Thời gian</th><th></th></tr></thead>
-          <tbody>
-            ${storeData.orders.length ? storeData.orders.sort((a,b) => (b.at||0)-(a.at||0)).map(o => {
-              const idJs = jsStr(o.id);
-              const u = storeData.users.find(x => x.id === o.uid);
-              return `<tr>
-                <td class="font-mono text-[11px]">${escapeHtml(o.id.slice(0,8))}</td>
-                <td class="max-w-[140px] truncate">${escapeHtml(o.item?.name || "")}</td>
-                <td class="max-w-[100px] truncate">${escapeHtml(o.userName || u?.name || o.uid?.slice(0,6) || "")}</td>
-                <td class="tabular-nums">${priceLabel(o.total)}</td>
-                <td><span class="text-[11px] font-bold">${escapeHtml(ORDER_STATUS_LABELS[o.status] || o.status)}</span></td>
-                <td class="text-[11px]">${new Date(o.at || 0).toLocaleString("vi-VN")}</td>
-                <td class="text-right whitespace-nowrap">
-                  ${["pending","verifying","paid_unfulfilled"].includes(o.status) ? `<button type="button" onclick="adminApproveOrder(${idJs})" class="text-emerald-600 font-bold text-[11px] cursor-pointer">Duyệt</button>` : ""}
-                  ${o.status === "pending" ? `<button type="button" onclick="adminCancelOrder(${idJs})" class="text-rose-500 font-bold text-[11px] cursor-pointer ml-2">Hủy</button>` : ""}
-                </td>
-              </tr>`;
-            }).join("") : `<tr><td colspan="7" class="text-center text-muted-custom py-6">Chưa có đơn</td></tr>`}
-          </tbody>
-        </table>
+      const q = (viewState.admSearch || "").trim().toLowerCase();
+      const st = viewState.admStatusFilter || "all";
+      const filtered = [...storeData.orders]
+        .sort((a, b) => (b.at || 0) - (a.at || 0))
+        .filter(o => {
+          if (st === "pending" && !["pending","verifying","paid_unfulfilled"].includes(o.status)) return false;
+          if (st !== "all" && st !== "pending" && o.status !== st) return false;
+          if (!q) return true;
+          const u = storeData.users.find(x => x.id === o.uid);
+          return `${o.id || ""} ${o.item?.name || ""} ${o.userName || ""} ${u?.name || ""} ${o.uid || ""}`.toLowerCase().includes(q);
+        });
+
+      return `<div class="space-y-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <input type="search" value="${escapeHtml(viewState.admSearch)}" oninput="viewState.admSearch=this.value; renderAdminView();" placeholder="Tìm mã đơn, sản phẩm, user..." class="flex-1 min-w-[180px] rounded-xl border border-custom surface-subtle px-3 py-2 text-xs focus:border-primary focus:outline-none" />
+          <select onchange="viewState.admStatusFilter=this.value; renderAdminView();" class="rounded-xl border border-custom surface-subtle px-3 py-2 text-xs font-semibold">
+            <option value="all" ${st === "all" ? "selected" : ""}>Tất cả trạng thái</option>
+            <option value="pending" ${st === "pending" ? "selected" : ""}>Cần xử lý</option>
+            <option value="done" ${st === "done" ? "selected" : ""}>Hoàn tất</option>
+            <option value="cancelled" ${st === "cancelled" ? "selected" : ""}>Đã hủy</option>
+          </select>
+        </div>
+        <div class="overflow-x-auto rounded-xl border border-custom">
+          <table class="data-table">
+            <thead><tr><th>Mã</th><th>Sản phẩm</th><th>User</th><th>Tổng</th><th>Trạng thái</th><th>Thời gian</th><th></th></tr></thead>
+            <tbody>
+              ${filtered.length ? filtered.map(o => {
+                const idJs = jsStr(o.id);
+                const u = storeData.users.find(x => x.id === o.uid);
+                return `<tr>
+                  <td class="font-mono text-[11px]">${escapeHtml(o.id.slice(0,8))}</td>
+                  <td class="max-w-[150px] truncate font-semibold">${escapeHtml(o.item?.name || "")}</td>
+                  <td class="max-w-[110px] truncate">${escapeHtml(o.userName || u?.name || o.uid?.slice(0,6) || "")}</td>
+                  <td class="tabular-nums font-bold">${priceLabel(o.total)}</td>
+                  <td><span class="text-[11px] font-bold">${escapeHtml(ORDER_STATUS_LABELS[o.status] || o.status)}</span></td>
+                  <td class="text-[11px]">${new Date(o.at || 0).toLocaleString("vi-VN")}</td>
+                  <td class="text-right whitespace-nowrap">
+                    ${["pending","verifying","paid_unfulfilled"].includes(o.status) ? `<button type="button" onclick="adminApproveOrder(${idJs})" class="text-emerald-600 font-bold text-[11px] cursor-pointer">Duyệt</button>` : ""}
+                    ${o.status === "pending" ? `<button type="button" onclick="adminCancelOrder(${idJs})" class="text-rose-500 font-bold text-[11px] cursor-pointer ml-2">Hủy</button>` : ""}
+                  </td>
+                </tr>`;
+              }).join("") : `<tr><td colspan="7" class="text-center text-muted-custom py-6">Chưa có đơn hàng phù hợp</td></tr>`}
+            </tbody>
+          </table>
+        </div>
       </div>`;
     }
 
@@ -2240,30 +2442,53 @@
     }
 
     function adminTopupsHtml() {
-      return `<div class="overflow-x-auto rounded-xl border border-custom">
-        <table class="data-table">
-          <thead><tr><th>Mã</th><th>User</th><th>Phương thức</th><th>Số tiền</th><th>Trạng thái</th><th>Thời gian</th><th></th></tr></thead>
-          <tbody>
-            ${storeData.topups.length ? storeData.topups.sort((a,b) => (b.at||0)-(a.at||0)).map(t => {
-              const idJs = jsStr(t.id);
-              const u = storeData.users.find(x => x.id === t.uid);
-              return `<tr>
-                <td class="font-mono text-[11px]">${escapeHtml(t.id.slice(0,8))}</td>
-                <td class="max-w-[100px] truncate">${escapeHtml(t.userName || u?.name || t.uid?.slice(0,6) || "")}</td>
-                <td>${t.method === "card" ? `Thẻ ${escapeHtml(t.telco || "")}` : "VietQR"}</td>
-                <td class="tabular-nums">${formatVnd(t.amount)}</td>
-                <td><span class="text-[11px] font-bold">${escapeHtml(TOPUP_STATUS_LABELS[t.status] || t.status)}</span></td>
-                <td class="text-[11px]">${new Date(t.at || 0).toLocaleString("vi-VN")}</td>
-                <td class="text-right whitespace-nowrap">
-                  ${["pending","verifying"].includes(t.status) ? `
-                    <button type="button" onclick="adminApproveTopup(${idJs})" class="text-emerald-600 font-bold text-[11px] cursor-pointer">Duyệt</button>
-                    <button type="button" onclick="adminRejectTopup(${idJs})" class="text-rose-500 font-bold text-[11px] cursor-pointer ml-2">Từ chối</button>
-                  ` : ""}
-                </td>
-              </tr>`;
-            }).join("") : `<tr><td colspan="7" class="text-center text-muted-custom py-6">Chưa có lệnh nạp</td></tr>`}
-          </tbody>
-        </table>
+      const q = (viewState.admSearch || "").trim().toLowerCase();
+      const st = viewState.admStatusFilter || "all";
+      const filtered = [...storeData.topups]
+        .sort((a, b) => (b.at || 0) - (a.at || 0))
+        .filter(t => {
+          if (st === "pending" && !["pending","verifying"].includes(t.status)) return false;
+          if (st !== "all" && st !== "pending" && t.status !== st) return false;
+          if (!q) return true;
+          const u = storeData.users.find(x => x.id === t.uid);
+          return `${t.id || ""} ${t.telco || ""} ${t.serial || ""} ${t.userName || ""} ${u?.name || ""} ${t.uid || ""}`.toLowerCase().includes(q);
+        });
+
+      return `<div class="space-y-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <input type="search" value="${escapeHtml(viewState.admSearch)}" oninput="viewState.admSearch=this.value; renderAdminView();" placeholder="Tìm mã nạp, seri, nhà mạng, user..." class="flex-1 min-w-[180px] rounded-xl border border-custom surface-subtle px-3 py-2 text-xs focus:border-primary focus:outline-none" />
+          <select onchange="viewState.admStatusFilter=this.value; renderAdminView();" class="rounded-xl border border-custom surface-subtle px-3 py-2 text-xs font-semibold">
+            <option value="all" ${st === "all" ? "selected" : ""}>Tất cả trạng thái</option>
+            <option value="pending" ${st === "pending" ? "selected" : ""}>Chờ duyệt</option>
+            <option value="approved" ${st === "approved" ? "selected" : ""}>Thành công</option>
+            <option value="rejected" ${st === "rejected" ? "selected" : ""}>Từ chối</option>
+          </select>
+        </div>
+        <div class="overflow-x-auto rounded-xl border border-custom">
+          <table class="data-table">
+            <thead><tr><th>Mã</th><th>User</th><th>Phương thức</th><th>Số tiền</th><th>Trạng thái</th><th>Thời gian</th><th></th></tr></thead>
+            <tbody>
+              ${filtered.length ? filtered.map(t => {
+                const idJs = jsStr(t.id);
+                const u = storeData.users.find(x => x.id === t.uid);
+                return `<tr>
+                  <td class="font-mono text-[11px]">${escapeHtml(t.id.slice(0,8))}</td>
+                  <td class="max-w-[110px] truncate">${escapeHtml(t.userName || u?.name || t.uid?.slice(0,6) || "")}</td>
+                  <td>${t.method === "card" ? `Thẻ ${escapeHtml(t.telco || "")}` : "VietQR"}</td>
+                  <td class="tabular-nums font-bold">${formatVnd(t.amount)}</td>
+                  <td><span class="text-[11px] font-bold">${escapeHtml(TOPUP_STATUS_LABELS[t.status] || t.status)}</span></td>
+                  <td class="text-[11px]">${new Date(t.at || 0).toLocaleString("vi-VN")}</td>
+                  <td class="text-right whitespace-nowrap">
+                    ${["pending","verifying"].includes(t.status) ? `
+                      <button type="button" onclick="adminApproveTopup(${idJs})" class="text-emerald-600 font-bold text-[11px] cursor-pointer">Duyệt</button>
+                      <button type="button" onclick="adminRejectTopup(${idJs})" class="text-rose-500 font-bold text-[11px] cursor-pointer ml-2">Từ chối</button>
+                    ` : ""}
+                  </td>
+                </tr>`;
+              }).join("") : `<tr><td colspan="7" class="text-center text-muted-custom py-6">Chưa có lệnh nạp phù hợp</td></tr>`}
+            </tbody>
+          </table>
+        </div>
       </div>`;
     }
 
@@ -2285,23 +2510,32 @@
     }
 
     function adminUsersHtml() {
-      return `<div class="overflow-x-auto rounded-xl border border-custom">
-        <table class="data-table">
-          <thead><tr><th>UID</th><th>Tên</th><th>Email</th><th>Số dư</th><th>Vai trò</th><th></th></tr></thead>
-          <tbody>
-            ${storeData.users.length ? storeData.users.map(u => {
-              const idJs = jsStr(u.id);
-              return `<tr>
-                <td class="font-mono text-[11px]">${escapeHtml(u.id.slice(0,8))}</td>
-                <td class="max-w-[140px] truncate">${escapeHtml(u.name || "")}</td>
-                <td class="max-w-[180px] truncate text-[11px]">${escapeHtml(u.email || "")}</td>
-                <td class="tabular-nums">${formatVnd(u.balance || 0)}</td>
-                <td>${u.admin || u.role === "admin" ? `<span class="text-primary font-bold">Admin</span>` : "User"}</td>
-                <td class="text-right"><button type="button" onclick="showAdminEditBalance(${idJs})" class="text-primary font-bold text-[11px] cursor-pointer">Sửa số dư</button></td>
-              </tr>`;
-            }).join("") : `<tr><td colspan="6" class="text-center text-muted-custom py-6">Chưa có user</td></tr>`}
-          </tbody>
-        </table>
+      const q = (viewState.admSearch || "").trim().toLowerCase();
+      const filtered = storeData.users.filter(u => {
+        if (!q) return true;
+        return `${u.id || ""} ${u.name || ""} ${u.email || ""}`.toLowerCase().includes(q);
+      });
+
+      return `<div class="space-y-3">
+        <input type="search" value="${escapeHtml(viewState.admSearch)}" oninput="viewState.admSearch=this.value; renderAdminView();" placeholder="Tìm tên, email hoặc UID..." class="w-full sm:w-72 rounded-xl border border-custom surface-subtle px-3 py-2 text-xs focus:border-primary focus:outline-none" />
+        <div class="overflow-x-auto rounded-xl border border-custom">
+          <table class="data-table">
+            <thead><tr><th>UID</th><th>Tên</th><th>Email</th><th>Số dư</th><th>Vai trò</th><th></th></tr></thead>
+            <tbody>
+              ${filtered.length ? filtered.map(u => {
+                const idJs = jsStr(u.id);
+                return `<tr>
+                  <td class="font-mono text-[11px]">${escapeHtml(u.id.slice(0,8))}</td>
+                  <td class="max-w-[140px] truncate font-semibold">${escapeHtml(u.name || "")}</td>
+                  <td class="max-w-[180px] truncate text-[11px]">${escapeHtml(u.email || "")}</td>
+                  <td class="tabular-nums font-bold text-emerald-600">${formatVnd(u.balance || 0)}</td>
+                  <td>${u.admin || u.role === "admin" ? `<span class="text-primary font-bold">Admin</span>` : "User"}</td>
+                  <td class="text-right"><button type="button" onclick="showAdminEditBalance(${idJs})" class="text-primary font-bold text-[11px] cursor-pointer">Sửa số dư</button></td>
+                </tr>`;
+              }).join("") : `<tr><td colspan="6" class="text-center text-muted-custom py-6">Chưa có thành viên phù hợp</td></tr>`}
+            </tbody>
+          </table>
+        </div>
       </div>`;
     }
 
@@ -2329,9 +2563,71 @@
       }, "Cập nhật thất bại");
     }
 
+    function bannerRowHtml(b = {}, idx = 0) {
+      const cats = getConfiguredCategories();
+      const actionVal = b.tab === "topup" ? "__topup__" : (b.category || "");
+      return `
+        <div class="adm-banner-row rounded-xl border border-custom surface-card p-3 space-y-2.5" data-banner-row>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-primary">Banner #${idx + 1}</span>
+            <button type="button" onclick="removeAdminBannerRow(this)" class="text-[11px] font-bold text-rose-500 hover:underline cursor-pointer"><i class="fa-solid fa-trash mr-1"></i>Xóa</button>
+          </div>
+          <div class="grid sm:grid-cols-12 gap-2.5 items-center">
+            <div class="sm:col-span-3">
+              <img src="${escapeHtml(safeUrl(b.img, DEFAULT_CONFIG.logo))}" alt="Preview" class="aspect-[16/7] w-full rounded-lg object-cover border border-custom surface-subtle" data-banner-preview />
+            </div>
+            <div class="sm:col-span-9 space-y-2">
+              <input type="url" data-banner-img oninput="previewAdminBannerImg(this)" value="${escapeHtml(b.img || "")}" placeholder="Link ảnh banner (https://...)" required class="w-full rounded-xl border border-custom surface-subtle px-3 py-1.5 text-xs" />
+              <div class="grid sm:grid-cols-2 gap-2">
+                <input type="text" data-banner-title value="${escapeHtml(b.title || "")}" placeholder="Tiêu đề / mô tả ngắn (alt)" class="w-full rounded-xl border border-custom surface-subtle px-3 py-1.5 text-xs" />
+                <select data-banner-action class="w-full rounded-xl border border-custom surface-subtle px-3 py-1.5 text-xs font-semibold">
+                  <option value="" ${actionVal === "" ? "selected" : ""}>Khi bấm: Xem tất cả sản phẩm</option>
+                  <option value="__topup__" ${actionVal === "__topup__" ? "selected" : ""}>Khi bấm: Mở trang Nạp tiền</option>
+                  ${cats.map(cat => `<option value="${escapeHtml(cat)}" ${actionVal === cat ? "selected" : ""}>Khi bấm: Lọc "${escapeHtml(cat)}"</option>`).join("")}
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function previewAdminBannerImg(input) {
+      const row = input.closest("[data-banner-row]");
+      const img = row?.querySelector("[data-banner-preview]");
+      if (img) img.src = safeUrl(input.value, DEFAULT_CONFIG.logo);
+    }
+
+    function addAdminBannerRow() {
+      const wrap = document.getElementById("adminBannersEditor");
+      if (!wrap) return;
+      const idx = wrap.querySelectorAll("[data-banner-row]").length;
+      wrap.insertAdjacentHTML("beforeend", bannerRowHtml({ img: "", title: "", category: "", tab: "" }, idx));
+      reindexAdminBannerRows();
+    }
+
+    function removeAdminBannerRow(btn) {
+      const wrap = document.getElementById("adminBannersEditor");
+      if (!wrap) return;
+      if (wrap.querySelectorAll("[data-banner-row]").length <= 1) {
+        showStatusAlert("error", "Không thể xóa", "Cần giữ lại ít nhất 1 banner.");
+        return;
+      }
+      btn.closest("[data-banner-row]")?.remove();
+      reindexAdminBannerRows();
+    }
+
+    function reindexAdminBannerRows() {
+      document.querySelectorAll("#adminBannersEditor [data-banner-row]").forEach((row, i) => {
+        const lbl = row.querySelector("span");
+        if (lbl) lbl.textContent = `Banner #${i + 1}`;
+      });
+    }
+
     function adminConfigHtml() {
       const c = storeData.cfg;
-      return `<form onsubmit="handleAdminSaveConfig(event)" class="space-y-3 max-w-2xl">
+      const banners = getActiveBanners();
+      return `<form onsubmit="handleAdminSaveConfig(event)" class="space-y-4 max-w-3xl">
         <div class="grid sm:grid-cols-2 gap-3">
           <div><label class="block text-xs font-semibold mb-1">Tên shop</label><input name="shop" value="${escapeHtml(c.shop || "")}" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm" /></div>
           <div><label class="block text-xs font-semibold mb-1">Logo URL</label><input name="logo" value="${escapeHtml(c.logo || "")}" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm" /></div>
@@ -2348,17 +2644,49 @@
           <div class="sm:col-span-2"><label class="block text-xs font-semibold mb-1">Hero title</label><input name="heroTitle" value="${escapeHtml(c.heroTitle || "")}" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm" /></div>
           <div class="sm:col-span-2"><label class="block text-xs font-semibold mb-1">Hero subtitle</label><textarea name="heroSub" rows="2" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm">${escapeHtml(c.heroSub || "")}</textarea></div>
         </div>
+
+        <!-- Quản lý Banner Trang chủ -->
+        <div class="rounded-2xl border border-custom surface-subtle p-3.5 sm:p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-extrabold"><i class="fa-solid fa-images text-primary mr-1.5"></i>Banner Slider Trang chủ</div>
+              <p class="text-[11px] text-muted-custom">Tỉ lệ khuyên dùng 16:5 (desktop) / 16:7 (mobile). Có thể gán hành động khi người dùng bấm vào banner.</p>
+            </div>
+            <button type="button" onclick="addAdminBannerRow()" class="rounded-xl border border-custom surface-card px-3 py-1.5 text-xs font-bold hover:border-primary cursor-pointer"><i class="fa-solid fa-plus mr-1"></i>Thêm banner</button>
+          </div>
+          <div id="adminBannersEditor" class="space-y-2.5">
+            ${banners.map((b, i) => bannerRowHtml(b, i)).join("")}
+          </div>
+        </div>
+
         <div class="flex flex-wrap gap-3 text-xs">
           <label class="flex items-center gap-1.5"><input type="checkbox" name="maint" ${c.maint ? "checked" : ""} /> Bảo trì</label>
           <label class="flex items-center gap-1.5"><input type="checkbox" name="sepayAutoEnabled" ${c.sepayAutoEnabled ? "checked" : ""} /> Bật SePay tự động</label>
         </div>
-        <button type="submit" class="btn-primary-custom rounded-xl px-4 py-2.5 text-sm font-bold cursor-pointer">Lưu cấu hình</button>
+        <button type="submit" class="btn-primary-custom rounded-xl px-5 py-2.5 text-sm font-bold cursor-pointer">Lưu cấu hình</button>
       </form>`;
     }
 
     async function handleAdminSaveConfig(e) {
       e.preventDefault();
       const fd = new FormData(e.target);
+      const banners = Array.from(document.querySelectorAll("#adminBannersEditor [data-banner-row]")).map(row => {
+        const img = String(row.querySelector("[data-banner-img]")?.value || "").trim();
+        const title = String(row.querySelector("[data-banner-title]")?.value || "").trim();
+        const act = String(row.querySelector("[data-banner-action]")?.value || "").trim();
+        return {
+          img,
+          title,
+          tab: act === "__topup__" ? "topup" : "",
+          category: act && act !== "__topup__" ? act : ""
+        };
+      }).filter(b => b.img);
+
+      if (!banners.length) {
+        showStatusAlert("error", "Thiếu banner", "Vui lòng nhập ít nhất 1 link ảnh banner.");
+        return;
+      }
+
       const data = {
         shop: String(fd.get("shop") || "").trim(),
         logo: String(fd.get("logo") || "").trim(),
@@ -2374,14 +2702,17 @@
         categories: String(fd.get("categories") || "").split("\n").map(s => s.trim()).filter(Boolean),
         heroTitle: String(fd.get("heroTitle") || "").trim(),
         heroSub: String(fd.get("heroSub") || "").trim(),
+        banners,
         maint: fd.get("maint") === "on",
         sepayAutoEnabled: fd.get("sepayAutoEnabled") === "on"
       };
       await runExclusive("save-config", async () => {
         await callStoreApi("/api/admin/config", { method: "POST", body: data });
         storeData.cfg = { ...storeData.cfg, ...data };
-        showStatusAlert("success", "Đã lưu", "Cấu hình đã cập nhật.");
+        viewState.bannerIndex = 0;
         applyShopInfo();
+        renderBanners();
+        showStatusAlert("success", "Đã lưu", "Cấu hình và banner đã cập nhật.");
       }, "Lưu cấu hình thất bại");
     }
 
@@ -2452,9 +2783,11 @@
         if (snap.exists()) {
           storeData.cfg = { ...DEFAULT_CONFIG, ...snap.data() };
           applyShopInfo();
+          renderBanners();
           renderCatalog();
           if (viewState.activeTab === "topup") renderTopupView();
           if (viewState.activeTab === "contact") renderContactView();
+          if (viewState.activeTab === "admin" && viewState.admTab === "config") renderAdminView();
         }
       }, err => { console.error("config:", err); }));
 
@@ -2566,6 +2899,7 @@
       adminApproveOrder, adminApproveOrderSubmit, adminCancelOrder,
       adminApproveTopup, adminRejectTopup, showAdminEditBalance,
       handleAdminSaveBalance, handleAdminSaveConfig, setThemeMode,
+      addAdminBannerRow, removeAdminBannerRow, previewAdminBannerImg,
       handleAuthSubmit, signInWithGoogle, handleForgotPassword,
       handleCreateBankTopup, handleCreateCardTopup, createWalletOrder,
       createBankOrder, userCancelOrder, handleUpdateProfile,
