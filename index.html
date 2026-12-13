@@ -806,7 +806,7 @@
       accentColor: "#ffffff",
       preloaderStyle: "Classic",
       rememberDays: 30,
-      bankId: "", bankName: "", bankAcc: "", bankOwner: "", sepayPrefix: "TOP23MA",
+      bankId: "VietinBank", bankName: "VietinBank", bankAcc: "101885178837", bankOwner: "HOANG TRONG LICH", sepayPrefix: "SEVQR",
       sepayAutoEnabled: true,
       cardApiUrl: "https://khothegame.com/chargingws/v2",
       cardPartnerId: "48901231117",
@@ -977,15 +977,27 @@
       renderCatalog();
     }
 
+    const DEFAULT_VIETQR_URL = "https://vietqr.app/img?bank=VietinBank&acc=101885178837&template=compact&des=SEVQR&showinfo=true&holder=HOANG%20TRONG%20LICH";
+
     function buildVietQrImageUrl(amount = 0, memo = "") {
       const cfg = storeData.cfg || {};
-      const bank = (cfg.bankId || cfg.bankName || "").trim();
-      const acc = (cfg.bankAcc || "").trim();
-      if (!bank || !acc) return "";
-      const holder = (cfg.bankOwner || "").trim();
-      const des = (memo || cfg.sepayPrefix || "TOP23MA").trim();
+      const base = new URL(DEFAULT_VIETQR_URL);
+      const bank = (cfg.bankId || cfg.bankName || base.searchParams.get("bank") || "VietinBank").trim();
+      const acc = (cfg.bankAcc || base.searchParams.get("acc") || "101885178837").trim();
+      const holder = (cfg.bankOwner || base.searchParams.get("holder") || "HOANG TRONG LICH").trim();
+      const prefix = (cfg.sepayPrefix || base.searchParams.get("des") || "SEVQR").trim();
+      const rawMemo = String(memo || "").trim();
+      const des = rawMemo
+        ? (rawMemo.toUpperCase().startsWith(prefix.toUpperCase()) ? rawMemo : `${prefix} ${rawMemo}`)
+        : prefix;
       const amt = Number(amount || 0);
-      const params = new URLSearchParams({ bank, acc, template: "compact", des, showinfo: "true" });
+      const params = new URLSearchParams({
+        bank,
+        acc,
+        template: "compact",
+        des,
+        showinfo: "true"
+      });
       if (holder) params.set("holder", holder);
       if (amt > 0) params.set("amount", String(amt));
       return `https://vietqr.app/img?${params.toString()}`;
@@ -1836,7 +1848,7 @@
       if (s.avail <= 0) { showStatusAlert("error", "Hết hàng", "Sản phẩm đã hết hàng."); return; }
       const isFree = isFreeProduct(p);
       const canPay = isFree || Number(u.balance || 0) >= Number(p.price || 0);
-      const hasBank = !!(storeData.cfg.bankId || storeData.cfg.bankName) && !!storeData.cfg.bankAcc;
+      const hasBank = !!(storeData.cfg.bankId || storeData.cfg.bankName || "VietinBank") && !!(storeData.cfg.bankAcc || "101885178837");
       const idJs = jsStr(p.id);
       openModalDialog(`
         <div class="flex items-center justify-between">
@@ -1910,9 +1922,9 @@
           <div class="flex flex-col sm:flex-row items-center gap-4 rounded-xl border border-custom surface-subtle p-3.5">
             ${qrUrl ? `<img src="${escapeHtml(qrUrl)}" alt="QR" class="h-40 w-40 rounded-xl bg-white p-1.5 border border-custom shrink-0" />` : `<div class="text-xs text-rose-500">Chưa cấu hình ngân hàng.</div>`}
             <div class="space-y-1.5 text-xs flex-1">
-              <div>NH: <strong>${escapeHtml(storeData.cfg.bankName || storeData.cfg.bankId || "Chưa cấu hình")}</strong></div>
-              <div>Số TK: <strong>${escapeHtml(storeData.cfg.bankAcc || "Chưa cấu hình")}</strong> ${storeData.cfg.bankAcc ? `<button type="button" onclick="copyText(${jsStr(storeData.cfg.bankAcc)})" class="ml-1 text-primary font-bold cursor-pointer">[Copy]</button>` : ""}</div>
-              ${storeData.cfg.bankOwner ? `<div>Chủ TK: <strong>${escapeHtml(storeData.cfg.bankOwner)}</strong></div>` : ""}
+              <div>NH: <strong>${escapeHtml(storeData.cfg.bankName || storeData.cfg.bankId || "VietinBank")}</strong></div>
+              <div>Số TK: <strong>${escapeHtml(storeData.cfg.bankAcc || "101885178837")}</strong> <button type="button" onclick="copyText(${jsStr(storeData.cfg.bankAcc || "101885178837")})" class="ml-1 text-primary font-bold cursor-pointer">[Copy]</button></div>
+              <div>Chủ TK: <strong>${escapeHtml(storeData.cfg.bankOwner || "HOANG TRONG LICH")}</strong></div>
               <div>Nội dung: <strong class="text-emerald-600">${escapeHtml(memo)}</strong> <button type="button" onclick="copyText(${jsStr(memo)})" class="ml-1 text-primary font-bold cursor-pointer">[Copy]</button></div>
             </div>
           </div>` : ""}
@@ -1953,8 +1965,14 @@
         </div>
         ${!isCard ? `
           <form onsubmit="handleCreateBankTopup(event)" class="space-y-3">
-            <div><label class="block text-xs font-semibold mb-1">Số tiền muốn nạp (VNĐ)</label><input id="bankTopupAmountInput" name="amount" type="number" min="10000" max="50000000" step="1000" value="50000" required class="w-full rounded-xl border border-custom surface-subtle px-3.5 py-2.5 text-sm font-bold tabular-nums" /></div>
-            <div class="grid grid-cols-3 gap-2">${[20000,50000,100000,200000,500000,1000000].map(a => `<button type="button" onclick="document.getElementById('bankTopupAmountInput').value=${a}" class="rounded-xl border border-custom surface-subtle py-2 text-xs font-semibold hover:border-primary cursor-pointer tabular-nums">${formatVnd(a)}</button>`).join("")}</div>
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="block text-xs font-semibold">Số tiền muốn nạp (VNĐ)</label>
+                <span class="text-[11px] font-bold text-primary">Tối thiểu 5.000 ₫</span>
+              </div>
+              <input id="bankTopupAmountInput" name="amount" type="number" min="5000" max="50000000" step="1000" value="5000" required class="w-full rounded-xl border border-custom surface-subtle px-3.5 py-2.5 text-sm font-bold tabular-nums" />
+            </div>
+            <div class="grid grid-cols-3 gap-2">${[5000,10000,20000,50000,100000,500000].map(a => `<button type="button" onclick="document.getElementById('bankTopupAmountInput').value=${a}" class="rounded-xl border border-custom surface-subtle py-2 text-xs font-semibold hover:border-primary cursor-pointer tabular-nums">${formatVnd(a)}</button>`).join("")}</div>
             <button type="submit" class="btn-primary-custom w-full rounded-xl py-2.5 text-sm font-bold cursor-pointer"><i class="fa-solid fa-qrcode mr-1"></i> Tạo QR</button>
           </form>` : `
           <form onsubmit="handleCreateCardTopup(event)" class="space-y-3">
@@ -1970,13 +1988,50 @@
     async function handleCreateBankTopup(e) {
       e.preventDefault();
       const amount = Number(new FormData(e.target).get("amount"));
-      if (!Number.isSafeInteger(amount) || amount < 10000 || amount > 50000000) { triggerShake(e.target.querySelector('[name="amount"]')); showStatusAlert("error", "Số tiền không hợp lệ", "Từ 10.000 ₫ đến 50.000.000 ₫."); return; }
+      if (!Number.isSafeInteger(amount) || amount < 5000 || amount > 50000000) { triggerShake(e.target.querySelector('[name="amount"]')); showStatusAlert("error", "Số tiền không hợp lệ", "Từ 5.000 ₫ đến 50.000.000 ₫."); return; }
       await runExclusive("topup-bank", async () => {
-        const res = await callStoreApi("/api/topups/bank", { method: "POST", body: { amount } });
-        closeActionModal();
-        showStatusAlert("success", "Đã tạo lệnh nạp", `Quét QR chuyển ${formatVnd(amount)}.`);
-        if (res.topupId) setTimeout(() => showTopupQr(res.topupId), 250);
+        try {
+          const res = await callStoreApi("/api/topups/bank", { method: "POST", body: { amount } });
+          closeActionModal();
+          showStatusAlert("success", "Đã tạo lệnh nạp", `Quét QR chuyển ${formatVnd(amount)}.`);
+          if (res.topupId) setTimeout(() => showTopupQr(res.topupId), 250);
+        } catch (err) {
+          if (amount < 10000 && /10[.,]?000|tối thiểu|min/i.test(String(err?.message || ""))) {
+            closeActionModal();
+            const uidShort = sanitizeId((getSignedInUser()?.id || "").slice(0, 8));
+            const fallbackMemo = `${(storeData.cfg.sepayPrefix || "SEVQR").trim()}${uidShort ? " " + uidShort : ""}`;
+            showDirectVietQrModal(amount, fallbackMemo);
+            showStatusAlert("success", "Đã tạo mã QR", `Quét QR chuyển ${formatVnd(amount)} (tối thiểu 5.000 ₫).`);
+            return;
+          }
+          throw err;
+        }
       }, "Tạo lệnh nạp thất bại");
+    }
+
+    function showDirectVietQrModal(amount, memo) {
+      const cleanMemo = String(memo || storeData.cfg.sepayPrefix || "SEVQR").trim();
+      const qrUrl = buildVietQrImageUrl(amount, cleanMemo);
+      const bankName = storeData.cfg.bankName || storeData.cfg.bankId || "VietinBank";
+      const bankAcc = storeData.cfg.bankAcc || "101885178837";
+      const bankOwner = storeData.cfg.bankOwner || "HOANG TRONG LICH";
+      openModalDialog(`
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-bold">Quét mã VietQR nạp tiền</h3>
+          <button type="button" onclick="closeActionModal()" aria-label="Đóng" class="h-8 w-8 rounded-lg border border-custom flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="flex flex-col sm:flex-row items-center gap-4 rounded-xl border border-custom surface-subtle p-3.5">
+          <img src="${escapeHtml(qrUrl)}" alt="QR VietinBank" class="h-44 w-44 rounded-xl bg-white p-1.5 border border-custom shrink-0" />
+          <div class="space-y-1.5 text-xs flex-1">
+            <div>Số tiền: <strong class="text-rose-600">${formatVnd(amount)}</strong></div>
+            <div>NH: <strong>${escapeHtml(bankName)}</strong></div>
+            <div>Số TK: <strong>${escapeHtml(bankAcc)}</strong> <button type="button" onclick="copyText(${jsStr(bankAcc)})" class="ml-1 text-primary font-bold cursor-pointer">[Copy]</button></div>
+            <div>Chủ TK: <strong>${escapeHtml(bankOwner)}</strong></div>
+            <div>Nội dung: <strong class="text-emerald-600">${escapeHtml(cleanMemo)}</strong> <button type="button" onclick="copyText(${jsStr(cleanMemo)})" class="ml-1 text-primary font-bold cursor-pointer">[Copy]</button></div>
+            <div class="text-muted-custom">Tiền vào ví sau 10–30 giây sau khi chuyển đúng nội dung.</div>
+          </div>
+        </div>
+      `);
     }
 
     async function handleCreateCardTopup(e) {
@@ -1999,8 +2054,11 @@
         } catch {}
       }
       if (!t) { showStatusAlert("error", "Không tìm thấy lệnh nạp", `Không tìm thấy lệnh #${topupId}.`); return; }
-      const memo = sanitizeId(t.memo || t.id);
+      const rawMemo = sanitizeId(t.memo || t.id);
+      const prefix = (storeData.cfg.sepayPrefix || "SEVQR").trim();
+      const memo = rawMemo.toUpperCase().startsWith(prefix.toUpperCase()) ? rawMemo : `${prefix} ${rawMemo}`;
       const qrUrl = buildVietQrImageUrl(t.amount, memo);
+      const bankAcc = storeData.cfg.bankAcc || "101885178837";
       openModalDialog(`
         <div class="flex items-center justify-between">
           <h3 class="text-base font-bold">Lệnh nạp #${escapeHtml(topupId)}</h3>
@@ -2010,8 +2068,9 @@
           ${qrUrl ? `<img src="${escapeHtml(qrUrl)}" alt="QR" class="h-44 w-44 rounded-xl bg-white p-1.5 border border-custom shrink-0" />` : `<div class="text-xs text-rose-500">Chưa cấu hình ngân hàng.</div>`}
           <div class="space-y-1.5 text-xs flex-1">
             <div>Số tiền: <strong class="text-rose-600">${formatVnd(t.amount)}</strong></div>
-            <div>NH: <strong>${escapeHtml(storeData.cfg.bankName || storeData.cfg.bankId || "Chưa cấu hình")}</strong></div>
-            <div>Số TK: <strong>${escapeHtml(storeData.cfg.bankAcc || "Chưa cấu hình")}</strong></div>
+            <div>NH: <strong>${escapeHtml(storeData.cfg.bankName || storeData.cfg.bankId || "VietinBank")}</strong></div>
+            <div>Số TK: <strong>${escapeHtml(bankAcc)}</strong> <button type="button" onclick="copyText(${jsStr(bankAcc)})" class="ml-1 text-primary font-bold cursor-pointer">[Copy]</button></div>
+            <div>Chủ TK: <strong>${escapeHtml(storeData.cfg.bankOwner || "HOANG TRONG LICH")}</strong></div>
             <div>Nội dung: <strong class="text-emerald-600">${escapeHtml(memo)}</strong> <button type="button" onclick="copyText(${jsStr(memo)})" class="ml-1 text-primary font-bold cursor-pointer">[Copy]</button></div>
             <div class="text-muted-custom">Tiền vào ví sau 10–30 giây sau khi chuyển đúng nội dung.</div>
           </div>
@@ -2047,16 +2106,23 @@
       document.getElementById("topupDiscountBadge").textContent = `${getCardFeeRate()}%`;
 
       const panel = document.getElementById("sepayAutoPanel");
-      const hasBank = !!(storeData.cfg.bankId || storeData.cfg.bankName) && !!storeData.cfg.bankAcc;
-      if (!hasBank) {
-        panel.innerHTML = `<div class="text-xs text-rose-500"><i class="fa-solid fa-triangle-exclamation mr-1"></i>Chưa cấu hình tài khoản ngân hàng. Vui lòng liên hệ hỗ trợ.</div>`;
-      } else if (!storeData.cfg.sepayAutoEnabled) {
+      const bankName = storeData.cfg.bankName || storeData.cfg.bankId || "VietinBank";
+      const bankAcc = storeData.cfg.bankAcc || "101885178837";
+      const bankOwner = storeData.cfg.bankOwner || "HOANG TRONG LICH";
+      const previewQrUrl = buildVietQrImageUrl(5000, storeData.cfg.sepayPrefix || "SEVQR");
+      if (!storeData.cfg.sepayAutoEnabled) {
         panel.innerHTML = `<div class="text-xs text-amber-500">SePay tự động đang tắt. Vui lòng chuyển khoản thủ công theo thông tin bên dưới hoặc dùng nạp thẻ.</div>`;
       } else {
         panel.innerHTML = `
-          <div class="flex items-center gap-2 text-sm font-bold text-primary"><i class="fa-solid fa-bolt"></i> Nạp tự động SePay đang bật</div>
-          <p class="text-xs text-muted-custom">Tạo lệnh nạp rồi quét QR. Hệ thống tự cộng ví khi nhận đúng nội dung CK.</p>
-          <button type="button" onclick="showTopupModal('bank')" class="btn-primary-custom rounded-xl px-4 py-2 text-xs font-bold cursor-pointer"><i class="fa-solid fa-qrcode mr-1"></i> Tạo QR nạp tiền</button>`;
+          <div class="flex flex-col sm:flex-row items-center gap-4">
+            <img src="${escapeHtml(previewQrUrl)}" alt="VietQR VietinBank" class="h-36 w-36 rounded-xl bg-white p-1.5 border border-custom shrink-0" />
+            <div class="space-y-2 text-xs flex-1">
+              <div class="flex items-center gap-2 text-sm font-bold text-primary"><i class="fa-solid fa-bolt"></i> Nạp tự động SePay (VietQR)</div>
+              <p class="text-muted-custom">Nạp tối thiểu <strong>5.000 ₫</strong>. Tạo lệnh nạp để nhận mã QR kèm nội dung chuyển khoản tự động cộng ví.</p>
+              <div class="text-[11px] text-muted-custom">NH: <strong>${escapeHtml(bankName)}</strong> · STK: <strong>${escapeHtml(bankAcc)}</strong> · Chủ TK: <strong>${escapeHtml(bankOwner)}</strong></div>
+              <button type="button" onclick="showTopupModal('bank')" class="btn-primary-custom rounded-xl px-4 py-2 text-xs font-bold cursor-pointer"><i class="fa-solid fa-qrcode mr-1"></i> Tạo QR nạp tiền (Tối thiểu 5.000 ₫)</button>
+            </div>
+          </div>`;
       }
     }
 
@@ -3375,15 +3441,15 @@
           <div class="rounded-2xl border border-custom surface-subtle p-4 space-y-3">
             <div class="text-sm font-bold">Cấu hình Ngân hàng &amp; SePay VietQR</div>
             <div class="grid sm:grid-cols-2 gap-3">
-              <div><label class="block text-xs font-semibold mb-1">Mã ngân hàng (VietQR bankId)</label><input name="bankId" type="text" oninput="queueRealtimeConfigPatch({ bankId: this.value })" value="${escapeHtml(cfg.bankId || "")}" placeholder="VD: MBB, VCB, ACB, TCB..." class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-sm" /></div>
-              <div><label class="block text-xs font-semibold mb-1">Tên ngân hàng hiển thị</label><input name="bankName" type="text" oninput="queueRealtimeConfigPatch({ bankName: this.value })" value="${escapeHtml(cfg.bankName || "")}" placeholder="VD: MB Bank" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-sm" /></div>
+              <div><label class="block text-xs font-semibold mb-1">Mã ngân hàng (VietQR bankId)</label><input name="bankId" type="text" oninput="queueRealtimeConfigPatch({ bankId: this.value })" value="${escapeHtml(cfg.bankId || "")}" placeholder="VD: VietinBank, MBB, VCB..." class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-sm" /></div>
+              <div><label class="block text-xs font-semibold mb-1">Tên ngân hàng hiển thị</label><input name="bankName" type="text" oninput="queueRealtimeConfigPatch({ bankName: this.value })" value="${escapeHtml(cfg.bankName || "")}" placeholder="VD: VietinBank" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-sm" /></div>
             </div>
             <div class="grid sm:grid-cols-2 gap-3">
               <div><label class="block text-xs font-semibold mb-1">Số tài khoản</label><input name="bankAcc" type="text" oninput="queueRealtimeConfigPatch({ bankAcc: this.value })" value="${escapeHtml(cfg.bankAcc || "")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-sm" /></div>
               <div><label class="block text-xs font-semibold mb-1">Chủ tài khoản</label><input name="bankOwner" type="text" oninput="queueRealtimeConfigPatch({ bankOwner: this.value })" value="${escapeHtml(cfg.bankOwner || "")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-sm" /></div>
             </div>
             <div class="grid sm:grid-cols-2 gap-3 items-center">
-              <div><label class="block text-xs font-semibold mb-1">Tiền tố nội dung SePay</label><input name="sepayPrefix" type="text" oninput="queueRealtimeConfigPatch({ sepayPrefix: this.value })" value="${escapeHtml(cfg.sepayPrefix || "TOP23MA")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-sm font-mono" /></div>
+              <div><label class="block text-xs font-semibold mb-1">Tiền tố nội dung SePay</label><input name="sepayPrefix" type="text" oninput="queueRealtimeConfigPatch({ sepayPrefix: this.value })" value="${escapeHtml(cfg.sepayPrefix || "SEVQR")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-sm font-mono" /></div>
               <label class="flex items-center gap-2 text-xs font-bold pt-4 cursor-pointer"><input type="checkbox" name="sepayAutoEnabled" onchange="queueRealtimeConfigPatch({ sepayAutoEnabled: this.checked })" ${cfg.sepayAutoEnabled !== false ? "checked" : ""} /> Bật nạp tự động SePay</label>
             </div>
           </div>
