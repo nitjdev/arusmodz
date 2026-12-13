@@ -1890,7 +1890,7 @@
       }
       const u = getSignedInUser();
       if (!order || !u || (order.uid !== u.id && !hasAdminAccess())) { showStatusAlert("error", "Không có quyền", "Không thể xem đơn này."); return; }
-      const memo = `DH${sanitizeId(order.id)}`;
+      const memo = sanitizeId(order.paymentMemo || order.id);
       const qrUrl = order.payMethod === "bank" && order.status === "pending" ? buildVietQrImageUrl(order.total, memo) : "";
       const hasSecret = order.status === "done" && order.secret && (order.secret.accUser || order.secret.accPass || order.secret.accNote);
       openModalDialog(`
@@ -1990,11 +1990,16 @@
       }, "Gửi thẻ thất bại");
     }
 
-    function showTopupQr(topupId) {
-      const t = storeData.topups.find(x => x.id === topupId);
-      if (!t) return;
-      const prefix = storeData.cfg.sepayPrefix || "TOP23MA";
-      const memo = `${prefix}${sanitizeId(t.id).slice(-6)}`;
+    async function showTopupQr(topupId) {
+      let t = storeData.topups.find(x => x.id === topupId);
+      if (!t && window.FB?.ready) {
+        try {
+          const snap = await window.FB.fns.getDoc(window.FB.fns.doc(window.FB.db, "topups", topupId));
+          if (snap.exists()) t = { id: snap.id, ...snap.data() };
+        } catch {}
+      }
+      if (!t) { showStatusAlert("error", "Không tìm thấy lệnh nạp", `Không tìm thấy lệnh #${topupId}.`); return; }
+      const memo = sanitizeId(t.memo || t.id);
       const qrUrl = buildVietQrImageUrl(t.amount, memo);
       openModalDialog(`
         <div class="flex items-center justify-between">
@@ -2877,7 +2882,7 @@
     async function toggleProductHidden(id) {
       const p = storeData.products.find(x => x.id === id); if (!p) return;
       await runExclusive("toggle-product", async () => {
-        await callStoreApi(`/api/admin/products/${encodeURIComponent(id)}/visibility`, { method: "PATCH", body: { hidden: !p.hidden } });
+        await callStoreApi(`/api/admin/products/${encodeURIComponent(id)}/visibility`, { method: "POST", body: { hidden: !p.hidden } });
       }, "Cập nhật thất bại");
     }
 
@@ -2968,9 +2973,12 @@
     async function adminApproveOrderSubmit(e, id) {
       e.preventDefault();
       const fd = new FormData(e.target);
-      const body = { accountId: String(fd.get("accountId") || "").trim() || undefined, accNote: String(fd.get("accNote") || "").trim() };
+      const body = {
+        accountId: String(fd.get("accountId") || "").trim() || undefined,
+        accNote: String(fd.get("accNote") || "").trim()
+      };
       await runExclusive("approve-order", async () => {
-        await callStoreApi(`/api/admin/orders/${encodeURIComponent(id)}/approve`, { method: "POST", body });
+        await callStoreApi(`/api/admin/orders/${encodeURIComponent(id)}/deliver`, { method: "POST", body });
         showStatusAlert("success", "Đã duyệt đơn", `Đơn #${id} hoàn tất.`);
         closeActionModal();
       }, "Duyệt thất bại");
@@ -2994,7 +3002,7 @@
           if (st !== "all" && st !== "pending" && t.status !== st) return false;
           if (!q) return true;
           const u = storeData.users.find(x => x.id === t.uid);
-          return `${t.id || ""} ${t.telco || ""} ${t.serial || ""} ${t.userName || ""} ${u?.name || ""} ${t.uid || ""}`.toLowerCase().includes(q);
+          return `${t.id || ""} ${t.memo || ""} ${t.telco || ""} ${t.serial || ""} ${t.userName || ""} ${u?.name || ""} ${t.uid || ""}`.toLowerCase().includes(q);
         });
 
       return `<div class="space-y-3">
@@ -3156,9 +3164,23 @@
 
     async function handleAdminSaveBalance(e, uid) {
       e.preventDefault();
+      const u = storeData.users.find(x => x.id === uid);
+      const currentBal = Number(u?.balance || 0);
       const balance = Number(new FormData(e.target).get("balance") || 0);
+      const delta = Math.round(balance - currentBal);
+      if (!Number.isSafeInteger(balance) || balance < 0) {
+        showStatusAlert("error", "Số dư không hợp lệ", "Số dư phải là số nguyên không âm.");
+        return;
+      }
+      if (delta === 0) {
+        closeActionModal();
+        return;
+      }
       await runExclusive("save-balance", async () => {
-        await callStoreApi(`/api/admin/users/${encodeURIComponent(uid)}/balance`, { method: "POST", body: { balance } });
+        await callStoreApi(`/api/admin/users/${encodeURIComponent(uid)}/balance`, {
+          method: "POST",
+          body: { uid, balance, delta, reason: "Admin cập nhật số dư" }
+        });
         showStatusAlert("success", "Đã cập nhật", `Số dư mới: ${formatVnd(balance)}.`);
         closeActionModal();
       }, "Cập nhật thất bại");
@@ -3825,38 +3847,42 @@
           const merged = appendMode ? [...existing, ...incoming] : incoming;
           const combinedText = merged.map(item => item.raw || (item.pass ? `${item.user}|${item.pass}` : item.user)).join("\n");
 
-          let savedApi = false;
-          try {
-            if (typeof callStoreApi === "function") {
-              await callStoreApi(`/api/admin/products/${encodeURIComponent(productId)}/stock`, {
-                method: "POST",
-                body: {
-                  accListText: combinedText,
-                  accounts: merged
-                }
-              });
-              savedApi = true;
-            }
-          } catch (apiErr) {
-            console.warn("[frontend-admin-patch] Stock API fallback:", apiErr?.message || apiErr);
+          const prod = (Array.isArray(storeData.products) ? storeData.products : []).find(x => x.id === productId);
+          if (!prod) {
+            throw new Error("Không tìm thấy sản phẩm đích trong danh sách.");
           }
-
-          if (window.FB?.ready && typeof hasAdminAccess === "function" && hasAdminAccess()) {
-            const { db, fns } = window.FB;
-            await fns.updateDoc(fns.doc(db, "products", productId), {
-              keysStock: merged,
-              accListText: combinedText,
-              stockCount: merged.length,
+          if (typeof callStoreApi !== "function") {
+            throw new Error("Thiếu hàm gọi API máy chủ (callStoreApi).");
+          }
+          await callStoreApi("/api/admin/products", {
+            method: "POST",
+            body: {
+              id: productId,
+              code: prod.code || productId,
+              name: prod.name,
+              category: prod.category || "Khác",
+              genre: prod.genre || "",
+              platform: prod.platform || "",
+              price: Number(prod.price || 0),
+              old: Number(prod.old || 0),
+              desc: prod.desc || "",
+              imgs: Array.isArray(prod.imgs) ? prod.imgs : [],
+              accNote: prod.accNote || "",
+              feat: Boolean(prod.feat),
+              flashSale: Boolean(prod.flashSale),
+              vip: Boolean(prod.vip),
+              hidden: Boolean(prod.hidden),
               unlimitedStock: false,
-              status: merged.length > 0 ? "available" : "sold",
-              updatedAt: Date.now()
-            });
-          } else if (!savedApi) {
-            throw new Error("Không thể lưu kho key lên máy chủ.");
-          }
-
+              stockCount: merged.length,
+              accounts: merged.map(item => ({
+                accUser: item.user,
+                accPass: item.pass,
+                accNote: item.accNote || prod.accNote || ""
+              })),
+              accListText: combinedText
+            }
+          });
           patchState.productKeysCache[productId] = merged;
-          await syncProductStockFromKeys(productId, merged);
           logAudit("BATCH_KEYS_SAVE", `Product=${productId}, count=${merged.length}, append=${appendMode}`);
           setPatchStatus("ok", "Admin Patch Active");
           showStatusAlert("success", "Đã cập nhật kho key", `Tổng tồn kho hiện tại: ${merged.length} key/acc.`);
@@ -3884,26 +3910,20 @@
 
         setPatchStatus("busy", "Đang cập nhật số dư...");
         try {
-          let doneApi = false;
-          try {
-            if (typeof callStoreApi === "function") {
-              await callStoreApi(`/api/admin/users/${encodeURIComponent(uid)}/balance`, {
-                method: "POST",
-                body: { balance: nextBal, delta: Number(deltaVnd || 0) }
-              });
-              doneApi = true;
-            }
-          } catch (apiErr) {
-            console.warn("[frontend-admin-patch] Balance API fallback:", apiErr?.message || apiErr);
+          const actualDelta = Math.round(nextBal - currentBal);
+          if (actualDelta === 0) return;
+          if (typeof callStoreApi !== "function") {
+            throw new Error("Thiếu hàm gọi API máy chủ (callStoreApi).");
           }
-
-          if (!doneApi && window.FB?.ready && typeof hasAdminAccess === "function" && hasAdminAccess()) {
-            const { db, fns } = window.FB;
-            await fns.updateDoc(fns.doc(db, "users", uid), {
+          await callStoreApi(`/api/admin/users/${encodeURIComponent(uid)}/balance`, {
+            method: "POST",
+            body: {
+              uid,
               balance: nextBal,
-              updatedAt: Date.now()
-            });
-          }
+              delta: actualDelta,
+              reason: `Admin điều chỉnh nhanh (${actualDelta > 0 ? "+" : ""}${actualDelta}đ)`
+            }
+          });
 
           user.balance = nextBal;
           logAudit("BALANCE_ADJUST", `User=${uid}, delta=${deltaVnd}, newBalance=${nextBal}`);
