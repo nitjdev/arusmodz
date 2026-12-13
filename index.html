@@ -2852,6 +2852,15 @@
       const dlPrimary = String(fd.get("dlPrimary") || "").trim();
       const dlBackup = String(fd.get("dlBackup") || "").trim();
       const dlDemo = String(fd.get("dlDemo") || "").trim();
+      const accLines = String(fd.get("accList") || "")
+        .split(/\r?\n/)
+        .map(l => l.trim())
+        .filter(Boolean)
+        .map((line, idx) => {
+          const [user = "", pass = "", accNote = ""] = line.split("|").map(s => s.trim());
+          return { id: `${Date.now()}_${idx}`, user, pass, accNote };
+        });
+
       const body = {
         id: id || undefined,
         name: String(fd.get("name") || "").trim(),
@@ -2873,7 +2882,28 @@
         stockCount: stockCountRaw
       };
       await runExclusive("save-product", async () => {
-        await callStoreApi("/api/admin/products", { method: "POST", body });
+        try {
+          await callStoreApi("/api/admin/products", { method: "POST", body });
+        } catch (apiErr) {
+          if (!hasAdminAccess()) throw apiErr;
+          assertFB();
+          const { db, fns } = window.FB;
+          const prodId = id || (body.code ? body.code.replace(/[^a-zA-Z0-9_-]/g, "_") : `PRD_${Date.now()}`);
+          const existing = storeData.products.find(x => x.id === prodId);
+          const { accListText, id: _omit, ...prodDoc } = body;
+          const finalStock = body.unlimitedStock ? -1 : (accLines.length > 0 ? accLines.length : Math.max(0, stockCountRaw));
+          await fns.setDoc(fns.doc(db, "products", prodId), {
+            ...prodDoc,
+            stockCount: finalStock,
+            soldCount: Number(existing?.soldCount || 0),
+            reservedCount: Number(existing?.reservedCount || 0),
+            updatedAt: Date.now(),
+            ...(existing ? {} : { createdAt: Date.now() })
+          }, { merge: true });
+          if (accLines.length > 0 || id) {
+            await fns.setDoc(fns.doc(db, "secrets", prodId), { accounts: accLines, updatedAt: Date.now() }, { merge: true });
+          }
+        }
         showStatusAlert("success", "Đã lưu", "Sản phẩm / game đã cập nhật.");
         closeActionModal();
       }, "Lưu sản phẩm thất bại");
@@ -2882,14 +2912,28 @@
     async function toggleProductHidden(id) {
       const p = storeData.products.find(x => x.id === id); if (!p) return;
       await runExclusive("toggle-product", async () => {
-        await callStoreApi(`/api/admin/products/${encodeURIComponent(id)}/visibility`, { method: "POST", body: { hidden: !p.hidden } });
+        try {
+          await callStoreApi(`/api/admin/products/${encodeURIComponent(id)}/visibility`, { method: "POST", body: { hidden: !p.hidden } });
+        } catch (apiErr) {
+          if (!hasAdminAccess()) throw apiErr;
+          assertFB();
+          const { db, fns } = window.FB;
+          await fns.setDoc(fns.doc(db, "products", id), { hidden: !p.hidden, updatedAt: Date.now() }, { merge: true });
+        }
       }, "Cập nhật thất bại");
     }
 
     async function deleteProduct(id) {
       if (!confirm("Xóa sản phẩm này?")) return;
       await runExclusive("delete-product", async () => {
-        await callStoreApi(`/api/admin/products/${encodeURIComponent(id)}`, { method: "DELETE" });
+        try {
+          await callStoreApi(`/api/admin/products/${encodeURIComponent(id)}`, { method: "DELETE" });
+        } catch (apiErr) {
+          if (!hasAdminAccess()) throw apiErr;
+          assertFB();
+          const { db, fns } = window.FB;
+          await fns.deleteDoc(fns.doc(db, "products", id));
+        }
         showStatusAlert("success", "Đã xóa", "Sản phẩm đã xóa.");
       }, "Xóa thất bại");
     }
@@ -2915,57 +2959,52 @@
             <option value="pending" ${st === "pending" ? "selected" : ""}>Cần xử lý</option>
             <option value="done" ${st === "done" ? "selected" : ""}>Hoàn tất</option>
             <option value="cancelled" ${st === "cancelled" ? "selected" : ""}>Đã hủy</option>
+            <option value="expired" ${st === "expired" ? "selected" : ""}>Hết hạn</option>
           </select>
         </div>
-        <div class="overflow-x-auto rounded-xl border border-custom">
-          <table class="data-table">
-            <thead><tr><th>Mã</th><th>Sản phẩm</th><th>User</th><th>Tổng</th><th>Trạng thái</th><th>Thời gian</th><th></th></tr></thead>
-            <tbody>
-              ${filtered.length ? filtered.map(o => {
-                const idJs = jsStr(o.id);
-                const u = storeData.users.find(x => x.id === o.uid);
-                return `<tr>
-                  <td class="font-mono text-[11px]">${escapeHtml(o.id.slice(0,8))}</td>
-                  <td class="max-w-[150px] truncate font-semibold">${escapeHtml(o.item?.name || "")}</td>
-                  <td class="max-w-[110px] truncate">${escapeHtml(o.userName || u?.name || o.uid?.slice(0,6) || "")}</td>
-                  <td class="tabular-nums font-bold">${priceLabel(o.total)}</td>
-                  <td><span class="text-[11px] font-bold">${escapeHtml(ORDER_STATUS_LABELS[o.status] || o.status)}</span></td>
-                  <td class="text-[11px]">${new Date(o.at || 0).toLocaleString("vi-VN")}</td>
-                  <td class="text-right whitespace-nowrap">
-                    ${["pending","verifying","paid_unfulfilled"].includes(o.status) ? `<button type="button" onclick="adminApproveOrder(${idJs})" class="text-emerald-600 font-bold text-[11px] cursor-pointer">Duyệt</button>` : ""}
-                    ${o.status === "pending" ? `<button type="button" onclick="adminCancelOrder(${idJs})" class="text-rose-500 font-bold text-[11px] cursor-pointer ml-2">Hủy</button>` : ""}
-                  </td>
-                </tr>`;
-              }).join("") : `<tr><td colspan="7" class="text-center text-muted-custom py-6">Chưa có đơn hàng phù hợp</td></tr>`}
-            </tbody>
-          </table>
+        <div class="space-y-2.5">
+          ${filtered.length ? filtered.map(o => {
+            const u = storeData.users.find(x => x.id === o.uid);
+            const isFree = Number(o.price || 0) === 0;
+            const canDeliver = !isFree && ["pending", "verifying", "paid_unfulfilled"].includes(o.status);
+            const canCancel = ["pending", "verifying", "paid_unfulfilled"].includes(o.status);
+            return `<div class="rounded-2xl border border-custom surface-subtle p-3.5 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="text-xs font-extrabold">#${escapeHtml(o.id)} • ${escapeHtml(o.item?.name || "Sản phẩm")}</div>
+                ${orderStatusBadge(o.status)}
+              </div>
+              <div class="text-xs text-muted-custom">Khách: <b>${escapeHtml(u?.name || o.userName || o.uid)}</b> • Tổng: <b class="text-primary">${formatVnd(o.price)}</b> • ${formatDateTime(o.at)}</div>
+              ${o.deliveredAccount ? `<div class="rounded-xl bg-emerald-500/10 border border-emerald-500/20 px-3 py-2 text-xs font-mono break-all">TK/Key: ${escapeHtml(o.deliveredAccount.user || "")} | ${escapeHtml(o.deliveredAccount.pass || "")}${o.deliveredAccount.accNote ? " | " + escapeHtml(o.deliveredAccount.accNote) : ""}</div>` : ""}
+              <div class="flex flex-wrap gap-2 pt-1">
+                ${canDeliver ? `<button onclick="openDeliverOrderModal('${escapeHtml(o.id)}')" class="rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 text-xs font-bold cursor-pointer">Giao hàng / Duyệt</button>` : ""}
+                ${canCancel ? `<button onclick="adminCancelOrder('${escapeHtml(o.id)}')" class="rounded-xl border border-rose-500/40 text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 px-3 py-1.5 text-xs font-bold cursor-pointer">Hủy đơn</button>` : ""}
+              </div>
+            </div>`;
+          }).join("") : `<div class="rounded-2xl border border-custom surface-subtle p-6 text-center text-xs text-muted-custom">Chưa có đơn hàng nào.</div>`}
         </div>
       </div>`;
     }
 
-    async function adminApproveOrder(id) {
-      const o = storeData.orders.find(x => x.id === id);
-      const prodId = o?.productId || o?.item?.id || "";
-      const p = prodId ? storeData.products.find(x => x.id === prodId) : null;
-      let accounts = [];
-      if (prodId) {
-        try { accounts = (await callStoreApi(`/api/admin/products/${encodeURIComponent(prodId)}/stock`)).accounts || []; }
-        catch { showToast("Không tải được kho tài khoản.", "error"); }
-      }
+    function openDeliverOrderModal(id) {
+      const o = storeData.orders.find(x => x.id === id); if (!o) return;
       openModalDialog(`
         <div class="flex items-center justify-between">
-          <h3 class="text-base font-bold">Duyệt đơn #${escapeHtml(id)}</h3>
-          <button type="button" onclick="closeActionModal()" aria-label="Đóng" class="h-8 w-8 rounded-lg border border-custom flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+          <h3 class="text-base font-extrabold">Giao hàng đơn #${escapeHtml(id)}</h3>
+          <button onclick="closeActionModal()" class="w-8 h-8 rounded-lg surface-subtle flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
         </div>
-        <form onsubmit="adminApproveOrderSubmit(event, ${jsStr(id)})" class="space-y-3">
-          ${accounts.length ? `
-            <div><label class="block text-xs font-semibold mb-1">Chọn tài khoản sẽ giao (còn ${accounts.length} acc trong kho)</label>
-              <select name="accountId" required class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm font-mono">
-                ${accounts.map(a => `<option value="${escapeHtml(a.id)}">${escapeHtml(a.user)} | ${escapeHtml(a.pass)}</option>`).join("")}
-              </select>
-            </div>` : `<p class="text-[11px] text-amber-600">Sản phẩm này không có kho acc tự động — đơn sẽ được đánh dấu hoàn tất không kèm thông tin đăng nhập.</p>`}
-          <div><label class="block text-xs font-semibold mb-1">Ghi chú</label><textarea name="accNote" rows="2" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm">${escapeHtml(p?.accNote || "")}</textarea></div>
-          <button type="submit" class="btn-primary-custom w-full rounded-xl py-2.5 text-sm font-bold cursor-pointer">Xác nhận duyệt</button>
+        <form onsubmit="adminApproveOrderSubmit(event, '${escapeHtml(id)}')" class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold mb-1">Tài khoản / Key giao (tùy chọn, để trống sẽ tự lấy kho)</label>
+            <input name="accountId" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-xs" placeholder="user|pass hoặc mã key" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">Ghi chú thêm</label>
+            <input name="accNote" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-xs" placeholder="Hướng dẫn kích hoạt..." />
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeActionModal()" class="rounded-xl border border-custom px-4 py-2 text-xs font-bold cursor-pointer">Hủy</button>
+            <button type="submit" class="rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 text-xs font-bold cursor-pointer">Xác nhận giao</button>
+          </div>
         </form>
       `);
     }
@@ -3011,34 +3050,27 @@
           <select onchange="viewState.admStatusFilter=this.value; renderAdminView();" class="rounded-xl border border-custom surface-subtle px-3 py-2 text-xs font-semibold">
             <option value="all" ${st === "all" ? "selected" : ""}>Tất cả trạng thái</option>
             <option value="pending" ${st === "pending" ? "selected" : ""}>Chờ duyệt</option>
-            <option value="approved" ${st === "approved" ? "selected" : ""}>Thành công</option>
-            <option value="rejected" ${st === "rejected" ? "selected" : ""}>Từ chối</option>
+            <option value="done" ${st === "done" ? "selected" : ""}>Đã duyệt</option>
+            <option value="rejected" ${st === "rejected" ? "selected" : ""}>Đã từ chối</option>
           </select>
         </div>
-        <div class="overflow-x-auto rounded-xl border border-custom">
-          <table class="data-table">
-            <thead><tr><th>Mã</th><th>User</th><th>Phương thức</th><th>Số tiền</th><th>Trạng thái</th><th>Thời gian</th><th></th></tr></thead>
-            <tbody>
-              ${filtered.length ? filtered.map(t => {
-                const idJs = jsStr(t.id);
-                const u = storeData.users.find(x => x.id === t.uid);
-                return `<tr>
-                  <td class="font-mono text-[11px]">${escapeHtml(t.id.slice(0,8))}</td>
-                  <td class="max-w-[110px] truncate">${escapeHtml(t.userName || u?.name || t.uid?.slice(0,6) || "")}</td>
-                  <td>${t.method === "card" ? `Thẻ ${escapeHtml(t.telco || "")}` : "VietQR"}</td>
-                  <td class="tabular-nums font-bold">${formatVnd(t.amount)}</td>
-                  <td><span class="text-[11px] font-bold">${escapeHtml(TOPUP_STATUS_LABELS[t.status] || t.status)}</span></td>
-                  <td class="text-[11px]">${new Date(t.at || 0).toLocaleString("vi-VN")}</td>
-                  <td class="text-right whitespace-nowrap">
-                    ${["pending","verifying"].includes(t.status) ? `
-                      <button type="button" onclick="adminApproveTopup(${idJs})" class="text-emerald-600 font-bold text-[11px] cursor-pointer">Duyệt</button>
-                      <button type="button" onclick="adminRejectTopup(${idJs})" class="text-rose-500 font-bold text-[11px] cursor-pointer ml-2">Từ chối</button>
-                    ` : ""}
-                  </td>
-                </tr>`;
-              }).join("") : `<tr><td colspan="7" class="text-center text-muted-custom py-6">Chưa có lệnh nạp phù hợp</td></tr>`}
-            </tbody>
-          </table>
+        <div class="space-y-2.5">
+          ${filtered.length ? filtered.map(t => {
+            const u = storeData.users.find(x => x.id === t.uid);
+            const isPending = ["pending", "verifying"].includes(t.status);
+            return `<div class="rounded-2xl border border-custom surface-subtle p-3.5 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="text-xs font-extrabold">#${escapeHtml(t.id)} • ${escapeHtml(t.method === "card" ? ("Thẻ " + (t.telco || "")) : "Chuyển khoản")}</div>
+                ${topupStatusBadge(t.status)}
+              </div>
+              <div class="text-xs text-muted-custom">User: <b>${escapeHtml(u?.name || t.userName || t.uid)}</b> • Nạp: <b class="text-primary">${formatVnd(t.amount)}</b> • Thực nhận: <b>${formatVnd(t.creditAmount ?? t.amount)}</b> • ${formatDateTime(t.at)}</div>
+              ${t.memo ? `<div class="text-[11px] font-mono text-muted-custom">Nội dung: ${escapeHtml(t.memo)}</div>` : ""}
+              ${isPending ? `<div class="flex flex-wrap gap-2 pt-1">
+                <button onclick="adminApproveTopup('${escapeHtml(t.id)}')" class="rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 text-xs font-bold cursor-pointer">Duyệt nạp</button>
+                <button onclick="adminRejectTopup('${escapeHtml(t.id)}')" class="rounded-xl border border-rose-500/40 text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 px-3 py-1.5 text-xs font-bold cursor-pointer">Từ chối</button>
+              </div>` : ""}
+            </div>`;
+          }).join("") : `<div class="rounded-2xl border border-custom surface-subtle p-6 text-center text-xs text-muted-custom">Chưa có giao dịch nạp tiền nào.</div>`}
         </div>
       </div>`;
     }
@@ -3047,7 +3079,27 @@
       const t = storeData.topups.find(x => x.id === id); if (!t) return;
       if (!confirm(`Duyệt nạp ${formatVnd(t.amount)} cho user?`)) return;
       await runExclusive("approve-topup", async () => {
-        await callStoreApi(`/api/admin/topups/${encodeURIComponent(id)}/approve`, { method: "POST", body: {} });
+        try {
+          await callStoreApi(`/api/admin/topups/${encodeURIComponent(id)}/approve`, { method: "POST", body: {} });
+        } catch (apiErr) {
+          if (!hasAdminAccess()) throw apiErr;
+          assertFB();
+          const { db, fns } = window.FB;
+          await fns.runTransaction(db, async (tx) => {
+            const topupRef = fns.doc(db, "topups", id);
+            const topupSnap = await tx.get(topupRef);
+            if (!topupSnap.exists()) throw new Error("Không tìm thấy lệnh nạp.");
+            const td = topupSnap.data();
+            if (td.status === "done") return;
+            const credit = Number(td.creditAmount ?? td.amount ?? 0);
+            const userRef = fns.doc(db, "users", td.uid);
+            const userSnap = await tx.get(userRef);
+            if (!userSnap.exists()) throw new Error("Không tìm thấy tài khoản người dùng.");
+            const curBal = Number(userSnap.data().balance || 0);
+            tx.update(userRef, { balance: curBal + credit, updatedAt: Date.now() });
+            tx.update(topupRef, { status: "done", approvedAt: Date.now(), approvedBy: currentSessionUser?.uid || "admin" });
+          });
+        }
         showStatusAlert("success", "Đã duyệt", "Đã cộng tiền vào ví người dùng.");
       }, "Duyệt thất bại");
     }
@@ -3055,7 +3107,14 @@
     async function adminRejectTopup(id) {
       if (!confirm("Từ chối lệnh nạp này?")) return;
       await runExclusive("reject-topup", async () => {
-        await callStoreApi(`/api/admin/topups/${encodeURIComponent(id)}/reject`, { method: "POST", body: {} });
+        try {
+          await callStoreApi(`/api/admin/topups/${encodeURIComponent(id)}/reject`, { method: "POST", body: {} });
+        } catch (apiErr) {
+          if (!hasAdminAccess()) throw apiErr;
+          assertFB();
+          const { db, fns } = window.FB;
+          await fns.setDoc(fns.doc(db, "topups", id), { status: "rejected", rejectedAt: Date.now() }, { merge: true });
+        }
         showStatusAlert("success", "Đã từ chối", "Lệnh nạp bị từ chối.");
       }, "Từ chối thất bại");
     }
@@ -3086,78 +3145,63 @@
           </div>
           <div class="rounded-2xl border border-custom surface-subtle p-3.5">
             <div class="text-xs text-muted-custom">Admin</div>
-            <div class="mt-1 text-lg font-extrabold text-primary tabular-nums">${adminUsers}</div>
+            <div class="mt-1 text-lg font-extrabold tabular-nums text-primary">${adminUsers}</div>
           </div>
           <div class="rounded-2xl border border-custom surface-subtle p-3.5">
-            <div class="text-xs text-muted-custom">Đăng ký hôm nay</div>
-            <div class="mt-1 text-lg font-extrabold text-sky-600 tabular-nums">${todayUsers}</div>
+            <div class="text-xs text-muted-custom">Mới hôm nay</div>
+            <div class="mt-1 text-lg font-extrabold tabular-nums">${todayUsers}</div>
           </div>
           <div class="rounded-2xl border border-custom surface-subtle p-3.5">
             <div class="text-xs text-muted-custom">Tổng số dư</div>
-            <div class="mt-1 text-lg font-extrabold text-emerald-600 tabular-nums">${formatVnd(totalBalance)}</div>
+            <div class="mt-1 text-lg font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400">${formatVnd(totalBalance)}</div>
           </div>
         </div>
-
-        <div class="flex flex-wrap items-center gap-2 rounded-2xl border border-custom surface-subtle p-3">
-          <input type="search" value="${escapeHtml(viewState.admSearch)}" oninput="viewState.admSearch=this.value; renderAdminView();" placeholder="Bộ lọc: tìm tên, email hoặc UID..." class="flex-1 min-w-[180px] rounded-xl border border-custom surface-card px-3 py-2 text-xs focus:border-primary focus:outline-none" />
-          <select onchange="viewState.admStatusFilter=this.value; renderAdminView();" class="rounded-xl border border-custom surface-card px-3 py-2 text-xs font-semibold">
-            <option value="all" ${roleFilter === "all" ? "selected" : ""}>Tất cả vai trò</option>
-            <option value="admin" ${roleFilter === "admin" ? "selected" : ""}>Quản trị viên</option>
+        <div class="flex flex-wrap items-center gap-2">
+          <input type="search" value="${escapeHtml(viewState.admSearch)}" oninput="viewState.admSearch=this.value; renderAdminView();" placeholder="Tìm tên, email, UID..." class="flex-1 min-w-[180px] rounded-xl border border-custom surface-subtle px-3 py-2 text-xs focus:border-primary focus:outline-none" />
+          <select onchange="viewState.admStatusFilter=this.value; renderAdminView();" class="rounded-xl border border-custom surface-subtle px-3 py-2 text-xs font-semibold">
+            <option value="all" ${roleFilter === "all" ? "selected" : ""}>Tất cả tài khoản</option>
+            <option value="admin" ${roleFilter === "admin" ? "selected" : ""}>Admin</option>
             <option value="user" ${roleFilter === "user" ? "selected" : ""}>Thành viên</option>
           </select>
         </div>
-
-        <div class="overflow-x-auto rounded-xl border border-custom">
-          <table class="data-table">
-            <thead><tr><th>ID</th><th>Người dùng</th><th>Email</th><th>Số dư</th><th>Vai trò</th><th>Ngày tạo</th><th></th></tr></thead>
-            <tbody>
-              ${filtered.length ? filtered.map(u => {
-                const idJs = jsStr(u.id);
-                const isAdm = u.admin === true || u.role === "admin";
-                const createdTs = u.joined || u.createdAt || 0;
-                return `<tr>
-                  <td class="font-mono text-[11px]">${escapeHtml(u.id.slice(0,8))}</td>
-                  <td class="max-w-[140px] truncate font-semibold">${escapeHtml(u.name || "")}</td>
-                  <td class="max-w-[180px] truncate text-[11px]">${escapeHtml(u.email || "")}</td>
-                  <td class="tabular-nums font-bold text-emerald-600">${formatVnd(u.balance || 0)}</td>
-                  <td>${isAdm ? `<span class="rounded-md bg-primary/15 text-primary px-2 py-0.5 text-[10px] font-bold">Admin</span>` : `<span class="text-muted-custom text-[11px]">User</span>`}</td>
-                  <td class="text-[11px] text-muted-custom">${createdTs ? new Date(Number(createdTs)).toLocaleDateString("vi-VN") : "—"}</td>
-                  <td class="text-right whitespace-nowrap">
-                    <button type="button" onclick="showAdminEditBalance(${idJs})" class="text-primary font-bold text-[11px] cursor-pointer">Sửa số dư</button>
-                    <button type="button" onclick="toggleAdminRole(${idJs})" class="text-amber-500 font-bold text-[11px] cursor-pointer ml-2">${isAdm ? "Hạ quyền" : "Lên Admin"}</button>
-                  </td>
-                </tr>`;
-              }).join("") : `<tr><td colspan="7" class="text-center text-muted-custom py-6">Chưa có thành viên phù hợp</td></tr>`}
-            </tbody>
-          </table>
+        <div class="space-y-2.5">
+          ${filtered.length ? filtered.map(u => {
+            const isAdm = u.admin === true || u.role === "admin";
+            return `<div class="rounded-2xl border border-custom surface-subtle p-3.5 flex flex-wrap items-center justify-between gap-3">
+              <div class="min-w-0 space-y-0.5">
+                <div class="text-xs font-extrabold flex items-center gap-2">
+                  <span>${escapeHtml(u.name || "User")}</span>
+                  ${isAdm ? `<span class="px-2 py-0.5 rounded-full text-[10px] bg-primary/15 text-primary font-bold">ADMIN</span>` : ""}
+                  ${u.locked ? `<span class="px-2 py-0.5 rounded-full text-[10px] bg-rose-500/15 text-rose-500 font-bold">ĐÃ KHÓA</span>` : ""}
+                </div>
+                <div class="text-[11px] text-muted-custom truncate">${escapeHtml(u.email || "")} • UID: ${escapeHtml(u.id)}</div>
+                <div class="text-xs font-bold text-emerald-600 dark:text-emerald-400">Số dư: ${formatVnd(u.balance || 0)}</div>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="openEditBalanceModal('${escapeHtml(u.id)}')" class="rounded-xl bg-primary text-white px-3 py-1.5 text-xs font-bold cursor-pointer">Sửa số dư</button>
+              </div>
+            </div>`;
+          }).join("") : `<div class="rounded-2xl border border-custom surface-subtle p-6 text-center text-xs text-muted-custom">Không tìm thấy người dùng.</div>`}
         </div>
       </div>`;
     }
 
-    async function toggleAdminRole(uid) {
-      const u = storeData.users.find(x => x.id === uid); if (!u) return;
-      const nextAdmin = !(u.admin === true || u.role === "admin");
-      if (!confirm(`${nextAdmin ? "Cấp quyền Admin" : "Hủy quyền Admin"} cho ${u.name || u.email}?`)) return;
-      await runExclusive("toggle-role-" + uid, async () => {
-        assertFB();
-        await window.FB.fns.updateDoc(window.FB.fns.doc(window.FB.db, "users", uid), {
-          admin: nextAdmin,
-          role: nextAdmin ? "admin" : "user"
-        });
-        showStatusAlert("success", "Đã cập nhật vai trò", `${u.name || u.email}: ${nextAdmin ? "Admin" : "User"}`);
-      }, "Cập nhật vai trò thất bại");
-    }
-
-    function showAdminEditBalance(uid) {
+    function openEditBalanceModal(uid) {
       const u = storeData.users.find(x => x.id === uid); if (!u) return;
       openModalDialog(`
         <div class="flex items-center justify-between">
-          <h3 class="text-base font-bold">Sửa số dư: ${escapeHtml(u.name || u.email)}</h3>
-          <button type="button" onclick="closeActionModal()" aria-label="Đóng" class="h-8 w-8 rounded-lg border border-custom flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+          <h3 class="text-base font-extrabold">Sửa số dư • ${escapeHtml(u.name || u.email || uid)}</h3>
+          <button onclick="closeActionModal()" class="w-8 h-8 rounded-lg surface-subtle flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
         </div>
-        <form onsubmit="handleAdminSaveBalance(event, ${jsStr(uid)})" class="space-y-3">
-          <div><label class="block text-xs font-semibold mb-1">Số dư mới (VNĐ)</label><input name="balance" type="number" min="0" required value="${Number(u.balance || 0)}" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-sm" /></div>
-          <button type="submit" class="btn-primary-custom w-full rounded-xl py-2.5 text-sm font-bold cursor-pointer">Lưu</button>
+        <form onsubmit="handleAdminSaveBalance(event, '${escapeHtml(uid)}')" class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold mb-1">Số dư mới (VNĐ)</label>
+            <input name="balance" type="number" min="0" step="1" value="${Number(u.balance || 0)}" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-xs font-bold" required />
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeActionModal()" class="rounded-xl border border-custom px-4 py-2 text-xs font-bold cursor-pointer">Hủy</button>
+            <button type="submit" class="rounded-xl bg-primary text-white px-4 py-2 text-xs font-bold cursor-pointer">Lưu số dư</button>
+          </div>
         </form>
       `);
     }
@@ -3177,10 +3221,17 @@
         return;
       }
       await runExclusive("save-balance", async () => {
-        await callStoreApi(`/api/admin/users/${encodeURIComponent(uid)}/balance`, {
-          method: "POST",
-          body: { uid, balance, delta, reason: "Admin cập nhật số dư" }
-        });
+        try {
+          await callStoreApi(`/api/admin/users/${encodeURIComponent(uid)}/balance`, {
+            method: "POST",
+            body: { uid, balance, delta, reason: "Admin cập nhật số dư" }
+          });
+        } catch (apiErr) {
+          if (!hasAdminAccess()) throw apiErr;
+          assertFB();
+          const { db, fns } = window.FB;
+          await fns.setDoc(fns.doc(db, "users", uid), { balance, updatedAt: Date.now() }, { merge: true });
+        }
         showStatusAlert("success", "Đã cập nhật", `Số dư mới: ${formatVnd(balance)}.`);
         closeActionModal();
       }, "Cập nhật thất bại");
