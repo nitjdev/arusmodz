@@ -1895,6 +1895,62 @@
       }, "Tạo đơn thất bại");
     }
 
+    function extractOrderDownloadLinks(order) {
+      const prodId = order?.item?.productId || order?.productId || order?.item?.id || "";
+      const prod = storeData.products.find(p => p.id === prodId || (order?.item?.code && p.code === order.item.code));
+      const rawList = [
+        ...(Array.isArray(order?.downloadLinks) ? order.downloadLinks : []),
+        ...(Array.isArray(order?.item?.downloadLinks) ? order.item.downloadLinks : []),
+        ...(Array.isArray(prod?.downloadLinks) ? prod.downloadLinks : [])
+      ];
+
+      const links = [];
+      const pushLink = (label, url) => {
+        const clean = safeUrl(url, "");
+        if (!clean) return;
+        if (!links.some(x => x.url === clean)) links.push({ label, url: clean });
+      };
+
+      rawList.forEach(item => {
+        if (!item) return;
+        if (typeof item === "string") {
+          pushLink("Link tải", item);
+        } else {
+          pushLink(item.label || "Link tải chính", item.url || item.link || item.downloadUrl);
+          pushLink("Link dự phòng", item.backupUrl || item.backup);
+          pushLink("Link demo", item.demoUrl || item.demo);
+        }
+      });
+
+      pushLink("Link tải chính", order?.downloadUrl || order?.item?.downloadUrl || prod?.downloadUrl);
+      pushLink("Link dự phòng", order?.backupUrl || order?.item?.backupUrl || prod?.backupUrl);
+      pushLink("Link demo", order?.demoUrl || order?.item?.demoUrl || prod?.demoUrl);
+
+      return links;
+    }
+
+    function normalizeOrderSecret(order) {
+      const src = order?.secret || order?.deliveredAccount || order?.account || null;
+      if (!src) return null;
+      if (typeof src === "string") {
+        const parts = src.split("|").map(s => s.trim());
+        return {
+          accUser: parts[0] || "",
+          accPass: parts.slice(1).join("|") || "",
+          accNote: order?.accNote || order?.item?.accNote || ""
+        };
+      }
+      const rawLine = String(src.raw || src.key || src.code || src.text || "").trim();
+      const splitParts = (!src.user && !src.accUser && rawLine.includes("|"))
+        ? rawLine.split("|").map(s => s.trim())
+        : [];
+      return {
+        accUser: String(src.accUser ?? src.user ?? src.username ?? splitParts[0] ?? rawLine).trim(),
+        accPass: String(src.accPass ?? src.pass ?? src.password ?? splitParts.slice(1).join("|") ?? "").trim(),
+        accNote: String(src.accNote ?? src.note ?? order?.accNote ?? order?.item?.accNote ?? "").trim()
+      };
+    }
+
     async function showOrderDetail(orderId) {
       let order = storeData.orders.find(o => o.id === orderId);
       if (!order && window.FB?.ready) {
@@ -1904,7 +1960,11 @@
       if (!order || !u || (order.uid !== u.id && !hasAdminAccess())) { showStatusAlert("error", "Không có quyền", "Không thể xem đơn này."); return; }
       const memo = sanitizeId(order.paymentMemo || order.id);
       const qrUrl = order.payMethod === "bank" && order.status === "pending" ? buildVietQrImageUrl(order.total, memo) : "";
-      const hasSecret = order.status === "done" && order.secret && (order.secret.accUser || order.secret.accPass || order.secret.accNote);
+      const isDeliveredStatus = ["done", "paid", "completed", "paid_unfulfilled"].includes(order.status);
+      const downloadLinks = isDeliveredStatus ? extractOrderDownloadLinks(order) : [];
+      const secret = isDeliveredStatus ? normalizeOrderSecret(order) : null;
+      const hasSecret = !!(secret && (secret.accUser || secret.accPass || secret.accNote));
+      const hasDownloads = downloadLinks.length > 0;
       openModalDialog(`
         <div class="flex items-center justify-between gap-2">
           <h3 class="text-base font-bold">Đơn hàng #${escapeHtml(order.id)}</h3>
@@ -1928,14 +1988,30 @@
               <div>Nội dung: <strong class="text-emerald-600">${escapeHtml(memo)}</strong> <button type="button" onclick="copyText(${jsStr(memo)})" class="ml-1 text-primary font-bold cursor-pointer">[Copy]</button></div>
             </div>
           </div>` : ""}
+        ${hasDownloads ? `
+          <div class="rounded-xl border border-sky-500/40 bg-sky-500/5 p-3.5 text-xs space-y-2">
+            <div class="font-bold text-primary"><i class="fa-solid fa-download mr-1"></i> LINK TẢI SẢN PHẨM:</div>
+            <div class="flex flex-wrap gap-2">
+              ${downloadLinks.map(dl => `
+                <a href="${escapeHtml(dl.url)}" target="_blank" rel="noopener noreferrer" class="btn-primary-custom inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold">
+                  <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                  <span>${escapeHtml(dl.label)}</span>
+                </a>
+              `).join("")}
+            </div>
+          </div>` : ""}
         ${hasSecret ? `
           <div class="rounded-xl border border-dashed border-emerald-500 surface-subtle p-3.5 font-mono text-xs space-y-1.5">
-            <div class="font-bold text-emerald-600">THÔNG TIN ĐÃ GIAO:</div>
-            ${order.secret.accUser ? `<div class="flex items-center justify-between gap-2"><span>TK: <b>${escapeHtml(order.secret.accUser)}</b></span><button type="button" onclick="copyText(${jsStr(order.secret.accUser)})" class="text-primary font-sans font-bold cursor-pointer">[Copy]</button></div>` : ""}
-            ${order.secret.accPass ? `<div class="flex items-center justify-between gap-2"><span>MK: <b>${escapeHtml(order.secret.accPass)}</b></span><button type="button" onclick="copyText(${jsStr(order.secret.accPass)})" class="text-primary font-sans font-bold cursor-pointer">[Copy]</button></div>` : ""}
-            ${order.secret.accNote ? `<div class="text-muted-custom">Ghi chú: ${escapeHtml(order.secret.accNote)}</div>` : ""}
-          </div>` : order.status !== "done" ? `
-          <div class="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs">Thông tin TK/key sẽ hiển thị khi đơn <strong>Hoàn tất</strong>.</div>` : ""}
+            <div class="font-bold text-emerald-600">KEY / TÀI KHOẢN ĐÃ GIAO:</div>
+            ${secret.accUser ? `<div class="flex items-center justify-between gap-2"><span>TK / Key: <b>${escapeHtml(secret.accUser)}</b></span><button type="button" onclick="copyText(${jsStr(secret.accUser)})" class="text-primary font-sans font-bold cursor-pointer">[Copy]</button></div>` : ""}
+            ${secret.accPass ? `<div class="flex items-center justify-between gap-2"><span>MK: <b>${escapeHtml(secret.accPass)}</b></span><button type="button" onclick="copyText(${jsStr(secret.accPass)})" class="text-primary font-sans font-bold cursor-pointer">[Copy]</button></div>` : ""}
+            ${secret.accNote ? `<div class="text-muted-custom font-sans">Ghi chú: ${escapeHtml(secret.accNote)}</div>` : ""}
+          </div>` : ""}
+        ${!isDeliveredStatus ? `
+          <div class="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs">Link tải và thông tin TK/key sẽ hiển thị khi đơn <strong>Hoàn tất</strong>.</div>
+        ` : (!hasDownloads && !hasSecret) ? `
+          <div class="rounded-xl border border-custom surface-subtle p-3 text-xs text-muted-custom">Đơn hàng đã hoàn tất (sản phẩm không đính kèm link tải hoặc key/tài khoản tự động).</div>
+        ` : ""}
         ${order.status === "pending" ? `<div class="flex justify-end"><button type="button" onclick="userCancelOrder(${jsStr(order.id)})" class="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2 text-xs font-bold text-rose-600 cursor-pointer">Hủy đơn</button></div>` : ""}
       `);
     }
@@ -3037,9 +3113,9 @@
             return `<div class="rounded-2xl border border-custom surface-subtle p-3.5 space-y-2">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="text-xs font-extrabold">#${escapeHtml(o.id)} • ${escapeHtml(o.item?.name || "Sản phẩm")}</div>
-                ${orderStatusBadge(o.status)}
+                <span class="rounded-lg px-2 py-0.5 text-[11px] font-bold bg-sky-500/15 text-primary">${escapeHtml(ORDER_STATUS_LABELS[o.status] || o.status)}</span>
               </div>
-              <div class="text-xs text-muted-custom">Khách: <b>${escapeHtml(u?.name || o.userName || o.uid)}</b> • Tổng: <b class="text-primary">${formatVnd(o.price)}</b> • ${formatDateTime(o.at)}</div>
+              <div class="text-xs text-muted-custom">Khách: <b>${escapeHtml(u?.name || o.userName || o.uid)}</b> • Tổng: <b class="text-primary">${formatVnd(o.price ?? o.total)}</b> • ${new Date(o.at || 0).toLocaleString("vi-VN")}</div>
               ${o.deliveredAccount ? `<div class="rounded-xl bg-emerald-500/10 border border-emerald-500/20 px-3 py-2 text-xs font-mono break-all">TK/Key: ${escapeHtml(o.deliveredAccount.user || "")} | ${escapeHtml(o.deliveredAccount.pass || "")}${o.deliveredAccount.accNote ? " | " + escapeHtml(o.deliveredAccount.accNote) : ""}</div>` : ""}
               <div class="flex flex-wrap gap-2 pt-1">
                 ${canDeliver ? `<button onclick="openDeliverOrderModal('${escapeHtml(o.id)}')" class="rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 text-xs font-bold cursor-pointer">Giao hàng / Duyệt</button>` : ""}
@@ -3127,9 +3203,9 @@
             return `<div class="rounded-2xl border border-custom surface-subtle p-3.5 space-y-2">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="text-xs font-extrabold">#${escapeHtml(t.id)} • ${escapeHtml(t.method === "card" ? ("Thẻ " + (t.telco || "")) : "Chuyển khoản")}</div>
-                ${topupStatusBadge(t.status)}
+                <span class="rounded-lg px-2 py-0.5 text-[11px] font-bold bg-sky-500/15 text-primary">${escapeHtml(TOPUP_STATUS_LABELS[t.status] || t.status)}</span>
               </div>
-              <div class="text-xs text-muted-custom">User: <b>${escapeHtml(u?.name || t.userName || t.uid)}</b> • Nạp: <b class="text-primary">${formatVnd(t.amount)}</b> • Thực nhận: <b>${formatVnd(t.creditAmount ?? t.amount)}</b> • ${formatDateTime(t.at)}</div>
+              <div class="text-xs text-muted-custom">User: <b>${escapeHtml(u?.name || t.userName || t.uid)}</b> • Nạp: <b class="text-primary">${formatVnd(t.amount)}</b> • Thực nhận: <b>${formatVnd(t.creditAmount ?? t.amount)}</b> • ${new Date(t.at || 0).toLocaleString("vi-VN")}</div>
               ${t.memo ? `<div class="text-[11px] font-mono text-muted-custom">Nội dung: ${escapeHtml(t.memo)}</div>` : ""}
               ${isPending ? `<div class="flex flex-wrap gap-2 pt-1">
                 <button onclick="adminApproveTopup('${escapeHtml(t.id)}')" class="rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 text-xs font-bold cursor-pointer">Duyệt nạp</button>
@@ -3151,23 +3227,20 @@
           if (!hasAdminAccess()) throw apiErr;
           assertFB();
           const { db, fns } = window.FB;
+          const credit = Number(t.creditAmount ?? t.amount ?? 0);
           await fns.runTransaction(db, async (tx) => {
             const topupRef = fns.doc(db, "topups", id);
+            const userRef = fns.doc(db, "users", t.uid);
             const topupSnap = await tx.get(topupRef);
             if (!topupSnap.exists()) throw new Error("Không tìm thấy lệnh nạp.");
-            const td = topupSnap.data();
-            if (td.status === "done") return;
-            const credit = Number(td.creditAmount ?? td.amount ?? 0);
-            const userRef = fns.doc(db, "users", td.uid);
-            const userSnap = await tx.get(userRef);
-            if (!userSnap.exists()) throw new Error("Không tìm thấy tài khoản người dùng.");
-            const curBal = Number(userSnap.data().balance || 0);
-            tx.update(userRef, { balance: curBal + credit, updatedAt: Date.now() });
-            tx.update(topupRef, { status: "done", approvedAt: Date.now(), approvedBy: currentSessionUser?.uid || "admin" });
+            const currentTopup = topupSnap.data();
+            if (currentTopup.status === "approved") throw new Error("Lệnh nạp đã được duyệt trước đó.");
+            tx.update(topupRef, { status: "approved", approvedAt: Date.now() });
+            tx.update(userRef, { balance: fns.increment(credit) });
           });
         }
-        showStatusAlert("success", "Đã duyệt", "Đã cộng tiền vào ví người dùng.");
-      }, "Duyệt thất bại");
+        showStatusAlert("success", "Đã duyệt nạp", `Đã cộng ${formatVnd(t.creditAmount ?? t.amount)} vào ví.`);
+      }, "Duyệt nạp thất bại");
     }
 
     async function adminRejectTopup(id) {
@@ -3179,324 +3252,201 @@
           if (!hasAdminAccess()) throw apiErr;
           assertFB();
           const { db, fns } = window.FB;
-          await fns.setDoc(fns.doc(db, "topups", id), { status: "rejected", rejectedAt: Date.now() }, { merge: true });
+          await fns.updateDoc(fns.doc(db, "topups", id), { status: "rejected", rejectedAt: Date.now() });
         }
-        showStatusAlert("success", "Đã từ chối", "Lệnh nạp bị từ chối.");
+        showStatusAlert("success", "Đã từ chối", "Lệnh nạp đã từ chối.");
       }, "Từ chối thất bại");
     }
 
     function adminUsersHtml() {
-      const now = new Date();
       const q = (viewState.admSearch || "").trim().toLowerCase();
-      const roleFilter = viewState.admStatusFilter || "all";
-
-      const totalUsers = storeData.users.length;
-      const adminUsers = storeData.users.filter(u => u.admin === true || u.role === "admin").length;
-      const todayUsers = storeData.users.filter(u => isSameDay(u.joined || u.createdAt, now)).length;
-      const totalBalance = storeData.users.reduce((s, u) => s + Number(u.balance || 0), 0);
-
       const filtered = storeData.users.filter(u => {
-        const isAdm = u.admin === true || u.role === "admin";
-        if (roleFilter === "admin" && !isAdm) return false;
-        if (roleFilter === "user" && isAdm) return false;
         if (!q) return true;
-        return `${u.id || ""} ${u.name || ""} ${u.email || ""}`.toLowerCase().includes(q);
+        return `${u.name || ""} ${u.email || ""} ${u.id || ""}`.toLowerCase().includes(q);
       });
 
-      return `<div class="space-y-4">
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <div class="rounded-2xl border border-custom surface-subtle p-3.5">
-            <div class="text-xs text-muted-custom">Tổng người dùng</div>
-            <div class="mt-1 text-lg font-extrabold tabular-nums">${totalUsers}</div>
-          </div>
-          <div class="rounded-2xl border border-custom surface-subtle p-3.5">
-            <div class="text-xs text-muted-custom">Admin</div>
-            <div class="mt-1 text-lg font-extrabold tabular-nums text-primary">${adminUsers}</div>
-          </div>
-          <div class="rounded-2xl border border-custom surface-subtle p-3.5">
-            <div class="text-xs text-muted-custom">Mới hôm nay</div>
-            <div class="mt-1 text-lg font-extrabold tabular-nums">${todayUsers}</div>
-          </div>
-          <div class="rounded-2xl border border-custom surface-subtle p-3.5">
-            <div class="text-xs text-muted-custom">Tổng số dư</div>
-            <div class="mt-1 text-lg font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400">${formatVnd(totalBalance)}</div>
-          </div>
+      return `<div class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <input type="search" value="${escapeHtml(viewState.admSearch)}" oninput="viewState.admSearch=this.value; renderAdminView();" placeholder="Tìm tên, email, UID người dùng..." class="w-full sm:w-72 rounded-xl border border-custom surface-subtle px-3 py-2 text-xs focus:border-primary focus:outline-none" />
+          <span class="text-xs text-muted-custom">Tổng cộng: <b>${filtered.length}</b> tài khoản</span>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <input type="search" value="${escapeHtml(viewState.admSearch)}" oninput="viewState.admSearch=this.value; renderAdminView();" placeholder="Tìm tên, email, UID..." class="flex-1 min-w-[180px] rounded-xl border border-custom surface-subtle px-3 py-2 text-xs focus:border-primary focus:outline-none" />
-          <select onchange="viewState.admStatusFilter=this.value; renderAdminView();" class="rounded-xl border border-custom surface-subtle px-3 py-2 text-xs font-semibold">
-            <option value="all" ${roleFilter === "all" ? "selected" : ""}>Tất cả tài khoản</option>
-            <option value="admin" ${roleFilter === "admin" ? "selected" : ""}>Admin</option>
-            <option value="user" ${roleFilter === "user" ? "selected" : ""}>Thành viên</option>
-          </select>
-        </div>
-        <div class="space-y-2.5">
-          ${filtered.length ? filtered.map(u => {
-            const isAdm = u.admin === true || u.role === "admin";
-            return `<div class="rounded-2xl border border-custom surface-subtle p-3.5 flex flex-wrap items-center justify-between gap-3">
-              <div class="min-w-0 space-y-0.5">
-                <div class="text-xs font-extrabold flex items-center gap-2">
-                  <span>${escapeHtml(u.name || "User")}</span>
-                  ${isAdm ? `<span class="px-2 py-0.5 rounded-full text-[10px] bg-primary/15 text-primary font-bold">ADMIN</span>` : ""}
-                  ${u.locked ? `<span class="px-2 py-0.5 rounded-full text-[10px] bg-rose-500/15 text-rose-500 font-bold">ĐÃ KHÓA</span>` : ""}
-                </div>
-                <div class="text-[11px] text-muted-custom truncate">${escapeHtml(u.email || "")} • UID: ${escapeHtml(u.id)}</div>
-                <div class="text-xs font-bold text-emerald-600 dark:text-emerald-400">Số dư: ${formatVnd(u.balance || 0)}</div>
-              </div>
-              <div class="flex items-center gap-2">
-                <button onclick="openEditBalanceModal('${escapeHtml(u.id)}')" class="rounded-xl bg-primary text-white px-3 py-1.5 text-xs font-bold cursor-pointer">Sửa số dư</button>
-              </div>
-            </div>`;
-          }).join("") : `<div class="rounded-2xl border border-custom surface-subtle p-6 text-center text-xs text-muted-custom">Không tìm thấy người dùng.</div>`}
+        <div class="overflow-x-auto rounded-xl border border-custom">
+          <table class="data-table">
+            <thead><tr><th>Tên</th><th>Email</th><th>Số dư</th><th>Vai trò</th><th>Trạng thái</th><th></th></tr></thead>
+            <tbody>
+              ${filtered.length ? filtered.map(u => {
+                const isAdm = !!(u.admin || u.role === "admin");
+                const uIdJs = jsStr(u.id);
+                return `<tr>
+                  <td class="font-bold">${escapeHtml(u.name || "User")}</td>
+                  <td class="text-muted-custom">${escapeHtml(u.email || "")}</td>
+                  <td class="font-extrabold text-emerald-600 tabular-nums">${formatVnd(u.balance || 0)}</td>
+                  <td>
+                    <button type="button" onclick="toggleUserAdminRole(${uIdJs})" class="rounded-lg px-2 py-0.5 text-[10px] font-bold cursor-pointer ${isAdm ? "bg-sky-500/20 text-primary" : "surface-subtle border border-custom text-muted-custom"}" title="Bấm để đổi quyền">
+                      ${isAdm ? "Admin" : "User"}
+                    </button>
+                  </td>
+                  <td>
+                    <span class="rounded-lg px-2 py-0.5 text-[10px] font-bold ${u.locked ? "bg-rose-500/15 text-rose-500" : "bg-emerald-500/15 text-emerald-600"}">
+                      ${u.locked ? "Khóa" : "Hoạt động"}
+                    </span>
+                  </td>
+                  <td class="text-right space-x-2 whitespace-nowrap">
+                    <button type="button" onclick="adminAdjustBalance(${uIdJs})" class="text-primary font-bold text-[11px] cursor-pointer">Cộng/Trừ ví</button>
+                    <button type="button" onclick="toggleLockUser(${uIdJs})" class="text-amber-600 font-bold text-[11px] cursor-pointer">${u.locked ? "Mở khóa" : "Khóa"}</button>
+                  </td>
+                </tr>`;
+              }).join("") : `<tr><td colspan="6" class="text-center text-muted-custom py-6">Không tìm thấy người dùng phù hợp.</td></tr>`}
+            </tbody>
+          </table>
         </div>
       </div>`;
     }
 
-    function openEditBalanceModal(uid) {
+    async function toggleUserAdminRole(uid) {
       const u = storeData.users.find(x => x.id === uid); if (!u) return;
-      openModalDialog(`
-        <div class="flex items-center justify-between">
-          <h3 class="text-base font-extrabold">Sửa số dư • ${escapeHtml(u.name || u.email || uid)}</h3>
-          <button onclick="closeActionModal()" class="w-8 h-8 rounded-lg surface-subtle flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
-        </div>
-        <form onsubmit="handleAdminSaveBalance(event, '${escapeHtml(uid)}')" class="space-y-3">
-          <div>
-            <label class="block text-xs font-bold mb-1">Số dư mới (VNĐ)</label>
-            <input name="balance" type="number" min="0" step="1" value="${Number(u.balance || 0)}" class="w-full rounded-xl border border-custom surface-subtle px-3 py-2 text-xs font-bold" required />
-          </div>
-          <div class="flex justify-end gap-2 pt-2">
-            <button type="button" onclick="closeActionModal()" class="rounded-xl border border-custom px-4 py-2 text-xs font-bold cursor-pointer">Hủy</button>
-            <button type="submit" class="rounded-xl bg-primary text-white px-4 py-2 text-xs font-bold cursor-pointer">Lưu số dư</button>
-          </div>
-        </form>
-      `);
-    }
-
-    async function handleAdminSaveBalance(e, uid) {
-      e.preventDefault();
-      const u = storeData.users.find(x => x.id === uid);
-      const currentBal = Number(u?.balance || 0);
-      const balance = Number(new FormData(e.target).get("balance") || 0);
-      const delta = Math.round(balance - currentBal);
-      if (!Number.isSafeInteger(balance) || balance < 0) {
-        showStatusAlert("error", "Số dư không hợp lệ", "Số dư phải là số nguyên không âm.");
-        return;
-      }
-      if (delta === 0) {
-        closeActionModal();
-        return;
-      }
-      await runExclusive("save-balance", async () => {
+      const nextAdmin = !(u.admin || u.role === "admin");
+      if (!confirm(`${nextAdmin ? "Cấp quyền Admin" : "Hạ quyền xuống User"} cho ${u.name || u.email || uid}?`)) return;
+      await runExclusive("role-user-" + uid, async () => {
         try {
-          await callStoreApi(`/api/admin/users/${encodeURIComponent(uid)}/balance`, {
-            method: "POST",
-            body: { uid, balance, delta, reason: "Admin cập nhật số dư" }
-          });
+          await callStoreApi(`/api/admin/users/${encodeURIComponent(uid)}/role`, { method: "POST", body: { admin: nextAdmin, role: nextAdmin ? "admin" : "user" } });
         } catch (apiErr) {
           if (!hasAdminAccess()) throw apiErr;
           assertFB();
           const { db, fns } = window.FB;
-          await fns.setDoc(fns.doc(db, "users", uid), { balance, updatedAt: Date.now() }, { merge: true });
+          await fns.updateDoc(fns.doc(db, "users", uid), { admin: nextAdmin, role: nextAdmin ? "admin" : "user" });
         }
-        showStatusAlert("success", "Đã cập nhật", `Số dư mới: ${formatVnd(balance)}.`);
-        closeActionModal();
+        showStatusAlert("success", "Đã cập nhật quyền", `${u.name || uid} hiện là ${nextAdmin ? "Admin" : "User"}.`);
+      }, "Cập nhật quyền thất bại");
+    }
+
+    async function adminAdjustBalance(uid) {
+      const u = storeData.users.find(x => x.id === uid); if (!u) return;
+      const raw = prompt(`Nhập số tiền cộng/trừ cho ${u.name || u.email || uid} (VD: 50000 hoặc -20000):`);
+      if (raw === null || raw.trim() === "") return;
+      const delta = Number(raw.trim());
+      if (!Number.isSafeInteger(delta) || delta === 0) { showStatusAlert("error", "Số tiền không hợp lệ", "Nhập số nguyên khác 0."); return; }
+      await runExclusive("adj-bal-" + uid, async () => {
+        try {
+          await callStoreApi(`/api/admin/users/${encodeURIComponent(uid)}/balance`, { method: "POST", body: { delta } });
+        } catch (apiErr) {
+          if (!hasAdminAccess()) throw apiErr;
+          assertFB();
+          const { db, fns } = window.FB;
+          await fns.runTransaction(db, async (tx) => {
+            const uRef = fns.doc(db, "users", uid);
+            const snap = await tx.get(uRef);
+            if (!snap.exists()) throw new Error("Không tìm thấy người dùng.");
+            const cur = Number(snap.data().balance || 0);
+            const nextBal = Math.max(0, cur + delta);
+            tx.update(uRef, { balance: nextBal });
+          });
+        }
+        showStatusAlert("success", "Đã cập nhật số dư", `${delta > 0 ? "+" : ""}${formatVnd(delta)} cho ${u.name || uid}.`);
+      }, "Cập nhật số dư thất bại");
+    }
+
+    async function toggleLockUser(uid) {
+      const u = storeData.users.find(x => x.id === uid); if (!u) return;
+      if (!confirm(`${u.locked ? "Mở khóa" : "Khóa"} tài khoản này?`)) return;
+      await runExclusive("lock-user-" + uid, async () => {
+        try {
+          await callStoreApi(`/api/admin/users/${encodeURIComponent(uid)}/lock`, { method: "POST", body: { locked: !u.locked } });
+        } catch (apiErr) {
+          if (!hasAdminAccess()) throw apiErr;
+          assertFB();
+          const { db, fns } = window.FB;
+          await fns.updateDoc(fns.doc(db, "users", uid), { locked: !u.locked });
+        }
+        showStatusAlert("success", "Đã cập nhật", `Tài khoản đã ${u.locked ? "mở khóa" : "khóa"}.`);
       }, "Cập nhật thất bại");
     }
 
-    function bannerRowHtml(b = {}, idx = 0) {
+    function adminSettingsSectionHtml() {
+      const sub = viewState.admSettingsTab || "home";
+      if (sub === "brand") return adminSettingsBrandHtml();
+      if (sub === "payment") return adminSettingsPaymentHtml();
+      if (sub === "ui") return adminSettingsUiHtml();
+      if (sub === "system") return adminSettingsSystemHtml();
+      return adminSettingsHomeHtml();
+    }
+
+    function adminSettingsHomeHtml() {
+      const cfg = storeData.cfg;
+      const banners = getActiveBanners();
       const cats = getConfiguredCategories();
-      const actionVal = b.tab === "topup" ? "__topup__" : (b.category || "");
       return `
-        <div class="adm-banner-row rounded-xl border border-custom surface-card p-3 space-y-2.5" data-banner-row>
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-bold text-primary">Banner #${idx + 1}</span>
-            <button type="button" onclick="removeAdminBannerRow(this)" class="text-[11px] font-bold text-rose-500 hover:underline cursor-pointer"><i class="fa-solid fa-trash mr-1"></i>Xóa</button>
-          </div>
-          <div class="grid sm:grid-cols-12 gap-2.5 items-center">
-            <div class="sm:col-span-3">
-              <img src="${escapeHtml(safeUrl(b.img, DEFAULT_CONFIG.logo))}" alt="Preview" class="aspect-[16/7] w-full rounded-lg object-cover border border-custom surface-subtle" data-banner-preview />
+        <form onsubmit="handleAdminSaveHomeConfig(event)" class="space-y-4">
+          <div class="rounded-2xl border border-custom surface-subtle p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-sm font-bold">Hero &amp; Thông báo trang chủ</div>
+              <span class="text-[11px] font-semibold text-emerald-600"><i class="fa-solid fa-bolt mr-1"></i>Tự động đồng bộ realtime</span>
             </div>
-            <div class="sm:col-span-9 space-y-2">
-              <input type="text" data-banner-img oninput="previewAdminBannerImg(this); syncRealtimeBannersFromDom();" value="${escapeHtml(b.img || "")}" placeholder="Link ảnh banner (https://... hoặc ./assets/...)" required class="w-full rounded-xl border border-custom surface-subtle px-3 py-1.5 text-xs" />
-              <div class="grid sm:grid-cols-2 gap-2">
-                <input type="text" data-banner-title oninput="syncRealtimeBannersFromDom()" value="${escapeHtml(b.title || "")}" placeholder="Tiêu đề / mô tả ngắn (alt)" class="w-full rounded-xl border border-custom surface-subtle px-3 py-1.5 text-xs" />
-                <select data-banner-action onchange="syncRealtimeBannersFromDom()" class="w-full rounded-xl border border-custom surface-subtle px-3 py-1.5 text-xs font-semibold">
-                  <option value="" ${actionVal === "" ? "selected" : ""}>Khi bấm: Xem tất cả sản phẩm</option>
-                  <option value="__topup__" ${actionVal === "__topup__" ? "selected" : ""}>Khi bấm: Mở trang Nạp tiền</option>
-                  ${cats.map(cat => `<option value="${escapeHtml(cat)}" ${actionVal === cat ? "selected" : ""}>Khi bấm: Lọc "${escapeHtml(cat)}"</option>`).join("")}
-                </select>
+            <div class="grid sm:grid-cols-2 gap-3">
+              <div><label class="block text-xs font-semibold mb-1">Tiêu đề Hero (Tiêu đề kho SP)</label><input name="heroTitle" type="text" oninput="queueRealtimeConfigPatch({ heroTitle: this.value })" value="${escapeHtml(cfg.heroTitle || "")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-xs" /></div>
+              <div><label class="block text-xs font-semibold mb-1">Mô tả phụ Hero</label><input name="heroSub" type="text" oninput="queueRealtimeConfigPatch({ heroSub: this.value })" value="${escapeHtml(cfg.heroSub || "")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-xs" /></div>
+            </div>
+            <div class="grid sm:grid-cols-3 gap-3">
+              <div><label class="block text-xs font-semibold mb-1">Hero Template</label><select name="heroTemplate" onchange="queueRealtimeConfigPatch({ heroTemplate: this.value })" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-xs font-semibold"><option value="Split" ${cfg.heroTemplate === "Split" ? "selected" : ""}>Split</option><option value="Centered" ${cfg.heroTemplate === "Centered" ? "selected" : ""}>Centered</option><option value="Minimal" ${cfg.heroTemplate === "Minimal" ? "selected" : ""}>Minimal</option></select></div>
+              <div><label class="block text-xs font-semibold mb-1">Hero Line 1</label><input name="heroLine1" type="text" oninput="queueRealtimeConfigPatch({ heroLine1: this.value })" value="${escapeHtml(cfg.heroLine1 || "")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-xs" /></div>
+              <div><label class="block text-xs font-semibold mb-1">Hero Line 2</label><input name="heroLine2" type="text" oninput="queueRealtimeConfigPatch({ heroLine2: this.value })" value="${escapeHtml(cfg.heroLine2 || "")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-xs" /></div>
+            </div>
+            <div class="grid sm:grid-cols-3 gap-3">
+              <div><label class="block text-xs font-semibold mb-1">Hero Line 3</label><input name="heroLine3" type="text" oninput="queueRealtimeConfigPatch({ heroLine3: this.value })" value="${escapeHtml(cfg.heroLine3 || "")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-xs" /></div>
+              <div><label class="block text-xs font-semibold mb-1">Hero Primary CTA</label><input name="heroBtnPrimary" type="text" oninput="queueRealtimeConfigPatch({ heroBtnPrimary: this.value })" value="${escapeHtml(cfg.heroBtnPrimary || "")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-xs" /></div>
+              <div><label class="block text-xs font-semibold mb-1">Hero Primary Link</label><input name="heroBtnPrimaryLink" type="text" oninput="queueRealtimeConfigPatch({ heroBtnPrimaryLink: this.value })" value="${escapeHtml(cfg.heroBtnPrimaryLink || "")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-xs" /></div>
+            </div>
+            <div class="grid sm:grid-cols-3 gap-3">
+              <div><label class="block text-xs font-semibold mb-1">Hero Secondary CTA</label><input name="heroBtnSecondary" type="text" oninput="queueRealtimeConfigPatch({ heroBtnSecondary: this.value })" value="${escapeHtml(cfg.heroBtnSecondary || "")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-xs" /></div>
+              <div><label class="block text-xs font-semibold mb-1">Hero Secondary Link</label><input name="heroBtnSecondaryLink" type="text" oninput="queueRealtimeConfigPatch({ heroBtnSecondaryLink: this.value })" value="${escapeHtml(cfg.heroBtnSecondaryLink || "")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-xs" /></div>
+              <div><label class="block text-xs font-semibold mb-1">Category Template</label><select name="categoryTemplate" onchange="queueRealtimeConfigPatch({ categoryTemplate: this.value })" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-xs font-semibold"><option value="Dạng cột" ${cfg.categoryTemplate === "Dạng cột" ? "selected" : ""}>Dạng cột</option><option value="Dạng lưới" ${cfg.categoryTemplate === "Dạng lưới" ? "selected" : ""}>Dạng lưới</option></select></div>
+            </div>
+            <div><label class="block text-xs font-semibold mb-1">Hero Background URL</label><input name="heroBg" type="text" oninput="queueRealtimeConfigPatch({ heroBg: this.value.trim() })" value="${escapeHtml(cfg.heroBg || "")}" placeholder="https://..." class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-xs" /></div>
+            <div><label class="block text-xs font-semibold mb-1">Thông báo nổi bật trang chủ</label><input name="homeNotice" type="text" oninput="queueRealtimeConfigPatch({ homeNotice: this.value })" value="${escapeHtml(cfg.homeNotice || "")}" placeholder="Ví dụ: Giao key tự động 24/7 — Hỗ trợ nhanh qua Telegram/Zalo" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-xs" /></div>
+          </div>
+
+          <div class="rounded-2xl border border-custom surface-subtle p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div class="text-sm font-bold">Banner trang chủ (${banners.length} banner)</div>
+                <p class="text-xs text-muted-custom">Mỗi banner gồm URL ảnh, tiêu đề và hành động khi bấm.</p>
               </div>
+              <button type="button" onclick="addAdminBannerRow()" class="rounded-xl border border-custom surface-card px-3 py-1.5 text-xs font-bold hover:border-primary cursor-pointer"><i class="fa-solid fa-plus mr-1"></i> Thêm banner</button>
+            </div>
+            <div id="adminBannersEditor" class="space-y-2.5">
+              ${banners.map((b, idx) => bannerEditorRowHtml(b, idx, cats)).join("")}
             </div>
           </div>
-        </div>
+
+          <button type="submit" class="btn-primary-custom rounded-xl px-5 py-2.5 text-xs font-bold cursor-pointer"><i class="fa-solid fa-floppy-disk mr-1"></i> Lưu cài đặt Trang chủ</button>
+        </form>
       `;
     }
 
-    function previewAdminBannerImg(input) {
-      const row = input.closest("[data-banner-row]");
-      const img = row?.querySelector("[data-banner-preview]");
-      if (img) img.src = safeUrl(input.value, DEFAULT_CONFIG.logo);
+    function bannerEditorRowHtml(b = {}, idx = 0, cats = []) {
+      const actionVal = b.tab === "topup" ? "__topup__" : (b.category || "");
+      return `<div class="rounded-xl border border-custom surface-card p-3 space-y-2 text-xs" data-banner-row>
+        <div class="flex items-center justify-between">
+          <span class="font-bold text-primary">Banner #${idx + 1}</span>
+          <button type="button" onclick="this.closest('[data-banner-row]')?.remove(); syncRealtimeBannersFromDom();" class="text-rose-500 font-bold cursor-pointer"><i class="fa-solid fa-trash mr-1"></i>Xóa</button>
+        </div>
+        <div class="grid sm:grid-cols-3 gap-2">
+          <input type="text" data-banner-img oninput="syncRealtimeBannersFromDom()" value="${escapeHtml(b.img || "")}" placeholder="URL ảnh banner (https://...)" class="sm:col-span-2 rounded-lg border border-custom surface-subtle px-2.5 py-1.5" />
+          <select data-banner-action onchange="syncRealtimeBannersFromDom()" class="rounded-lg border border-custom surface-subtle px-2.5 py-1.5 font-semibold">
+            <option value="" ${actionVal === "" ? "selected" : ""}>Mở trang chủ (Tất cả)</option>
+            <option value="__topup__" ${actionVal === "__topup__" ? "selected" : ""}>Chuyển tới tab Nạp tiền</option>
+            ${cats.map(c => `<option value="${escapeHtml(c)}" ${actionVal === c ? "selected" : ""}>Lọc danh mục: ${escapeHtml(c)}</option>`).join("")}
+          </select>
+        </div>
+        <input type="text" data-banner-title oninput="syncRealtimeBannersFromDom()" value="${escapeHtml(b.title || "")}" placeholder="Tiêu đề banner (tùy chọn)" class="w-full rounded-lg border border-custom surface-subtle px-2.5 py-1.5" />
+      </div>`;
     }
 
     function addAdminBannerRow() {
       const wrap = document.getElementById("adminBannersEditor");
       if (!wrap) return;
       const idx = wrap.querySelectorAll("[data-banner-row]").length;
-      wrap.insertAdjacentHTML("beforeend", bannerRowHtml({ img: "", title: "", category: "", tab: "" }, idx));
-      reindexAdminBannerRows();
-    }
-
-    function removeAdminBannerRow(btn) {
-      const wrap = document.getElementById("adminBannersEditor");
-      if (!wrap) return;
-      if (wrap.querySelectorAll("[data-banner-row]").length <= 1) {
-        showStatusAlert("error", "Không thể xóa", "Cần giữ lại ít nhất 1 banner.");
-        return;
-      }
-      btn.closest("[data-banner-row]")?.remove();
-      reindexAdminBannerRows();
-      syncRealtimeBannersFromDom();
-    }
-
-    function reindexAdminBannerRows() {
-      document.querySelectorAll("#adminBannersEditor [data-banner-row]").forEach((row, i) => {
-        const lbl = row.querySelector("span");
-        if (lbl) lbl.textContent = `Banner #${i + 1}`;
-      });
-    }
-
-    function adminSettingsSectionHtml() {
-      const st = viewState.admSettingsTab || "home";
-      if (st === "brand") return adminSettingsBrandHtml();
-      if (st === "payment") return adminSettingsPaymentHtml();
-      if (st === "ui") return adminSettingsUiHtml();
-      if (st === "system") return adminSettingsSystemHtml();
-      return adminSettingsHomeHtml();
-    }
-
-    function adminSettingsHomeHtml() {
-      const banners = getActiveBanners();
-      const cfg = storeData.cfg;
-      return `
-        <form onsubmit="handleAdminSaveHomeConfig(event)" class="space-y-5 max-w-3xl">
-          <div class="rounded-2xl border border-custom surface-subtle p-4 space-y-3">
-            <div class="flex items-center justify-between gap-2">
-              <div>
-                <div class="text-sm font-bold">Banner trang chủ (Slide)</div>
-                <p class="text-xs text-muted-custom">Ảnh banner hiển thị ở đầu trang chủ. Tự động đồng bộ realtime khi bạn chỉnh sửa.</p>
-              </div>
-              <button type="button" onclick="addAdminBannerRow()" class="rounded-xl border border-custom surface-card px-3 py-1.5 text-xs font-bold hover:border-primary cursor-pointer"><i class="fa-solid fa-plus mr-1"></i> Thêm banner</button>
-            </div>
-            <div id="adminBannersEditor" class="space-y-2.5">
-              ${banners.map((b, i) => bannerRowHtml(b, i)).join("")}
-            </div>
-          </div>
-
-          <div class="rounded-2xl border border-custom surface-subtle p-4 space-y-3">
-            <div class="text-sm font-bold">Tiêu đề &amp; Thông báo trang chủ</div>
-            <div><label class="block text-xs font-semibold mb-1">Tiêu đề kho sản phẩm</label><input name="heroTitle" type="text" oninput="queueRealtimeConfigPatch({ heroTitle: this.value })" value="${escapeHtml(cfg.heroTitle || "")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-sm" /></div>
-            <div><label class="block text-xs font-semibold mb-1">Mô tả ngắn dưới tiêu đề</label><input name="heroSub" type="text" oninput="queueRealtimeConfigPatch({ heroSub: this.value })" value="${escapeHtml(cfg.heroSub || "")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-sm" /></div>
-            <div><label class="block text-xs font-semibold mb-1">Thông báo nổi bật trên trang chủ (để trống nếu ẩn)</label><input name="homeNotice" type="text" oninput="queueRealtimeConfigPatch({ homeNotice: this.value })" value="${escapeHtml(cfg.homeNotice || "")}" placeholder="VD: Khuyến mãi nạp ví 10% cuối tuần..." class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-sm" /></div>
-          </div>
-
-          <button type="submit" class="btn-primary-custom rounded-xl px-5 py-2.5 text-sm font-bold cursor-pointer"><i class="fa-solid fa-floppy-disk mr-1.5"></i> Lưu cấu hình Trang chủ</button>
-        </form>
-      `;
-    }
-
-    function adminSettingsBrandHtml() {
-      const cfg = storeData.cfg;
-      const siteNameVal = cfg.siteName || cfg.shop || DEFAULT_CONFIG.shop;
-      return `
-        <form onsubmit="handleAdminSaveBrandConfig(event)" class="space-y-4 max-w-2xl">
-          <div class="rounded-2xl border border-custom surface-subtle p-4 space-y-3">
-            <div class="text-sm font-bold">Thông tin thương hiệu &amp; SEO</div>
-            <div><label class="block text-xs font-semibold mb-1">Tên thương hiệu / Website</label><input name="siteName" type="text" required oninput="queueRealtimeConfigPatch({ siteName: this.value, shop: this.value })" value="${escapeHtml(siteNameVal)}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-sm" /></div>
-            <div class="grid sm:grid-cols-2 gap-3">
-              <div><label class="block text-xs font-semibold mb-1">Logo URL</label><input name="logo" type="text" oninput="queueRealtimeConfigPatch({ logo: this.value })" value="${escapeHtml(cfg.logo || "")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-sm" /></div>
-              <div><label class="block text-xs font-semibold mb-1">Favicon URL</label><input name="favicon" type="text" oninput="queueRealtimeConfigPatch({ favicon: this.value })" value="${escapeHtml(cfg.favicon || "")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-sm" /></div>
-            </div>
-            <div><label class="block text-xs font-semibold mb-1">Từ khóa SEO (keywords)</label><input name="keywords" type="text" oninput="queueRealtimeConfigPatch({ keywords: this.value })" value="${escapeHtml(cfg.keywords || "")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-sm" /></div>
-            <div><label class="block text-xs font-semibold mb-1">Mô tả website (SEO description)</label><textarea name="siteDesc" rows="2" oninput="queueRealtimeConfigPatch({ siteDesc: this.value })" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-sm">${escapeHtml(cfg.siteDesc || "")}</textarea></div>
-          </div>
-
-          <div class="rounded-2xl border border-custom surface-subtle p-4 space-y-3">
-            <div class="text-sm font-bold">Kênh hỗ trợ &amp; Liên hệ</div>
-            <div class="grid sm:grid-cols-2 gap-3">
-              <div><label class="block text-xs font-semibold mb-1">Hotline / Zalo</label><input name="hotline" type="text" oninput="queueRealtimeConfigPatch({ hotline: this.value })" value="${escapeHtml(cfg.hotline || "")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-sm" /></div>
-              <div><label class="block text-xs font-semibold mb-1">Link Telegram</label><input name="telegram" type="text" oninput="queueRealtimeConfigPatch({ telegram: this.value })" value="${escapeHtml(cfg.telegram || "")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-sm" /></div>
-            </div>
-            <div><label class="block text-xs font-semibold mb-1">Ghi chú kênh liên hệ</label><input name="contact" type="text" oninput="queueRealtimeConfigPatch({ contact: this.value })" value="${escapeHtml(cfg.contact || "")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-sm" /></div>
-          </div>
-
-          <button type="submit" class="btn-primary-custom rounded-xl px-5 py-2.5 text-sm font-bold cursor-pointer"><i class="fa-solid fa-floppy-disk mr-1.5"></i> Lưu Thương hiệu &amp; Liên hệ</button>
-        </form>
-      `;
-    }
-
-    function adminSettingsPaymentHtml() {
-      const cfg = storeData.cfg;
-      return `
-        <form onsubmit="handleAdminSavePaymentConfig(event)" class="space-y-4 max-w-2xl">
-          <div class="rounded-2xl border border-custom surface-subtle p-4 space-y-3">
-            <div class="text-sm font-bold">Cấu hình Ngân hàng &amp; SePay VietQR</div>
-            <div class="grid sm:grid-cols-2 gap-3">
-              <div><label class="block text-xs font-semibold mb-1">Mã ngân hàng (VietQR bankId)</label><input name="bankId" type="text" oninput="queueRealtimeConfigPatch({ bankId: this.value })" value="${escapeHtml(cfg.bankId || "")}" placeholder="VD: VietinBank, MBB, VCB..." class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-sm" /></div>
-              <div><label class="block text-xs font-semibold mb-1">Tên ngân hàng hiển thị</label><input name="bankName" type="text" oninput="queueRealtimeConfigPatch({ bankName: this.value })" value="${escapeHtml(cfg.bankName || "")}" placeholder="VD: VietinBank" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-sm" /></div>
-            </div>
-            <div class="grid sm:grid-cols-2 gap-3">
-              <div><label class="block text-xs font-semibold mb-1">Số tài khoản</label><input name="bankAcc" type="text" oninput="queueRealtimeConfigPatch({ bankAcc: this.value })" value="${escapeHtml(cfg.bankAcc || "")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-sm" /></div>
-              <div><label class="block text-xs font-semibold mb-1">Chủ tài khoản</label><input name="bankOwner" type="text" oninput="queueRealtimeConfigPatch({ bankOwner: this.value })" value="${escapeHtml(cfg.bankOwner || "")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-sm" /></div>
-            </div>
-            <div class="grid sm:grid-cols-2 gap-3 items-center">
-              <div><label class="block text-xs font-semibold mb-1">Tiền tố nội dung SePay</label><input name="sepayPrefix" type="text" oninput="queueRealtimeConfigPatch({ sepayPrefix: this.value })" value="${escapeHtml(cfg.sepayPrefix || "SEVQR")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-sm font-mono" /></div>
-              <label class="flex items-center gap-2 text-xs font-bold pt-4 cursor-pointer"><input type="checkbox" name="sepayAutoEnabled" onchange="queueRealtimeConfigPatch({ sepayAutoEnabled: this.checked })" ${cfg.sepayAutoEnabled !== false ? "checked" : ""} /> Bật nạp tự động SePay</label>
-            </div>
-          </div>
-
-          <div class="rounded-2xl border border-custom surface-subtle p-4 space-y-3">
-            <div class="text-sm font-bold">Cấu hình Thẻ cào</div>
-            <div><label class="block text-xs font-semibold mb-1">Chiết khấu thẻ cào (%)</label><input name="cardDiscount" type="number" min="0" max="90" oninput="queueRealtimeConfigPatch({ cardDiscount: Number(this.value || 0) })" value="${Number(cfg.cardDiscount ?? 20)}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-sm tabular-nums" /></div>
-          </div>
-
-          <button type="submit" class="btn-primary-custom rounded-xl px-5 py-2.5 text-sm font-bold cursor-pointer"><i class="fa-solid fa-floppy-disk mr-1.5"></i> Lưu cấu hình Thanh toán</button>
-        </form>
-      `;
-    }
-
-    function adminSettingsUiHtml() {
-      const cfg = storeData.cfg;
-      return `
-        <form onsubmit="handleAdminSaveUiConfig(event)" class="space-y-4 max-w-2xl">
-          <div class="rounded-2xl border border-custom surface-subtle p-4 space-y-3">
-            <div class="text-sm font-bold">Giao diện &amp; Theme</div>
-            <div class="grid grid-cols-2 gap-2.5">
-              <button type="button" onclick="setThemeMode('light')" class="rounded-xl border border-custom surface-card py-2.5 text-xs font-bold cursor-pointer ${viewState.theme === "light" ? "ring-2 ring-primary" : ""}">Chế độ Sáng (Light)</button>
-              <button type="button" onclick="setThemeMode('dark')" class="rounded-xl border border-custom surface-card py-2.5 text-xs font-bold cursor-pointer ${viewState.theme === "dark" ? "ring-2 ring-primary" : ""}">Chế độ Tối (Dark)</button>
-            </div>
-            <div class="grid sm:grid-cols-2 gap-3 pt-1">
-              <div><label class="block text-xs font-semibold mb-1">Kiểu Hero Banner</label><input name="heroTemplate" type="text" oninput="queueRealtimeConfigPatch({ heroTemplate: this.value })" value="${escapeHtml(cfg.heroTemplate || "Split")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-sm" /></div>
-              <div><label class="block text-xs font-semibold mb-1">Kiểu hiển thị Danh mục</label><input name="categoryTemplate" type="text" oninput="queueRealtimeConfigPatch({ categoryTemplate: this.value })" value="${escapeHtml(cfg.categoryTemplate || "Dạng cột")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-sm" /></div>
-            </div>
-          </div>
-          <button type="submit" class="btn-primary-custom rounded-xl px-5 py-2.5 text-sm font-bold cursor-pointer"><i class="fa-solid fa-floppy-disk mr-1.5"></i> Lưu Giao diện</button>
-        </form>
-      `;
-    }
-
-    function adminSettingsSystemHtml() {
-      const cfg = storeData.cfg;
-      return `
-        <form onsubmit="handleAdminSaveSystemConfig(event)" class="space-y-4 max-w-2xl">
-          <div class="rounded-2xl border border-custom surface-subtle p-4 space-y-3">
-            <div class="text-sm font-bold">Trạng thái hệ thống &amp; Thông báo</div>
-            <label class="flex items-center gap-2.5 text-xs font-bold cursor-pointer"><input type="checkbox" name="maint" onchange="queueRealtimeConfigPatch({ maint: this.checked })" ${cfg.maint ? "checked" : ""} /> Bật chế độ bảo trì (tạm ngưng nhận đơn hàng và nạp tiền mới)</label>
-            <div><label class="block text-xs font-semibold mb-1">Telegram Bot Token (tùy chọn)</label><input name="telegramBotToken" type="text" oninput="queueRealtimeConfigPatch({ telegramBotToken: this.value })" value="${escapeHtml(cfg.telegramBotToken || "")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-sm font-mono" /></div>
-            <div><label class="block text-xs font-semibold mb-1">Telegram Chat ID (tùy chọn)</label><input name="telegramChatId" type="text" oninput="queueRealtimeConfigPatch({ telegramChatId: this.value })" value="${escapeHtml(cfg.telegramChatId || "")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-sm font-mono" /></div>
-          </div>
-          <button type="submit" class="btn-primary-custom rounded-xl px-5 py-2.5 text-sm font-bold cursor-pointer"><i class="fa-solid fa-floppy-disk mr-1.5"></i> Lưu cấu hình Hệ thống</button>
-        </form>
-      `;
+      wrap.insertAdjacentHTML("beforeend", bannerEditorRowHtml({ img: "", title: "", category: "", tab: "" }, idx, getConfiguredCategories()));
     }
 
     async function handleAdminSaveHomeConfig(e) {
@@ -3509,14 +3459,8 @@
         const img = String(row.querySelector("[data-banner-img]")?.value || "").trim();
         const title = String(row.querySelector("[data-banner-title]")?.value || "").trim();
         const actionVal = String(row.querySelector("[data-banner-action]")?.value || "").trim();
-        if (!img) {
-          showStatusAlert("error", "Thiếu ảnh banner", `Banner #${i + 1} chưa có link ảnh.`);
-          return;
-        }
-        if (!isValidAssetUrl(img)) {
-          showStatusAlert("error", "Link ảnh không hợp lệ", `Banner #${i + 1}: dùng link http(s)://, data:image/ hoặc đường dẫn tương đối hợp lệ.`);
-          return;
-        }
+        if (!img) { showStatusAlert("error", "Thiếu ảnh banner", `Banner #${i + 1} chưa có URL ảnh.`); return; }
+        if (!isValidAssetUrl(img)) { showStatusAlert("error", "URL banner không hợp lệ", `Banner #${i + 1} phải dùng https:// hoặc đường dẫn hợp lệ.`); return; }
         banners.push({
           img,
           title,
@@ -3525,162 +3469,374 @@
           category: actionVal && actionVal !== "__topup__" ? actionVal : ""
         });
       }
-      if (!banners.length) {
-        showStatusAlert("error", "Thiếu banner", "Cần ít nhất 1 banner hợp lệ.");
+      if (!banners.length) { showStatusAlert("error", "Thiếu banner", "Cần ít nhất 1 banner hợp lệ."); return; }
+
+      const heroBg = String(fd.get("heroBg") || "").trim();
+      if (heroBg && !isValidAssetUrl(heroBg)) {
+        showStatusAlert("error", "Hero Background không hợp lệ", "Vui lòng nhập URL hợp lệ hoặc để trống.");
         return;
       }
-      const ok = await saveAdminConfigPayload({
-        banners,
+
+      const patch = {
         heroTitle: String(fd.get("heroTitle") || "").trim(),
         heroSub: String(fd.get("heroSub") || "").trim(),
-        homeNotice: String(fd.get("homeNotice") || "").trim()
-      }, "save-home-config");
+        heroTemplate: String(fd.get("heroTemplate") || "Split").trim(),
+        heroLine1: String(fd.get("heroLine1") || "").trim(),
+        heroLine2: String(fd.get("heroLine2") || "").trim(),
+        heroLine3: String(fd.get("heroLine3") || "").trim(),
+        heroBtnPrimary: String(fd.get("heroBtnPrimary") || "").trim(),
+        heroBtnPrimaryLink: String(fd.get("heroBtnPrimaryLink") || "").trim(),
+        heroBtnSecondary: String(fd.get("heroBtnSecondary") || "").trim(),
+        heroBtnSecondaryLink: String(fd.get("heroBtnSecondaryLink") || "").trim(),
+        heroBg,
+        categoryTemplate: String(fd.get("categoryTemplate") || "Dạng cột").trim(),
+        homeNotice: String(fd.get("homeNotice") || "").trim(),
+        banners
+      };
+
+      const ok = await saveAdminConfigPayload(patch, "save-home-config");
       if (ok) {
         viewState.bannerIndex = 0;
         renderBanners();
-        showStatusAlert("success", "Đã lưu", "Cấu hình Trang chủ & Banner đã được cập nhật.");
+        showStatusAlert("success", "Đã lưu", "Cài đặt Trang chủ & Banner đã cập nhật.");
       }
+    }
+
+    function adminSettingsBrandHtml() {
+      const cfg = storeData.cfg;
+      const siteVal = cfg.siteName || cfg.shop || DEFAULT_CONFIG.shop;
+      return `
+        <form onsubmit="handleAdminSaveBrandConfig(event)" class="space-y-4 max-w-2xl">
+          <div class="rounded-2xl border border-custom surface-subtle p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-sm font-bold">Nhận diện thương hiệu &amp; Kênh liên hệ</div>
+              <span class="text-[11px] font-semibold text-emerald-600"><i class="fa-solid fa-bolt mr-1"></i>Tự động đồng bộ realtime</span>
+            </div>
+            <div class="grid sm:grid-cols-2 gap-3">
+              <div><label class="block text-xs font-semibold mb-1">Tên website / cửa hàng *</label><input name="siteName" type="text" required oninput="queueRealtimeConfigPatch({ siteName: this.value.trim(), shop: this.value.trim() })" value="${escapeHtml(siteVal)}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-xs" /></div>
+              <div><label class="block text-xs font-semibold mb-1">Hotline / Zalo</label><input name="hotline" type="text" oninput="queueRealtimeConfigPatch({ hotline: this.value.trim() })" value="${escapeHtml(cfg.hotline || "")}" placeholder="09xxxxxxxx" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-xs" /></div>
+            </div>
+            <div><label class="block text-xs font-semibold mb-1">Từ khóa SEO (Keywords)</label><input name="keywords" type="text" oninput="queueRealtimeConfigPatch({ keywords: this.value.trim() })" value="${escapeHtml(cfg.keywords || "")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-xs" /></div>
+            <div><label class="block text-xs font-semibold mb-1">Mô tả website (Site Description)</label><textarea name="siteDesc" rows="2" oninput="queueRealtimeConfigPatch({ siteDesc: this.value.trim() })" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-xs">${escapeHtml(cfg.siteDesc || "")}</textarea></div>
+            <div class="grid sm:grid-cols-3 gap-3">
+              <div><label class="block text-xs font-semibold mb-1">URL Logo</label><input name="logo" type="text" oninput="const v = this.value.trim(); if (isValidAssetUrl(v)) queueRealtimeConfigPatch({ logo: v });" value="${escapeHtml(cfg.logo || "")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-xs" /></div>
+              <div><label class="block text-xs font-semibold mb-1">URL Favicon</label><input name="favicon" type="text" oninput="const v = this.value.trim(); if (isValidAssetUrl(v)) queueRealtimeConfigPatch({ favicon: v });" value="${escapeHtml(cfg.favicon || "")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-xs" /></div>
+              <div><label class="block text-xs font-semibold mb-1">URL OG Image</label><input name="ogImage" type="text" oninput="const v = this.value.trim(); if (!v || isValidAssetUrl(v)) queueRealtimeConfigPatch({ ogImage: v });" value="${escapeHtml(cfg.ogImage || "")}" placeholder="https://..." class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-xs" /></div>
+            </div>
+            <div class="grid sm:grid-cols-2 gap-3">
+              <div><label class="block text-xs font-semibold mb-1">Link Telegram hỗ trợ</label><input name="telegram" type="text" oninput="queueRealtimeConfigPatch({ telegram: this.value.trim() })" value="${escapeHtml(cfg.telegram || "")}" placeholder="https://t.me/..." class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-xs" /></div>
+              <div><label class="block text-xs font-semibold mb-1">Thông tin hỗ trợ (hiển thị footer/liên hệ)</label><input name="contact" type="text" oninput="queueRealtimeConfigPatch({ contact: this.value.trim() })" value="${escapeHtml(cfg.contact || "")}" placeholder="Hỗ trợ nhanh 24/7..." class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-xs" /></div>
+            </div>
+          </div>
+          <button type="submit" class="btn-primary-custom rounded-xl px-5 py-2.5 text-xs font-bold cursor-pointer"><i class="fa-solid fa-floppy-disk mr-1"></i> Lưu cài đặt Thương hiệu</button>
+        </form>
+      `;
     }
 
     async function handleAdminSaveBrandConfig(e) {
       e.preventDefault();
       const fd = new FormData(e.target);
       const siteName = String(fd.get("siteName") || "").trim();
+      if (!siteName) { showStatusAlert("error", "Thiếu tên shop", "Vui lòng nhập tên website."); return; }
+
       const logo = String(fd.get("logo") || "").trim();
       const favicon = String(fd.get("favicon") || "").trim();
-      if (logo && !isValidAssetUrl(logo)) { showStatusAlert("error", "Logo không hợp lệ", "Link logo phải dùng http(s)://, data:image/ hoặc đường dẫn tương đối."); return; }
-      if (favicon && !isValidAssetUrl(favicon)) { showStatusAlert("error", "Favicon không hợp lệ", "Link favicon phải dùng http(s)://, data:image/ hoặc đường dẫn tương đối."); return; }
-      const ok = await saveAdminConfigPayload({
+      const ogImage = String(fd.get("ogImage") || "").trim();
+      if (logo && !isValidAssetUrl(logo)) { showStatusAlert("error", "URL Logo không hợp lệ", "Vui lòng nhập URL hợp lệ."); return; }
+      if (favicon && !isValidAssetUrl(favicon)) { showStatusAlert("error", "URL Favicon không hợp lệ", "Vui lòng nhập URL hợp lệ."); return; }
+      if (ogImage && !isValidAssetUrl(ogImage)) { showStatusAlert("error", "URL OG Image không hợp lệ", "Vui lòng nhập URL hợp lệ."); return; }
+
+      const patch = {
         siteName,
         shop: siteName,
-        logo,
-        favicon,
+        hotline: String(fd.get("hotline") || "").trim(),
         keywords: String(fd.get("keywords") || "").trim(),
         siteDesc: String(fd.get("siteDesc") || "").trim(),
-        hotline: String(fd.get("hotline") || "").trim(),
+        logo: logo || DEFAULT_CONFIG.logo,
+        favicon: favicon || logo || DEFAULT_CONFIG.favicon,
+        ogImage,
         telegram: String(fd.get("telegram") || "").trim(),
         contact: String(fd.get("contact") || "").trim()
-      }, "save-brand-config");
-      if (ok) showStatusAlert("success", "Đã lưu", "Thông tin thương hiệu & liên hệ đã được cập nhật.");
+      };
+
+      const ok = await saveAdminConfigPayload(patch, "save-brand-config");
+      if (ok) showStatusAlert("success", "Đã lưu", "Thông tin thương hiệu đã được cập nhật.");
+    }
+
+    function adminSettingsPaymentHtml() {
+      const cfg = storeData.cfg;
+      const previewQrUrl = buildVietQrImageUrl(5000, cfg.sepayPrefix || "SEVQR");
+      return `
+        <form onsubmit="handleAdminSavePaymentConfig(event)" class="space-y-4 max-w-2xl">
+          <div class="rounded-2xl border border-custom surface-subtle p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-sm font-bold">Cấu hình SePay / VietQR &amp; Ngân hàng</div>
+              <span class="text-[11px] font-semibold text-emerald-600"><i class="fa-solid fa-bolt mr-1"></i>Tự động đồng bộ realtime</span>
+            </div>
+            <div class="grid sm:grid-cols-2 gap-3">
+              <div><label class="block text-xs font-semibold mb-1">Mã / Tên ngân hàng (VietQR)</label><input name="bankId" type="text" oninput="queueRealtimeConfigPatch({ bankId: this.value.trim(), bankName: this.value.trim() })" value="${escapeHtml(cfg.bankId || cfg.bankName || "VietinBank")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-xs" /></div>
+              <div><label class="block text-xs font-semibold mb-1">Số tài khoản</label><input name="bankAcc" type="text" oninput="queueRealtimeConfigPatch({ bankAcc: this.value.trim() })" value="${escapeHtml(cfg.bankAcc || "101885178837")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-xs font-mono" /></div>
+            </div>
+            <div class="grid sm:grid-cols-2 gap-3">
+              <div><label class="block text-xs font-semibold mb-1">Chủ tài khoản</label><input name="bankOwner" type="text" oninput="queueRealtimeConfigPatch({ bankOwner: this.value.trim() })" value="${escapeHtml(cfg.bankOwner || "HOANG TRONG LICH")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-xs" /></div>
+              <div><label class="block text-xs font-semibold mb-1">Tiền tố nội dung (SePay Prefix)</label><input name="sepayPrefix" type="text" oninput="queueRealtimeConfigPatch({ sepayPrefix: this.value.trim() })" value="${escapeHtml(cfg.sepayPrefix || "SEVQR")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-xs font-mono" /></div>
+            </div>
+            <label class="flex items-center gap-2 text-xs font-bold pt-1 cursor-pointer">
+              <input type="checkbox" name="sepayAutoEnabled" onchange="queueRealtimeConfigPatch({ sepayAutoEnabled: this.checked })" ${cfg.sepayAutoEnabled !== false ? "checked" : ""} />
+              <span>Bật tính năng Nạp tự động SePay (VietQR)</span>
+            </label>
+            <div class="flex items-center gap-3 rounded-xl border border-custom surface-card p-3">
+              <img src="${escapeHtml(previewQrUrl)}" alt="Xem trước QR VietinBank" class="h-24 w-24 rounded-lg bg-white p-1 border border-custom shrink-0" />
+              <div class="text-xs space-y-1">
+                <div class="font-bold text-primary">Xem trước VietQR</div>
+                <div class="text-muted-custom">NH: <b>${escapeHtml(cfg.bankName || cfg.bankId || "VietinBank")}</b> · STK: <b>${escapeHtml(cfg.bankAcc || "101885178837")}</b></div>
+                <div class="text-muted-custom">Chủ TK: <b>${escapeHtml(cfg.bankOwner || "HOANG TRONG LICH")}</b></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-custom surface-subtle p-4 space-y-3">
+            <div class="text-sm font-bold">Cấu hình Nạp thẻ cào &amp; Chiết khấu</div>
+            <div class="grid sm:grid-cols-2 gap-3">
+              <div><label class="block text-xs font-semibold mb-1">Chiết khấu thẻ cào (%)</label><input name="cardDiscount" type="number" min="0" max="90" oninput="queueRealtimeConfigPatch({ cardDiscount: Math.min(90, Math.max(0, Number(this.value || 0))) })" value="${getCardFeeRate()}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-xs font-bold" /></div>
+              <div><label class="block text-xs font-semibold mb-1">Partner ID</label><input name="cardPartnerId" type="text" oninput="queueRealtimeConfigPatch({ cardPartnerId: this.value.trim() })" value="${escapeHtml(cfg.cardPartnerId || "48901231117")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-xs font-mono" /></div>
+            </div>
+            <div><label class="block text-xs font-semibold mb-1">Charging API URL</label><input name="cardApiUrl" type="text" oninput="queueRealtimeConfigPatch({ cardApiUrl: this.value.trim() })" value="${escapeHtml(cfg.cardApiUrl || "https://khothegame.com/chargingws/v2")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-xs font-mono" /></div>
+            <div><label class="block text-xs font-semibold mb-1">Partner Key (tùy chọn)</label><input name="cardPartnerKey" type="password" oninput="queueRealtimeConfigPatch({ cardPartnerKey: this.value.trim() })" value="${escapeHtml(cfg.cardPartnerKey || "")}" placeholder="Nhập Partner Key nếu có..." class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-xs font-mono" /></div>
+          </div>
+
+          <button type="submit" class="btn-primary-custom rounded-xl px-5 py-2.5 text-xs font-bold cursor-pointer"><i class="fa-solid fa-floppy-disk mr-1"></i> Lưu cài đặt Thanh toán</button>
+        </form>
+      `;
     }
 
     async function handleAdminSavePaymentConfig(e) {
       e.preventDefault();
       const fd = new FormData(e.target);
-      const ok = await saveAdminConfigPayload({
-        bankId: String(fd.get("bankId") || "").trim(),
-        bankName: String(fd.get("bankName") || "").trim(),
+      const bankId = String(fd.get("bankId") || "").trim();
+      const cardDiscount = Math.min(90, Math.max(0, Number(fd.get("cardDiscount") ?? 20)));
+      const patch = {
+        bankId,
+        bankName: bankId,
         bankAcc: String(fd.get("bankAcc") || "").trim(),
         bankOwner: String(fd.get("bankOwner") || "").trim(),
-        sepayPrefix: String(fd.get("sepayPrefix") || "TOP23MA").trim(),
+        sepayPrefix: String(fd.get("sepayPrefix") || "SEVQR").trim() || "SEVQR",
         sepayAutoEnabled: fd.get("sepayAutoEnabled") === "on",
-        cardDiscount: Number(fd.get("cardDiscount") || 20)
-      }, "save-payment-config");
-      if (ok) showStatusAlert("success", "Đã lưu", "Cấu hình thanh toán đã được cập nhật.");
+        cardDiscount,
+        cardApiUrl: String(fd.get("cardApiUrl") || "").trim(),
+        cardPartnerId: String(fd.get("cardPartnerId") || "").trim(),
+        cardPartnerKey: String(fd.get("cardPartnerKey") || "").trim()
+      };
+      const ok = await saveAdminConfigPayload(patch, "save-payment-config");
+      if (ok) showStatusAlert("success", "Đã lưu", "Cấu hình thanh toán & chiết khấu thẻ đã cập nhật.");
+    }
+
+    function adminSettingsUiHtml() {
+      const cfg = storeData.cfg;
+      return `
+        <form onsubmit="handleAdminSaveUiConfig(event)" class="space-y-4 max-w-2xl">
+          <div class="rounded-2xl border border-custom surface-subtle p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-sm font-bold">Màu sắc &amp; Hiệu ứng giao diện</div>
+              <span class="text-[11px] font-semibold text-emerald-600"><i class="fa-solid fa-bolt mr-1"></i>Tự động đồng bộ realtime</span>
+            </div>
+            <div class="grid sm:grid-cols-3 gap-3">
+              <div><label class="block text-xs font-semibold mb-1">Primary Color</label><input name="primaryColor" type="color" onchange="queueRealtimeConfigPatch({ primaryColor: this.value })" value="${escapeHtml(cfg.primaryColor || "#f9f2f2")}" class="h-10 w-full rounded-xl border border-custom surface-card p-1 cursor-pointer" /></div>
+              <div><label class="block text-xs font-semibold mb-1">Secondary Color</label><input name="secondaryColor" type="color" onchange="queueRealtimeConfigPatch({ secondaryColor: this.value })" value="${escapeHtml(cfg.secondaryColor || "#000000")}" class="h-10 w-full rounded-xl border border-custom surface-card p-1 cursor-pointer" /></div>
+              <div><label class="block text-xs font-semibold mb-1">Accent Color</label><input name="accentColor" type="color" onchange="queueRealtimeConfigPatch({ accentColor: this.value })" value="${escapeHtml(cfg.accentColor || "#ffffff")}" class="h-10 w-full rounded-xl border border-custom surface-card p-1 cursor-pointer" /></div>
+            </div>
+            <div class="grid sm:grid-cols-2 gap-3">
+              <div><label class="block text-xs font-semibold mb-1">Preloader Style</label><select name="preloaderStyle" onchange="queueRealtimeConfigPatch({ preloaderStyle: this.value })" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-xs font-semibold"><option value="Classic" ${cfg.preloaderStyle === "Classic" ? "selected" : ""}>Classic</option><option value="Minimal" ${cfg.preloaderStyle === "Minimal" ? "selected" : ""}>Minimal</option><option value="None" ${cfg.preloaderStyle === "None" ? "selected" : ""}>None</option></select></div>
+              <div><label class="block text-xs font-semibold mb-1">Ghi nhớ đăng nhập (ngày)</label><input name="rememberDays" type="number" min="1" max="365" oninput="queueRealtimeConfigPatch({ rememberDays: Number(this.value || 30) })" value="${Number(cfg.rememberDays || 30)}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-xs font-bold" /></div>
+            </div>
+          </div>
+          <button type="submit" class="btn-primary-custom rounded-xl px-5 py-2.5 text-xs font-bold cursor-pointer"><i class="fa-solid fa-floppy-disk mr-1"></i> Lưu cài đặt Giao diện</button>
+        </form>
+      `;
     }
 
     async function handleAdminSaveUiConfig(e) {
       e.preventDefault();
       const fd = new FormData(e.target);
-      const ok = await saveAdminConfigPayload({
-        heroTemplate: String(fd.get("heroTemplate") || "Split").trim(),
-        categoryTemplate: String(fd.get("categoryTemplate") || "Dạng cột").trim()
-      }, "save-ui-config");
-      if (ok) showStatusAlert("success", "Đã lưu", "Cấu hình giao diện đã được cập nhật.");
+      const patch = {
+        primaryColor: String(fd.get("primaryColor") || "#f9f2f2").trim(),
+        secondaryColor: String(fd.get("secondaryColor") || "#000000").trim(),
+        accentColor: String(fd.get("accentColor") || "#ffffff").trim(),
+        preloaderStyle: String(fd.get("preloaderStyle") || "Classic").trim(),
+        rememberDays: Math.min(365, Math.max(1, Number(fd.get("rememberDays") || 30)))
+      };
+      const ok = await saveAdminConfigPayload(patch, "save-ui-config");
+      if (ok) showStatusAlert("success", "Đã lưu", "Cài đặt Giao diện đã cập nhật.");
+    }
+
+    function adminSettingsSystemHtml() {
+      const cfg = storeData.cfg;
+      return `
+        <form onsubmit="handleAdminSaveSystemConfig(event)" class="space-y-4 max-w-2xl">
+          <div class="rounded-2xl border border-custom surface-subtle p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-sm font-bold">Chế độ vận hành hệ thống</div>
+              <span class="text-[11px] font-semibold text-emerald-600"><i class="fa-solid fa-bolt mr-1"></i>Tự động đồng bộ realtime</span>
+            </div>
+            <label class="flex items-center gap-2 text-xs font-bold cursor-pointer">
+              <input type="checkbox" name="maint" onchange="queueRealtimeConfigPatch({ maint: this.checked })" ${cfg.maint ? "checked" : ""} />
+              <span class="text-rose-500">Bật chế độ Bảo trì hệ thống (tạm ngưng nhận đơn hàng và nạp tiền mới)</span>
+            </label>
+          </div>
+
+          <div class="rounded-2xl border border-custom surface-subtle p-4 space-y-3">
+            <div class="text-sm font-bold">Thông báo Telegram (Bot Token &amp; Chat ID)</div>
+            <div class="grid sm:grid-cols-2 gap-3">
+              <div><label class="block text-xs font-semibold mb-1">Bot Token</label><input name="telegramBotToken" type="password" oninput="queueRealtimeConfigPatch({ telegramBotToken: this.value.trim() })" value="${escapeHtml(cfg.telegramBotToken || "")}" placeholder="123456:ABC-DEF..." class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-xs font-mono" /></div>
+              <div><label class="block text-xs font-semibold mb-1">Chat ID</label><input name="telegramChatId" type="text" oninput="queueRealtimeConfigPatch({ telegramChatId: this.value.trim() })" value="${escapeHtml(cfg.telegramChatId || "")}" placeholder="-100123456789" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-xs font-mono" /></div>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-custom surface-subtle p-4 space-y-3">
+            <div class="text-sm font-bold">Cấu hình SMTP gửi email</div>
+            <div class="grid sm:grid-cols-3 gap-3">
+              <div class="sm:col-span-2"><label class="block text-xs font-semibold mb-1">SMTP Host</label><input name="smtpHost" type="text" oninput="queueRealtimeConfigPatch({ smtpHost: this.value.trim() })" value="${escapeHtml(cfg.smtpHost || "")}" placeholder="smtp.gmail.com" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-xs" /></div>
+              <div><label class="block text-xs font-semibold mb-1">SMTP Port</label><input name="smtpPort" type="text" oninput="queueRealtimeConfigPatch({ smtpPort: this.value.trim() })" value="${escapeHtml(cfg.smtpPort || "587")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-xs" /></div>
+            </div>
+            <div class="grid sm:grid-cols-3 gap-3">
+              <div><label class="block text-xs font-semibold mb-1">SMTP User</label><input name="smtpUser" type="text" oninput="queueRealtimeConfigPatch({ smtpUser: this.value.trim() })" value="${escapeHtml(cfg.smtpUser || "")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-xs" /></div>
+              <div><label class="block text-xs font-semibold mb-1">SMTP Pass</label><input name="smtpPass" type="password" oninput="queueRealtimeConfigPatch({ smtpPass: this.value.trim() })" value="${escapeHtml(cfg.smtpPass || "")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-xs" /></div>
+              <div><label class="block text-xs font-semibold mb-1">Encryption</label><select name="smtpEncryption" onchange="queueRealtimeConfigPatch({ smtpEncryption: this.value })" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-xs font-semibold"><option value="TLS" ${cfg.smtpEncryption !== "SSL" ? "selected" : ""}>TLS</option><option value="SSL" ${cfg.smtpEncryption === "SSL" ? "selected" : ""}>SSL</option></select></div>
+            </div>
+            <div class="grid sm:grid-cols-2 gap-3">
+              <div><label class="block text-xs font-semibold mb-1">From Email</label><input name="smtpFrom" type="text" oninput="queueRealtimeConfigPatch({ smtpFrom: this.value.trim() })" value="${escapeHtml(cfg.smtpFrom || "")}" placeholder="noreply@domain.com" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-xs" /></div>
+              <div><label class="block text-xs font-semibold mb-1">From Name</label><input name="smtpFromName" type="text" oninput="queueRealtimeConfigPatch({ smtpFromName: this.value.trim() })" value="${escapeHtml(cfg.smtpFromName || "")}" placeholder="ARUS STORE" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-xs" /></div>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-custom surface-subtle p-4 space-y-3">
+            <div class="text-sm font-bold">Google OAuth (Tùy chọn)</div>
+            <div class="grid sm:grid-cols-2 gap-3">
+              <div><label class="block text-xs font-semibold mb-1">Client ID</label><input name="googleClientId" type="text" oninput="queueRealtimeConfigPatch({ googleClientId: this.value.trim() })" value="${escapeHtml(cfg.googleClientId || "")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-xs font-mono" /></div>
+              <div><label class="block text-xs font-semibold mb-1">Client Secret</label><input name="googleClientSecret" type="password" oninput="queueRealtimeConfigPatch({ googleClientSecret: this.value.trim() })" value="${escapeHtml(cfg.googleClientSecret || "")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-xs font-mono" /></div>
+            </div>
+            <div><label class="block text-xs font-semibold mb-1">Redirect URI</label><input name="googleRedirectUri" type="text" oninput="queueRealtimeConfigPatch({ googleRedirectUri: this.value.trim() })" value="${escapeHtml(cfg.googleRedirectUri || "https://arusdev.gt.tc/auth/google/callback")}" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-xs font-mono" /></div>
+          </div>
+
+          <button type="submit" class="btn-primary-custom rounded-xl px-5 py-2.5 text-xs font-bold cursor-pointer"><i class="fa-solid fa-floppy-disk mr-1"></i> Lưu cài đặt Hệ thống</button>
+        </form>
+      `;
     }
 
     async function handleAdminSaveSystemConfig(e) {
       e.preventDefault();
       const fd = new FormData(e.target);
-      const ok = await saveAdminConfigPayload({
+      const patch = {
         maint: fd.get("maint") === "on",
         telegramBotToken: String(fd.get("telegramBotToken") || "").trim(),
-        telegramChatId: String(fd.get("telegramChatId") || "").trim()
-      }, "save-system-config");
+        telegramChatId: String(fd.get("telegramChatId") || "").trim(),
+        smtpHost: String(fd.get("smtpHost") || "").trim(),
+        smtpPort: String(fd.get("smtpPort") || "587").trim(),
+        smtpUser: String(fd.get("smtpUser") || "").trim(),
+        smtpPass: String(fd.get("smtpPass") || "").trim(),
+        smtpEncryption: String(fd.get("smtpEncryption") || "TLS").trim(),
+        smtpFrom: String(fd.get("smtpFrom") || "").trim(),
+        smtpFromName: String(fd.get("smtpFromName") || "").trim(),
+        googleClientId: String(fd.get("googleClientId") || "").trim(),
+        googleClientSecret: String(fd.get("googleClientSecret") || "").trim(),
+        googleRedirectUri: String(fd.get("googleRedirectUri") || "").trim()
+      };
+      const ok = await saveAdminConfigPayload(patch, "save-system-config");
       if (ok) showStatusAlert("success", "Đã lưu", "Cấu hình hệ thống đã được cập nhật.");
     }
 
-    async function handleAdminSaveConfig(e) {
-      e.preventDefault();
-      const fd = new FormData(e.target);
-      const shopName = String(fd.get("shop") || "").trim();
-      const ok = await saveAdminConfigPayload({
-        shop: shopName,
-        siteName: shopName,
-        hotline: String(fd.get("hotline") || "").trim(),
-        telegram: String(fd.get("telegram") || "").trim(),
-        contact: String(fd.get("contact") || "").trim(),
-        bankId: String(fd.get("bankId") || "").trim(),
-        bankName: String(fd.get("bankName") || "").trim(),
-        bankAcc: String(fd.get("bankAcc") || "").trim(),
-        bankOwner: String(fd.get("bankOwner") || "").trim(),
-        sepayPrefix: String(fd.get("sepayPrefix") || "TOP23MA").trim(),
-        sepayAutoEnabled: fd.get("sepayAutoEnabled") === "on",
-        cardDiscount: Number(fd.get("cardDiscount") || 20),
-        maint: fd.get("maint") === "on"
-      }, "save-config");
-      if (ok) showStatusAlert("success", "Đã lưu", "Cấu hình hệ thống đã cập nhật.");
+    function clearSubscriptions(list) { list.forEach(fn => { try { fn(); } catch {} }); return []; }
+    function stopUserAndAdminListeners() {
+      userSubscriptions = clearSubscriptions(userSubscriptions);
+      adminSubscriptions = clearSubscriptions(adminSubscriptions);
+      storeData.orders = []; storeData.topups = []; storeData.users = [];
     }
 
-    function clearUserListeners() { userSubscriptions.forEach(u => { try { u(); } catch {} }); userSubscriptions = []; }
-    function clearAdminListeners() { adminSubscriptions.forEach(u => { try { u(); } catch {} }); adminSubscriptions = []; }
+    function startPublicListeners() {
+      if (!window.FB?.ready || publicSubscriptions.length) return;
+      const { db, fns } = window.FB;
+      publicSubscriptions.push(fns.onSnapshot(fns.doc(db, "config", "main"), snap => {
+        firebaseLoadFailed = false;
+        if (snap.exists()) {
+          const data = snap.data();
+          storeData.cfg = { ...DEFAULT_CONFIG, ...data };
+          if (!Array.isArray(data.categories) || !data.categories.length) storeData.cfg.categories = DEFAULT_CONFIG.categories;
+          if (!Array.isArray(data.banners) || !data.banners.length) storeData.cfg.banners = DEFAULT_BANNERS;
+        }
+        applyShellSettings(); renderBanners(); renderCatalog();
+        if (viewState.activeTab === "topup") renderTopupView();
+        if (viewState.activeTab === "contact") renderContactView();
+      }, err => { console.error(err); firebaseLoadFailed = true; renderCatalog(); }));
 
-    function attachUserListeners(uid) {
-      clearUserListeners();
+      publicSubscriptions.push(fns.onSnapshot(fns.collection(db, "products"), snap => {
+        firebaseLoadFailed = false;
+        storeData.products = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderCatalog();
+        if (viewState.activeTab === "free-services") renderFreeServicesView();
+        if (viewState.activeTab === "apps-files") renderAppsFilesView();
+        if (viewState.activeTab === "acc-stock") renderAccStockView();
+        if (viewState.activeTab === "tut-trick") renderTutTrickView();
+        if (viewState.activeTab === "admin") renderAdminView();
+      }, err => { console.error(err); firebaseLoadFailed = true; renderCatalog(); }));
+    }
+
+    function startUserListeners(uid) {
+      stopUserAndAdminListeners();
       if (!window.FB?.ready || !uid) return;
       const { db, fns } = window.FB;
+
       userSubscriptions.push(fns.onSnapshot(fns.query(fns.collection(db, "orders"), fns.where("uid", "==", uid)), snap => {
-        const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        if (!hasAdminAccess()) storeData.orders = list;
+        storeData.orders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
         if (viewState.activeTab === "account") renderAccountView();
-      }, err => console.error("User orders watch error:", err)));
+      }, err => console.error(err)));
 
       userSubscriptions.push(fns.onSnapshot(fns.query(fns.collection(db, "topups"), fns.where("uid", "==", uid)), snap => {
-        const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        if (!hasAdminAccess()) storeData.topups = list;
+        storeData.topups = snap.docs.map(d => ({ id: d.id, ...d.data() }));
         if (viewState.activeTab === "topup") renderTopupView();
         if (viewState.activeTab === "account") renderAccountView();
         if (viewState.activeTab === "leaderboard") renderLeaderboardView();
-      }, err => console.error("User topups watch error:", err)));
+      }, err => console.error(err)));
+
+      if (hasAdminAccess()) startAdminListeners();
     }
 
-    function attachAdminListeners() {
-      clearAdminListeners();
+    function startAdminListeners() {
+      adminSubscriptions = clearSubscriptions(adminSubscriptions);
       if (!window.FB?.ready || !hasAdminAccess()) return;
       const { db, fns } = window.FB;
       adminSubscriptions.push(fns.onSnapshot(fns.collection(db, "orders"), snap => {
         storeData.orders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
         renderNavigationAndHeader();
-        if (viewState.activeTab === "admin" && viewState.admTab === "orders") renderAdminView();
-        if (viewState.activeTab === "admin" && viewState.admTab === "dash") renderAdminView();
-      }, err => console.error("Admin orders watch error:", err)));
-
+        if (viewState.activeTab === "admin") renderAdminView();
+      }, err => console.error(err)));
       adminSubscriptions.push(fns.onSnapshot(fns.collection(db, "topups"), snap => {
         storeData.topups = snap.docs.map(d => ({ id: d.id, ...d.data() }));
         renderNavigationAndHeader();
-        if (viewState.activeTab === "admin" && viewState.admTab === "finance") renderAdminView();
-        if (viewState.activeTab === "admin" && viewState.admTab === "dash") renderAdminView();
         if (viewState.activeTab === "leaderboard") renderLeaderboardView();
-      }, err => console.error("Admin topups watch error:", err)));
-
+        if (viewState.activeTab === "admin") renderAdminView();
+      }, err => console.error(err)));
       adminSubscriptions.push(fns.onSnapshot(fns.collection(db, "users"), snap => {
         storeData.users = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        const me = storeData.users.find(u => u.id === currentSessionUser?.id);
-        if (me && currentSessionUser) currentSessionUser = { ...currentSessionUser, ...me };
-        renderNavigationAndHeader();
-        if (viewState.activeTab === "admin" && viewState.admTab === "users") renderAdminView();
-        if (viewState.activeTab === "admin" && viewState.admTab === "dash") renderAdminView();
-      }, err => console.error("Admin users watch error:", err)));
+        const me = storeData.users.find(x => x.id === currentSessionUser?.id);
+        if (me && currentSessionUser) {
+          currentSessionUser.balance = Number(me.balance ?? currentSessionUser.balance ?? 0);
+          currentSessionUser.locked = !!me.locked;
+          renderNavigationAndHeader();
+          if (viewState.activeTab === "topup") renderTopupView();
+          if (viewState.activeTab === "account") renderAccountView();
+        }
+        if (viewState.activeTab === "admin") renderAdminView();
+      }, err => console.error(err)));
     }
 
-    function setupRealtimeListeners() {
-      if (listenersSetup || !window.FB?.ready) return;
+    function setupFirebaseAuth() {
+      if (!window.FB?.ready || listenersSetup) return;
       listenersSetup = true;
       const { auth, db, fns } = window.FB;
 
       if (typeof fns.getRedirectResult === "function") {
         fns.getRedirectResult(auth).then(async (result) => {
-          if (result?.user) {
+          if (result && result.user) {
             const u = result.user;
             const ref = fns.doc(db, "users", u.uid);
             const snap = await fns.getDoc(ref);
@@ -3694,536 +3850,90 @@
                 balance: 0
               });
             }
+            const nextTab = pendingAuthRedirect;
+            pendingAuthRedirect = null;
+            showStatusAlert("success", "Đăng nhập Google thành công", `Xin chào ${u.displayName || u.email}!`);
+            completePostAuthNavigation(nextTab);
           }
-        }).catch(err => console.error("Google redirect result error:", err));
+        }).catch(err => {
+          if (err?.code) showStatusAlert("error", "Đăng nhập Google thất bại", mapFirebaseAuthError(err));
+        });
       }
 
-      publicSubscriptions.push(fns.onSnapshot(fns.doc(db, "config", "main"), snap => {
-        storeData.cfg = snap.exists() ? { ...DEFAULT_CONFIG, ...snap.data() } : { ...DEFAULT_CONFIG };
-        applyShellSettings();
-        renderBanners();
-        if (viewState.activeTab === "home") renderCatalog();
-        if (viewState.activeTab === "topup") renderTopupView();
-        if (viewState.activeTab === "contact") renderContactView();
-        if (viewState.activeTab === "admin") renderAdminView();
-      }, err => { console.error("Config watch error:", err); firebaseLoadFailed = true; applyShellSettings(); if (viewState.activeTab === "home") renderCatalog(); }));
-
-      publicSubscriptions.push(fns.onSnapshot(fns.collection(db, "products"), snap => {
-        storeData.products = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        if (viewState.activeTab === "home") renderCatalog();
-        if (viewState.activeTab === "free-services") renderFreeServicesView();
-        if (viewState.activeTab === "apps-files") renderAppsFilesView();
-        if (viewState.activeTab === "acc-stock") renderAccStockView();
-        if (viewState.activeTab === "tut-trick") renderTutTrickView();
-        if (viewState.activeTab === "admin") renderAdminView();
-      }, err => { console.error("Products watch error:", err); firebaseLoadFailed = true; if (viewState.activeTab === "home") renderCatalog(); }));
-
-      publicSubscriptions.push(fns.onSnapshot(fns.query(fns.collection(db, "topups"), fns.where("status", "==", "approved")), snap => {
-        if (!hasAdminAccess()) {
-          const uid = currentSessionUser?.id;
-          const approvedList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-          const mine = storeData.topups.filter(t => t.uid === uid && t.status !== "approved");
-          storeData.topups = [...approvedList, ...mine];
-        }
-        if (viewState.activeTab === "leaderboard") renderLeaderboardView();
-      }, err => console.error("Approved topups watch error:", err)));
-
-      let userDocUnsub = null;
       fns.onAuthStateChanged(auth, async (fbUser) => {
-        if (userDocUnsub) { try { userDocUnsub(); } catch {} userDocUnsub = null; }
-        clearUserListeners();
-        clearAdminListeners();
-
         if (!fbUser) {
           currentSessionUser = null;
-          storeData.orders = [];
-          storeData.users = [];
-          if (["admin","account","topup"].includes(viewState.activeTab)) setActiveTab("home");
+          stopUserAndAdminListeners();
           applyShellSettings();
+          if (viewState.activeTab === "admin") setActiveTab("home");
           return;
         }
-
-        let tokenAdmin = false;
-        try { const tr = await fns.getIdTokenResult(fbUser); tokenAdmin = tr?.claims?.admin === true; } catch {}
-
-        const userRef = fns.doc(db, "users", fbUser.uid);
         try {
-          const initialSnap = await fns.getDoc(userRef);
-          if (!initialSnap.exists()) {
-            await fns.setDoc(userRef, {
-              name: fbUser.displayName || (fbUser.email || "").split("@")[0] || "Thành viên",
-              email: (fbUser.email || "").toLowerCase(),
-              role: "user",
-              admin: false,
-              joined: Date.now(),
-              balance: 0
-            });
+          const userDocRef = fns.doc(db, "users", fbUser.uid);
+          const snap = await fns.getDoc(userDocRef);
+          const profile = snap.exists() ? snap.data() : {};
+          if (!snap.exists()) {
+            await fns.setDoc(userDocRef, { name: fbUser.displayName || fbUser.email, email: (fbUser.email || "").toLowerCase(), role: "user", admin: false, joined: Date.now(), balance: 0 }, { merge: true });
           }
-        } catch (seedErr) {
-          console.error("Seed user profile error:", seedErr);
-        }
-
-        userDocUnsub = fns.onSnapshot(userRef, (snap) => {
-          const data = snap.exists() ? snap.data() : {};
-          const isAdm = data.admin === true || data.role === "admin" || tokenAdmin;
+          let isClaimAdmin = false;
+          try { const tokenRes = await fns.getIdTokenResult(fbUser); isClaimAdmin = !!(tokenRes?.claims?.admin); } catch {}
+          const isAdmin = !!(profile.admin === true || profile.role === "admin" || isClaimAdmin);
           currentSessionUser = {
             id: fbUser.uid,
-            name: data.name || fbUser.displayName || (fbUser.email || "").split("@")[0] || "Thành viên",
-            email: data.email || fbUser.email || "",
-            balance: Number(data.balance || 0),
-            role: isAdm ? "admin" : (data.role || "user"),
-            admin: isAdm,
-            locked: data.locked === true
+            name: profile.name || fbUser.displayName || fbUser.email,
+            email: profile.email || fbUser.email,
+            balance: Number(profile.balance || 0),
+            role: isAdmin ? "admin" : (profile.role || "user"),
+            admin: isAdmin,
+            locked: !!profile.locked
           };
-          applyShellSettings();
-          attachUserListeners(fbUser.uid);
-          if (isAdm) attachAdminListeners();
-          else {
-            clearAdminListeners();
-            if (viewState.activeTab === "admin") setActiveTab("home");
+          if (currentSessionUser.locked) {
+            await fns.signOut(auth);
+            currentSessionUser = null;
+            stopUserAndAdminListeners();
+            showStatusAlert("error", "Tài khoản bị khóa", "Liên hệ quản trị viên để được hỗ trợ.");
+            applyShellSettings();
+            return;
           }
-          if (viewState.activeTab === "topup") renderTopupView();
-          if (viewState.activeTab === "account") renderAccountView();
-          if (viewState.activeTab === "admin") renderAdminView();
-        }, err => console.error("User doc watch error:", err));
+          applyShellSettings();
+          startUserListeners(fbUser.uid);
+        } catch (err) { console.error(err); }
       });
     }
 
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") { closeActionModal(); toggleMobileDrawer(false); }
-    });
-
-    window.addEventListener("fb-ready", () => {
+    function initApp() {
       applyShellSettings();
-      setupRealtimeListeners();
+      renderBanners();
+      renderCatalog();
+      if (window.FB?.ready) { startPublicListeners(); setupFirebaseAuth(); }
+      else {
+        window.addEventListener("fb-ready", () => { startPublicListeners(); setupFirebaseAuth(); applyShellSettings(); }, { once: true });
+        setTimeout(() => { if (!window.FB?.ready) { firebaseLoadFailed = true; applyShellSettings(); renderCatalog(); } }, 3000);
+      }
+      document.addEventListener("keydown", e => {
+        if (e.key === "Escape") { closeActionModal(); toggleMobileDrawer(false); }
+      });
+      refreshLucideIcons();
+    }
+
+    Object.assign(window, {
+      toggleMobileDrawer, toggleSidebarCollapse, setThemeMode, setActiveTab, handleTopupNav, handleHistoryNav, handleAuthOrWalletClick,
+      prevBanner, nextBanner, filterByCategory, handleCategorySelect, handlePriceSelect, handleSortSelect,
+      handleSearchInput, handleSearchSubmit, resetFilters, openAuthModal, handleAuthSubmit, signInWithGoogle,
+      handleForgotPassword, logoutUser, showProductDetail, showCheckout, createWalletOrder, createBankOrder,
+      showOrderDetail, userCancelOrder, showTopupModal, handleCreateBankTopup, handleCreateCardTopup, showTopupQr,
+      copyText, switchAccTab, handleUpdateProfile, switchAdminTab, switchAdminSubTab, switchAdminSettingsTab,
+      showAdminProductForm, handleAdminSaveProduct, toggleProductHidden, deleteProduct,
+      openDeliverOrderModal, adminApproveOrderSubmit, adminCancelOrder, adminApproveTopup, adminRejectTopup,
+      toggleLockUser, toggleUserAdminRole, adminAdjustBalance,
+      addAdminBannerRow, handleAdminSaveHomeConfig, handleAdminSaveBrandConfig,
+      handleAdminSavePaymentConfig, handleAdminSaveUiConfig, handleAdminSaveSystemConfig,
+      handleAdminSaveCategories, resetDefaultCategories, addAdminPromoRow, handleAdminSavePromos,
+      queueRealtimeConfigPatch, queueRealtimeProductPatch, syncRealtimeBannersFromDom, syncRealtimePromosFromDom
     });
 
-    applyShellSettings();
-    renderBanners();
-    renderCatalog();
-    refreshLucideIcons();
-    if (window.FB?.ready) setupRealtimeListeners();
-    setTimeout(() => {
-      if (!window.FB?.ready) {
-        firebaseLoadFailed = true;
-        applyShellSettings();
-        if (viewState.activeTab === "home") renderCatalog();
-      }
-    }, 6000);
-  </script>
-
-  <!-- ===================================================================== -->
-  <!-- FRONTEND ADMIN PATCH (frontend-admin-patch.js integrated)             -->
-  <!-- ===================================================================== -->
-  <script>
-    (function () {
-      "use strict";
-
-      if (window.__FRONTEND_ADMIN_PATCH_INSTALLED__) return;
-      window.__FRONTEND_ADMIN_PATCH_INSTALLED__ = true;
-
-      const PATCH_META = {
-        name: "frontend-admin-patch.js",
-        version: "1.2.0-arus",
-        integratedAt: "2026-12-13"
-      };
-
-      const patchState = {
-        productKeysCache: {},
-        selectedCategoryFilter: "",
-        batchKeyTargetProductId: "",
-        batchKeyText: "",
-        auditLogs: [],
-        lastPatchError: null
-      };
-
-      function logAudit(action, detail = "") {
-        const actor = typeof getSignedInUser === "function" ? getSignedInUser() : null;
-        patchState.auditLogs.unshift({
-          ts: Date.now(),
-          actor: actor?.email || actor?.name || "admin",
-          action: String(action || ""),
-          detail: String(detail || "")
-        });
-        if (patchState.auditLogs.length > 50) patchState.auditLogs.length = 50;
-      }
-
-      function setPatchStatus(state, text) {
-        const badge = document.getElementById("adminPatchBadge");
-        if (!badge) return;
-        const cls = state === "busy"
-          ? "border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-300"
-          : state === "error"
-            ? "border-rose-500/40 bg-rose-500/10 text-rose-600 dark:text-rose-300"
-            : "border-sky-500/40 bg-sky-500/10 text-sky-600 dark:text-sky-300";
-        badge.className = `inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold transition-all ${cls}`;
-        badge.innerHTML = `<i class="fa-solid ${state === "busy" ? "fa-spinner fa-spin" : "fa-shield-halved"} text-[10px]"></i> ${escapeHtml(text || "Admin Patch Active")}`;
-      }
-
-      function parseAccountLines(rawText) {
-        const lines = String(rawText || "")
-          .split(/\r?\n/)
-          .map(l => l.trim())
-          .filter(Boolean);
-
-        return lines.map((line, idx) => {
-          const parts = line.split("|").map(s => s.trim());
-          if (parts.length >= 2) {
-            return {
-              id: `key_${idx + 1}`,
-              user: parts[0],
-              pass: parts.slice(1).join("|"),
-              raw: line
-            };
-          }
-          return {
-            id: `key_${idx + 1}`,
-            user: line,
-            pass: "",
-            raw: line
-          };
-        });
-      }
-
-      async function syncProductStockFromKeys(productId, keysArray) {
-        if (!productId || !window.FB?.ready || typeof hasAdminAccess !== "function" || !hasAdminAccess()) return;
-        const { db, fns } = window.FB;
-        const count = Array.isArray(keysArray) ? keysArray.length : 0;
-        const prodRef = fns.doc(db, "products", productId);
-        await fns.updateDoc(prodRef, {
-          stockCount: count,
-          unlimitedStock: false,
-          status: count > 0 ? "available" : "sold",
-          updatedAt: Date.now()
-        });
-        const localIdx = storeData.products.findIndex(p => p.id === productId);
-        if (localIdx !== -1) {
-          storeData.products[localIdx] = {
-            ...storeData.products[localIdx],
-            stockCount: count,
-            unlimitedStock: false,
-            status: count > 0 ? "available" : "sold"
-          };
-        }
-      }
-
-      async function loadProductKeys(productId, forceRefresh = false) {
-        if (!productId) return [];
-        if (!forceRefresh && Array.isArray(patchState.productKeysCache[productId])) {
-          return patchState.productKeysCache[productId];
-        }
-        setPatchStatus("busy", "Đang tải kho key...");
-        try {
-          if (typeof callStoreApi === "function") {
-            const res = await callStoreApi(`/api/admin/products/${encodeURIComponent(productId)}/stock`);
-            const list = Array.isArray(res?.accounts) ? res.accounts : [];
-            patchState.productKeysCache[productId] = list;
-            setPatchStatus("ok", "Admin Patch Active");
-            return list;
-          }
-        } catch (err) {
-          console.warn("[frontend-admin-patch] API stock fallback to Firestore:", err?.message || err);
-        }
-
-        try {
-          if (window.FB?.ready) {
-            const { db, fns } = window.FB;
-            const snap = await fns.getDoc(fns.doc(db, "products", productId));
-            if (snap.exists()) {
-              const data = snap.data();
-              const list = Array.isArray(data.keysStock)
-                ? data.keysStock
-                : parseAccountLines(data.accListText || "");
-              patchState.productKeysCache[productId] = list;
-              setPatchStatus("ok", "Admin Patch Active");
-              return list;
-            }
-          }
-        } catch (fsErr) {
-          console.error("[frontend-admin-patch] loadProductKeys error:", fsErr);
-        }
-
-        setPatchStatus("ok", "Admin Patch Active");
-        return patchState.productKeysCache[productId] || [];
-      }
-
-      async function saveBatchKeysToProduct(productId, rawText, appendMode = true) {
-        if (!productId) {
-          showStatusAlert("error", "Thiếu sản phẩm", "Vui lòng chọn sản phẩm trước khi nhập key.");
-          return false;
-        }
-        const incoming = parseAccountLines(rawText);
-        if (!incoming.length) {
-          showStatusAlert("error", "Danh sách rỗng", "Vui lòng nhập ít nhất 1 dòng key hoặc tài khoản|mật_khẩu.");
-          return false;
-        }
-
-        setPatchStatus("busy", "Đang lưu kho key...");
-        try {
-          const existing = appendMode ? await loadProductKeys(productId, true) : [];
-          const merged = appendMode ? [...existing, ...incoming] : incoming;
-          const combinedText = merged.map(item => item.raw || (item.pass ? `${item.user}|${item.pass}` : item.user)).join("\n");
-
-          const prod = (Array.isArray(storeData.products) ? storeData.products : []).find(x => x.id === productId);
-          if (!prod) {
-            throw new Error("Không tìm thấy sản phẩm đích trong danh sách.");
-          }
-          if (typeof callStoreApi !== "function") {
-            throw new Error("Thiếu hàm gọi API máy chủ (callStoreApi).");
-          }
-          await callStoreApi("/api/admin/products", {
-            method: "POST",
-            body: {
-              id: productId,
-              code: prod.code || productId,
-              name: prod.name,
-              category: prod.category || "Khác",
-              genre: prod.genre || "",
-              platform: prod.platform || "",
-              price: Number(prod.price || 0),
-              old: Number(prod.old || 0),
-              desc: prod.desc || "",
-              imgs: Array.isArray(prod.imgs) ? prod.imgs : [],
-              accNote: prod.accNote || "",
-              feat: Boolean(prod.feat),
-              flashSale: Boolean(prod.flashSale),
-              vip: Boolean(prod.vip),
-              hidden: Boolean(prod.hidden),
-              unlimitedStock: false,
-              stockCount: merged.length,
-              accounts: merged.map(item => ({
-                accUser: item.user,
-                accPass: item.pass,
-                accNote: item.accNote || prod.accNote || ""
-              })),
-              accListText: combinedText
-            }
-          });
-          patchState.productKeysCache[productId] = merged;
-          logAudit("BATCH_KEYS_SAVE", `Product=${productId}, count=${merged.length}, append=${appendMode}`);
-          setPatchStatus("ok", "Admin Patch Active");
-          showStatusAlert("success", "Đã cập nhật kho key", `Tổng tồn kho hiện tại: ${merged.length} key/acc.`);
-          if (typeof renderAdminView === "function" && viewState.activeTab === "admin") {
-            renderAdminView();
-          }
-          return true;
-        } catch (err) {
-          patchState.lastPatchError = err;
-          setPatchStatus("error", "Lỗi lưu kho key");
-          showStatusAlert("error", "Lưu kho key thất bại", err?.message || "Đã xảy ra lỗi.");
-          return false;
-        }
-      }
-
-      async function quickAdjustBalance(uid, deltaVnd) {
-        if (!uid) return;
-        const user = storeData.users.find(u => u.id === uid);
-        if (!user) {
-          showStatusAlert("error", "Không tìm thấy user", "Tài khoản người dùng không tồn tại.");
-          return;
-        }
-        const currentBal = Number(user.balance || 0);
-        const nextBal = Math.max(0, currentBal + Number(deltaVnd || 0));
-
-        setPatchStatus("busy", "Đang cập nhật số dư...");
-        try {
-          const actualDelta = Math.round(nextBal - currentBal);
-          if (actualDelta === 0) return;
-          if (typeof callStoreApi !== "function") {
-            throw new Error("Thiếu hàm gọi API máy chủ (callStoreApi).");
-          }
-          await callStoreApi(`/api/admin/users/${encodeURIComponent(uid)}/balance`, {
-            method: "POST",
-            body: {
-              uid,
-              balance: nextBal,
-              delta: actualDelta,
-              reason: `Admin điều chỉnh nhanh (${actualDelta > 0 ? "+" : ""}${actualDelta}đ)`
-            }
-          });
-
-          user.balance = nextBal;
-          logAudit("BALANCE_ADJUST", `User=${uid}, delta=${deltaVnd}, newBalance=${nextBal}`);
-          setPatchStatus("ok", "Admin Patch Active");
-          showStatusAlert("success", "Đã cập nhật ví", `${user.name || user.email}: ${formatVnd(nextBal)}`);
-          if (typeof renderAdminView === "function" && viewState.activeTab === "admin") {
-            renderAdminView();
-          }
-        } catch (err) {
-          setPatchStatus("error", "Lỗi cập nhật ví");
-          showStatusAlert("error", "Cập nhật số dư thất bại", err?.message || "Đã xảy ra lỗi.");
-        }
-      }
-
-      async function quickToggleMaintenance() {
-        const nextMaint = !Boolean(storeData.cfg?.maint);
-        setPatchStatus("busy", nextMaint ? "Đang bật bảo trì..." : "Đang tắt bảo trì...");
-        const ok = await saveAdminConfigPayload({ maint: nextMaint }, "patch-toggle-maint");
-        setPatchStatus("ok", "Admin Patch Active");
-        if (ok) {
-          logAudit("TOGGLE_MAINTENANCE", `maint=${nextMaint}`);
-          showStatusAlert(
-            "success",
-            nextMaint ? "Đã bật chế độ bảo trì" : "Đã tắt chế độ bảo trì",
-            nextMaint ? "Hệ thống tạm ngưng nhận đơn và nạp mới." : "Hệ thống đã hoạt động bình thường."
-          );
-          if (typeof renderAdminView === "function" && viewState.activeTab === "admin") {
-            renderAdminView();
-          }
-        }
-      }
-
-      function handlePatchBatchKeySubmit(e) {
-        e.preventDefault();
-        const fd = new FormData(e.target);
-        const productId = String(fd.get("targetProductId") || "").trim();
-        const rawText = String(fd.get("batchKeysText") || "");
-        const mode = String(fd.get("saveMode") || "append");
-        patchState.batchKeyTargetProductId = productId;
-        patchState.batchKeyText = rawText;
-        saveBatchKeysToProduct(productId, rawText, mode === "append");
-      }
-
-      function enhanceAdminKeyStockHtml(originalHtml) {
-        const products = Array.isArray(storeData.products) ? storeData.products : [];
-        const selectedId = patchState.batchKeyTargetProductId || (products[0]?.id || "");
-
-        const batchPanel = `
-          <div class="rounded-2xl border border-sky-500/35 bg-sky-500/5 p-4 space-y-3 mb-4">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <div class="text-sm font-bold text-primary"><i class="fa-solid fa-layer-group mr-1.5"></i>Nhập / Nạp hàng loạt Key &amp; Tài khoản (Admin Patch)</div>
-                <p class="text-xs text-muted-custom">Tự động tính lại tồn kho sản phẩm và đồng bộ realtime lên kho hàng.</p>
-              </div>
-              <span class="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-600 dark:text-emerald-300">Auto Stock Sync</span>
-            </div>
-            <form onsubmit="window.FrontendAdminPatch.handleBatchSubmit(event)" class="space-y-2.5">
-              <div class="grid sm:grid-cols-3 gap-2.5">
-                <div class="sm:col-span-2">
-                  <label class="block text-[11px] font-bold mb-1">Chọn sản phẩm / game đích</label>
-                  <select name="targetProductId" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-xs font-semibold">
-                    ${products.length
-                      ? products.map(p => `<option value="${escapeHtml(p.id)}" ${p.id === selectedId ? "selected" : ""}>${escapeHtml(p.name)} ${p.code ? `(#${escapeHtml(p.code)})` : ""} — Kho: ${getInventoryCounts(p).avail}</option>`).join("")
-                      : `<option value="">Chưa có sản phẩm nào</option>`}
-                  </select>
-                </div>
-                <div>
-                  <label class="block text-[11px] font-bold mb-1">Chế độ lưu</label>
-                  <select name="saveMode" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-xs font-semibold">
-                    <option value="append">Nối thêm vào kho hiện tại</option>
-                    <option value="replace">Ghi đè toàn bộ danh sách</option>
-                  </select>
-                </div>
-              </div>
-              <div>
-                <label class="block text-[11px] font-bold mb-1">Danh sách Key / Tài khoản (mỗi dòng 1 mục, hỗ trợ <code>user|pass</code> hoặc key đơn)</label>
-                <textarea name="batchKeysText" rows="4" placeholder="KEY-ARUS-0001&#10;KEY-ARUS-0002&#10;acc_demo@mail.com|Pass@123456" class="w-full rounded-xl border border-custom surface-card px-3 py-2 text-xs font-mono focus:border-primary focus:outline-none">${escapeHtml(patchState.batchKeyText || "")}</textarea>
-              </div>
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="text-[11px] text-muted-custom">Số dòng hợp lệ sẽ cập nhật trực tiếp <code>stockCount</code>.</span>
-                <button type="submit" class="btn-primary-custom rounded-xl px-4 py-2 text-xs font-bold cursor-pointer">
-                  <i class="fa-solid fa-cloud-arrow-up mr-1"></i> Lưu &amp; Đồng bộ tồn kho
-                </button>
-              </div>
-            </form>
-          </div>
-        `;
-
-        return batchPanel + originalHtml;
-      }
-
-      function enhanceAdminDashHtml(originalHtml) {
-        const isMaint = Boolean(storeData.cfg?.maint);
-        const quickBar = `
-          <div class="rounded-2xl border border-custom surface-subtle p-3.5 mb-4 flex flex-wrap items-center justify-between gap-2.5 text-xs">
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="inline-flex items-center gap-1.5 rounded-lg bg-primary/15 px-2.5 py-1 font-bold text-primary">
-                <i class="fa-solid fa-wrench"></i> ${escapeHtml(PATCH_META.name)}
-              </span>
-              <span class="text-muted-custom">Nhật ký thao tác: <strong>${patchState.auditLogs.length}</strong></span>
-            </div>
-            <div class="flex flex-wrap items-center gap-2">
-              <button type="button" onclick="window.FrontendAdminPatch.toggleMaintenance()" class="rounded-xl border px-3 py-1.5 text-[11px] font-bold cursor-pointer ${isMaint ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-600" : "border-rose-500/40 bg-rose-500/15 text-rose-600"}">
-                <i class="fa-solid ${isMaint ? "fa-play" : "fa-pause"} mr-1"></i> ${isMaint ? "Tắt chế độ bảo trì" : "Bật chế độ bảo trì"}
-              </button>
-              <button type="button" onclick="window.FrontendAdminPatch.openAuditModal()" class="rounded-xl border border-custom surface-card px-3 py-1.5 text-[11px] font-bold hover:border-primary cursor-pointer">
-                <i class="fa-solid fa-clock-rotate-left mr-1"></i> Nhật ký Admin
-              </button>
-            </div>
-          </div>
-        `;
-        return quickBar + originalHtml;
-      }
-
-      function openAuditModal() {
-        const rows = patchState.auditLogs.length
-          ? patchState.auditLogs.map(item => `
-              <div class="rounded-xl border border-custom surface-subtle p-2.5 text-xs flex items-start justify-between gap-2">
-                <div>
-                  <div class="font-bold text-primary">${escapeHtml(item.action)}</div>
-                  <div class="text-muted-custom">${escapeHtml(item.detail)}</div>
-                  <div class="text-[10px] text-muted-custom mt-0.5">Bởi: ${escapeHtml(item.actor)}</div>
-                </div>
-                <div class="text-[10px] text-muted-custom shrink-0">${new Date(item.ts).toLocaleTimeString("vi-VN")}</div>
-              </div>
-            `).join("")
-          : `<div class="rounded-xl border border-dashed border-custom p-6 text-center text-xs text-muted-custom">Chưa có thao tác nào được ghi nhận trong phiên này.</div>`;
-
-        openModalDialog(`
-          <div class="flex items-center justify-between">
-            <h3 class="text-base font-bold">Nhật ký thao tác Admin (${patchState.auditLogs.length})</h3>
-            <button type="button" onclick="closeActionModal()" aria-label="Đóng" class="h-8 w-8 rounded-lg border border-custom flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
-          </div>
-          <div class="space-y-2 max-h-[60vh] overflow-y-auto">${rows}</div>
-        `);
-      }
-
-      function installWrappers() {
-        if (typeof window.adminKeyStockHtml === "function" && !window.adminKeyStockHtml.__patched) {
-          const origKeyStock = window.adminKeyStockHtml;
-          window.adminKeyStockHtml = function () {
-            return enhanceAdminKeyStockHtml(origKeyStock.apply(this, arguments));
-          };
-          window.adminKeyStockHtml.__patched = true;
-        }
-
-        if (typeof window.adminDashHtml === "function" && !window.adminDashHtml.__patched) {
-          const origDash = window.adminDashHtml;
-          window.adminDashHtml = function () {
-            return enhanceAdminDashHtml(origDash.apply(this, arguments));
-          };
-          window.adminDashHtml.__patched = true;
-        }
-
-        if (typeof window.renderAdminView === "function" && !window.renderAdminView.__patched) {
-          const origRenderAdmin = window.renderAdminView;
-          window.renderAdminView = function () {
-            origRenderAdmin.apply(this, arguments);
-            setPatchStatus(patchState.lastPatchError ? "error" : "ok", "Admin Patch Active");
-          };
-          window.renderAdminView.__patched = true;
-        }
-      }
-
-      window.FrontendAdminPatch = {
-        meta: PATCH_META,
-        state: patchState,
-        parseAccountLines,
-        loadProductKeys,
-        saveBatchKeysToProduct,
-        quickAdjustBalance,
-        toggleMaintenance: quickToggleMaintenance,
-        handleBatchSubmit: handlePatchBatchKeySubmit,
-        openAuditModal,
-        reinstall: installWrappers
-      };
-
-      installWrappers();
-      window.addEventListener("fb-ready", installWrappers);
-      if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", installWrappers);
-      }
-    })();
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initApp, { once: true });
+    else initApp();
   </script>
 </body>
 </html>
